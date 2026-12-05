@@ -24,6 +24,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.ConnectException
@@ -53,7 +55,7 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
     private val file = File(app.filesDir, "recipes.json")
     // shortcut: Key liegt unverschlüsselt im App-Sandbox, upgrade auf Keystore falls Root-/Backup-Schutz gefordert
     private val prefs by lazy { app.getSharedPreferences("settings", Context.MODE_PRIVATE) }
-    private val writer = Dispatchers.IO.limitedParallelism(1) // keeps file writes in call order
+    private val writeLock = Mutex() // fair lock: file writes happen in call order
 
     private val _recipes = MutableStateFlow<List<Recipe>?>(null) // null = still loading
     val recipes: StateFlow<List<Recipe>?> = _recipes
@@ -99,7 +101,7 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
         val next = transform(_recipes.value.orEmpty())
         _recipes.value = next
         try {
-            withContext(writer) { saveRecipes(file, next) }
+            writeLock.withLock { withContext(Dispatchers.IO) { saveRecipes(file, next) } }
         } catch (_: Exception) {
             snackbar = "Speichern fehlgeschlagen – ist der Speicher voll?"
         }

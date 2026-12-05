@@ -37,13 +37,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -57,6 +58,7 @@ import app.snackable.ui.theme.Durations
 import app.snackable.ui.theme.Sizes
 import app.snackable.ui.theme.Spacing
 import app.snackable.ui.theme.ingredientAmount
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,7 +90,8 @@ fun AddScreen(vm: SnackableViewModel) {
 
 @Composable
 private fun InputState(vm: SnackableViewModel) {
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     val url = firstUrl(vm.addUrl) ?: vm.addUrl.trim()
     val valid = detectPlatform(url) != null
     val showError = vm.addUrl.isNotBlank() && !valid
@@ -103,7 +106,13 @@ private fun InputState(vm: SnackableViewModel) {
             Text(if (showError) "Das ist kein Link von TikTok, Instagram oder YouTube." else "TikTok, Instagram Reels oder YouTube Shorts")
         },
         trailingIcon = {
-            TextButton(onClick = { clipboard.getText()?.text?.let { vm.addUrl = firstUrl(it) ?: it } }) { Text("Einfügen") }
+            TextButton(onClick = {
+                // Clipboard is read only on tap (Android shows a paste notice).
+                scope.launch {
+                    clipboard.getClipEntry()?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+                        ?.let { vm.addUrl = firstUrl(it) ?: it }
+                }
+            }) { Text("Einfügen") }
         },
     )
     Button(onClick = { vm.startAdd(url) }, enabled = valid, modifier = Modifier.fillMaxWidth()) { Text("Rezept laden") }

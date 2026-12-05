@@ -28,7 +28,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
-    packaging { resources.excludes += "/META-INF/**" }
+    // Size: no kotlin-reflect metadata or coroutine debug probes needed at runtime; only de/en library strings.
+    packaging { resources.excludes += listOf("/META-INF/**", "/kotlin/**", "DebugProbesKt.bin") }
+    androidResources { localeFilters += listOf("de", "en") }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
 }
 
