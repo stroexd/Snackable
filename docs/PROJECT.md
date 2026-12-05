@@ -62,47 +62,49 @@ Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat,
 
 ## 4. Architektur
 
-- Kotlin, Jetpack Compose, Material 3 (dynamic color), eine `MainActivity`, `navigation-compose`, Coroutines, **ein** `SnackableViewModel` (AndroidViewModel, hält DB, Prefs, Lade-State).
-- Abhängigkeiten (komplett): Compose BOM + material3, activity-compose, navigation-compose, lifecycle-viewmodel-compose, Room (runtime, ktx, compiler via KSP), kotlinx-serialization-json, Coil (compose). Tests: JUnit4. Nichts weiter.
-- HTTP: `HttpURLConnection` auf `Dispatchers.IO`, Timeouts 15 s (Claude: 60 s), Desktop-Browser-User-Agent für HTML-Seiten. Redirects manuell folgen (max. 5), da `instanceFollowRedirects` keine Protokoll-/Host-Wechsel zuverlässig abdeckt.
-- **API-Key-Speicherung: plain `SharedPreferences`** (`settings`, MODE_PRIVATE) + `android:allowBackup="false"`. Begründung: Plattform-API, null Abhängigkeiten; App-private Dateien sind per Sandbox geschützt. `EncryptedSharedPreferences` (security-crypto) ist deprecated und bringt Keystore-Fehlerfälle, DataStore ist eine zusätzliche Abhängigkeit ohne Sicherheitsgewinn. Code-Kommentar: `shortcut: Key liegt unverschlüsselt im App-Sandbox, upgrade auf Keystore falls Root-/Backup-Schutz gefordert`.
-- **Trennung für Testbarkeit:** alles in `extract/` ist reines Kotlin/JVM (kein `android.*`), Parse-Funktionen nehmen Strings (HTML/JSON) und sind vom Netzwerk getrennt.
+> **Nachträgliche Nutzeranforderung (überschreibt den ursprünglichen Plan):** „Die App soll so klein und performant wie möglich sein.“ Deshalb kein Room/KSP, kein kotlinx-serialization, kein Coil, kein navigation-compose, kein Anthropic-SDK.
+
+- Kotlin, Jetpack Compose, Material 3 (feste Palette, siehe DESIGN.md), eine `MainActivity`, Coroutines, **ein** `SnackableViewModel` (AndroidViewModel: Rezeptliste, Prefs, Add-Flow, Back-Stack).
+- **Navigation:** versiegelte `Screen`-Klasse + Back-Stack-Liste im ViewModel, `BackHandler`. Kein navigation-compose.
+- **Speicher:** alle Rezepte als eine Datei `filesDir/recipes.json` (platform `org.json`), beim Start einmal auf `Dispatchers.IO` geladen → `StateFlow<List<Recipe>?>` (null = lädt). Jede Änderung schreibt die ganze Datei atomar (Temp-Datei + `rename`) auf IO, per Mutex in Aufrufreihenfolge. Unlesbare Datei wird beiseitegelegt (`recipes.json.broken-…`), nie überschrieben. `shortcut: whole-file rewrite, fine up to a few thousand recipes; move to SQLite beyond that`.
+- **Bilder:** eigener Mini-Loader (`ui/Thumb.kt`): `LruCache` (16 MB) → Datei in `cacheDir/thumbs` → `HttpURLConnection`, Dekodieren mit `inSampleSize`, `produceState` → `ImageBitmap`.
+- **Claude:** rohes HTTP per `HttpURLConnection` (kein SDK, APK-Größe).
+- Abhängigkeiten (komplett): Compose BOM (ui, foundation, material3, ui-tooling-preview; ui-tooling nur debug), activity-compose, lifecycle-viewmodel-compose. Icons nur aus material-icons-core (kommt transitiv mit material3). Tests: JUnit4 + `org.json:json` (JVM-Ersatz für die Android-Stubs). Nichts weiter.
+- Release: R8 (`isMinifyEnabled`, `isShrinkResources`, `proguard-android-optimize.txt`), ein adaptives Vektor-Icon, nur `INTERNET`, `allowBackup="false"`. Release-APK (unsigniert) ≈ 1,1 MB.
+- HTTP: `HttpURLConnection` auf `Dispatchers.IO`, Timeouts 15 s (Claude: connect 15 s, read 90 s), Desktop-Chrome-User-Agent + `Accept-Language: de-DE` für HTML-Seiten. Redirects manuell folgen (max. 5).
+- **API-Key-Speicherung: plain `SharedPreferences`** (`settings`, MODE_PRIVATE) + `android:allowBackup="false"`. Begründung: Plattform-API, null Abhängigkeiten; App-private Dateien sind per Sandbox geschützt. Code-Kommentar: `shortcut: Key liegt unverschlüsselt im App-Sandbox, upgrade auf Keystore falls Root-/Backup-Schutz gefordert`. (Der Hilfetext sagt daher „Bleibt nur auf diesem Gerät“, nicht „verschlüsselt“.)
+- **Trennung für Testbarkeit:** `extract/` und `data/` sind reines Kotlin/JVM (kein `android.*`), Parse-Funktionen nehmen Strings (HTML/JSON) und sind vom Netzwerk getrennt.
 
 ### Dateilayout
 
 ```
 app/src/main/java/app/snackable/
-  MainActivity.kt          Intent (ACTION_SEND) lesen, Theme, NavHost (library, add?url=, recipe/{id}, cook/{id}, edit/{id}, settings)
-  SnackableViewModel.kt    Add-Flow (fetch -> extract -> preview -> save), Suche, CRUD, Settings
-  data/Recipe.kt           @Entity Recipe, @Serializable Ingredient, TypeConverters (JSON via kotlinx)
-  data/Db.kt               @Dao RecipeDao, @Database AppDatabase (Singleton)
-  extract/Links.kt         firstUrl(text), detectPlatform(url), youtubeId(url)
-  extract/Fetch.kt         httpGet/httpPost, fetchSource(url): SourceText; parseYoutubePage, parseTiktokOembed, parseInstagramMeta, decodeHtmlEntities
-  extract/Heuristic.kt     parseRecipe(source): Recipe-Draft; parseIngredientLine(line)
-  extract/Claude.kt        buildRequestJson, parseResponse, extractWithClaude(key, source)
-  ui/LibraryScreen.kt  ui/AddScreen.kt  ui/RecipeScreen.kt  ui/CookScreen.kt  ui/EditScreen.kt  ui/SettingsScreen.kt
-app/src/test/java/app/snackable/extract/  LinksTest, FetchParseTest, HeuristicTest, ClaudeTest
-app/src/test/resources/fixtures/           *.html, *.json, *.txt
+  MainActivity.kt          Share-Intent (ACTION_SEND) lesen, Theme, Screen-Umschaltung, Snackbar
+  SnackableViewModel.kt    Screen/Back-Stack, Add-Flow (fetch -> extract -> preview -> save), CRUD, Settings
+  data/Recipe.kt           Platform, Ingredient, Recipe, Source; org.json (de)serialisierung; loadRecipes/saveRecipes; formatAmount, scaled
+  extract/Links.kt         firstUrl, detectPlatform, youtubeId
+  extract/Fetch.kt         http, fetchSource; parseYoutubePage, parseCaptionsJson3, parseTiktokOembed, parseInstagramMeta, metaTags, stripInstagramPrefix, decodeHtmlEntities
+  extract/Heuristic.kt     parseRecipe(source), parseIngredientLine(line), cleanTitle
+  extract/Claude.kt        buildRequestJson, parseResponse, extractWithClaude
+  ui/Thumb.kt  ui/LibraryScreen.kt  ui/AddScreen.kt  ui/RecipeScreen.kt  ui/CookScreen.kt  ui/EditScreen.kt  ui/SettingsScreen.kt
+app/src/test/java/app/snackable/extract/   Unit-Tests
 ```
 
-### Datenmodell (eine Tabelle)
+### Datenmodell (eine JSON-Datei)
 
 ```kotlin
 enum class Platform { YOUTUBE, TIKTOK, INSTAGRAM }
-@Serializable data class Ingredient(val amount: Double?, val unit: String, val name: String)
-@Entity data class Recipe(
-  @PrimaryKey(autoGenerate = true) val id: Long = 0,
-  val title: String, val servings: Int?, val totalMinutes: Int?,
-  val ingredients: List<Ingredient>,   // TypeConverter -> JSON-Text
-  val steps: List<String>,             // TypeConverter -> JSON-Text
-  val tags: List<String>,              // TypeConverter -> JSON-Text
+data class Ingredient(val amount: Double?, val unit: String, val name: String)
+data class Recipe(
+  val id: Long = 0, val title: String, val servings: Int?, val totalMinutes: Int?,
+  val ingredients: List<Ingredient>, val steps: List<String>, val tags: List<String>,
   val sourceUrl: String, val platform: Platform, val thumbnailUrl: String?,
   val rawText: String,                 // Titel + Beschreibung + Transkript, nie verwerfen
-  val favorite: Boolean = false, val createdAt: Long)
-data class SourceText(val platform: Platform, val url: String, val title: String,
+  val favorite: Boolean = false, val createdAt: Long = 0)
+data class Source(val platform: Platform, val url: String, val title: String,
   val description: String, val transcript: String?, val thumbnailUrl: String?, val author: String?)
 ```
-Begründung eine Tabelle: Zutaten/Schritte werden immer als Ganzes gelesen/geschrieben; Suche per `LIKE` auf `title` und `ingredients`-JSON reicht. `amount` als `Double?`, Anzeige ohne unnötige Nachkommastellen, Brüche ("1/2", "½", "1 ½") parst der Heuristik-Parser.
+Suche: in-memory auf Titel und Zutatennamen. `amount` als `Double?`, Anzeige mit deutschem Komma und Brüchen („1 ½“).
 
 ### Quellen
 - **YouTube:** `/shorts/ID`, `youtu.be/ID`, `watch?v=ID` → `https://www.youtube.com/watch?v=ID`. Cookie `CONSENT=YES+1` mitsenden (EU-Consent-Seite). `ytInitialPlayerResponse = {...};` per Klammerzählung (String-/Escape-bewusst) ausschneiden → `videoDetails.title`, `videoDetails.shortDescription`, `videoDetails.thumbnail.thumbnails.last().url`. Transkript: erste `captions...captionTracks[]` (bevorzugt `de`, sonst `en`, sonst erste) → `baseUrl&fmt=json3` → `events[].segs[].utf8` verketten; Fehler hier sind still (Transkript = null).
@@ -110,7 +112,7 @@ Begründung eine Tabelle: Zutaten/Schritte werden immer als Ganzes gelesen/gesch
 - **Instagram:** `/reel/`, `/reels/`, `/p/` Seite laden, `og:title`, `og:description`, `og:image` lesen, HTML-Entities dekodieren, Präfix `"123 likes, 4 comments - user on Date: "` bzw. deutsches Pendant entfernen und umschließende Anführungszeichen strippen. Fehlt `og:description` → `NeedsManualText` → US4.
 
 ### Extraktion
-1. **Claude** (nur mit Key): `POST https://api.anthropic.com/v1/messages`, Header `x-api-key`, `anthropic-version: 2026-10-21` (aktuelle API-Version; 2023-06-01 wäre veraltet, für uns ohne Unterschied, da wir kein `temperature` senden), `content-type: application/json`. Body: `model: "claude-sonnet-5-5"`, `max_tokens: 8000`, `output_config: {effort: "low", format: {type: "json_schema", schema: …}}` (strukturierte Ausgabe statt Prompt-Bitten um JSON), System-Prompt: "Extrahiere das Rezept aus Video-Titel/Beschreibung/Transkript. Erfinde nichts. Sprache des Originals beibehalten." Kein `thinking`-Feld (Sonnet 5.5 lehnt `disabled` ab), kein Prefill. Antwort: erster `text`-Block → `Json.decodeFromString`. Bei `stop_reason` `refusal`/`max_tokens`, HTTP-Fehler oder Parse-Fehler → Stufe 2. Schema-Felder: `title, servings, totalMinutes, ingredients[{amount, unit, name}], steps[], tags[]` (alle required, Zahlen nullable).
+1. **Claude** (nur mit Key): `POST https://api.anthropic.com/v1/messages`, Header `x-api-key`, `anthropic-version: 2026-10-21`, `anthropic-beta: server-side-fallback-2026-07-01`, `content-type: application/json`. Body: `model: "claude-opus-5-5"`, `max_tokens: 16000`, `fallbacks: "default"`, `output_config: {effort: "low", format: {type: "json_schema", schema: …}}`, deutscher System-Prompt („Erfinde nichts …“). Kein `temperature`/`top_p`/`top_k` (400 auf dieser API-Version), kein `thinking`-Feld (Abschalten ist auf diesem Modell ein 400; adaptiv + low effort), kein Prefill. Antwort: `stop_reason` prüfen, erster Block mit `type == "text"` → `org.json`. Bei `stop_reason` `refusal`/`max_tokens`, HTTP-Fehler oder Parse-Fehler → Stufe 2. Schema-Felder: `title, servings, totalMinutes, ingredients[{amount, unit, name}], steps[], tags[]` (alle required, Zahlen nullable).
 2. **Heuristik** (DE + EN): Abschnitte über Überschriften (`Zutaten`, `Ingredients`, `Du brauchst`, `Zubereitung`, `Anleitung`, `Steps`, `Instructions`, `Method`, `Directions`), Zeilen mit Bullet (`-`, `•`, `*`, `▪`, Emoji am Zeilenanfang) oder führender Menge (`200 g`, `2 EL`, `1/2 cup`, `½`) → Zutat; nummerierte Zeilen (`1.`, `1)`, `Schritt 1`, `1️⃣`) → Schritt. Hashtags → `tags` (ohne `#`), aus Zutaten/Schritten entfernt. Titel = Plattform-Titel ohne Hashtags/Emojis-Ballast. Portionen aus "für 4 Personen"/"Serves 4"/"4 Portionen".
 
 ## 5. Work Breakdown
@@ -120,18 +122,18 @@ Reihenfolge: D1 → (C1 ∥ T1) → C2 → C3 → C4 → T2 → C5 → C6 → T3
 | ID | Rolle | Aufgabe | Abhängig von |
 |----|-------|---------|--------------|
 | D1 | DESIGN | Screen-Spec (Text/ASCII-Wireframes) für alle 6 Screens inkl. Lade-, Fehler-, Leer- und Manuell-einfügen-Zustand; alle deutschen UI-Strings in `strings.xml`-Liste; Kochmodus-Typografie (mind. 28 sp); Touch-Targets ≥ 48 dp, contentDescriptions | – |
-| C1 | CODE | Gradle-Projekt (Version Catalog, KSP, Serialization-Plugin), Manifest (INTERNET, Share-Intent-Filter `text/plain`, `allowBackup=false`), leere NavHost-Shell | – |
+| C1 | CODE | Gradle-Projekt (Version Catalog), Manifest (INTERNET, Share-Intent-Filter `text/plain`, `allowBackup=false`), Screen-Shell | – |
 | T1 | TEST | Fixtures anlegen (Abschnitt 7), Testgerüst JUnit4, Testnamen + erwartete Werte | D1 (Texte), Signaturen |
 | C2 | CODE | `extract/Links.kt`, `extract/Heuristic.kt` | C1 |
 | C3 | CODE | `extract/Fetch.kt` (Parser + HTTP), `extract/Claude.kt` | C2 |
-| C4 | CODE | `data/` (Entity, Converter, DAO, DB), ViewModel Add-Flow | C3 |
+| C4 | CODE | `data/` (Modell, JSON-Datei-Store), ViewModel Add-Flow | C3 |
 | T2 | TEST | Unit-Tests für Links, Heuristik, Fetch-Parser, Claude-Request/Response laufen grün; Bugs an CODE | C2, C3, T1 |
 | C5 | CODE | UI: Library, Add (inkl. Share-Intent, Manuell-Text), Detail (Skalierer, Abhaken), Kochmodus (`keepScreenOn`), Edit, Settings | C4, D1 |
 | C6 | CODE | YouTube-Transkript (best effort) | C3 |
 | T3 | TEST | Manueller Smoke-Test auf Emulator (API 26 + 35) mit je 2 echten öffentlichen Links pro Plattform, Share aus Browser, Ergebnisprotokoll in PR-Beschreibung | C5 |
 
 **Definition of Done (gesamtes MVP)**
-- `./gradlew testDebugUnitTest assembleDebug` grün, ohne neue Warnungen-Unterdrückung.
+- `./gradlew testDebugUnitTest assembleDebug assembleRelease` grün, ohne neue Warnungen-Unterdrückung.
 - Alle Akzeptanzkriterien aus Abschnitt 2 manuell geprüft (T3-Protokoll).
 - Keine Abhängigkeit außerhalb der Liste in Abschnitt 4; keine `android.*`-Imports in `extract/`.
 - Kein Absturz bei: kein Netz, ungültiger Link, ungültiger API-Key (401), Instagram-Block, leere Beschreibung.
@@ -145,7 +147,7 @@ Reihenfolge: D1 → (C1 ∥ T1) → C2 → C3 → C4 → T2 → C5 → C6 → T3
 | Scraping bricht (YouTube ändert `ytInitialPlayerResponse`, Consent-Seite, Instagram-Markup) | Kein Text | Parser rein & getestet gegen Fixtures → schneller Fix; klare Fehlermeldung + manuelles Einfügen als universeller Fallback (auch für YouTube/TikTok anbieten, nicht nur Instagram) |
 | Instagram blockt anonyme Requests (Login-Wall, 429) | Häufig kein Caption | US4 manueller Text; ehrliche Meldung; kein Login-Scraping |
 | Plattform-ToS (automatisiertes Abrufen) | Rechtlich/Abmahnung, Store-Ablehnung | Nur nutzerinitiierte Einzelabrufe öffentlicher Inhalte, kein Crawling, kein Video-Download, nur Text + Thumbnail-URL, Quelle/Autor + Link immer sichtbar; private Nutzung, vor Store-Release rechtlich prüfen |
-| Claude-API-Kosten | Kosten beim Nutzer | Nutzer bringt eigenen Key; Sonnet 5.5 mit `effort: low`, Eingabe auf ~20 000 Zeichen kappen (Transkript zuerst kürzen; Rohtext bleibt vollständig gespeichert); ohne Key voll nutzbar |
+| Claude-API-Kosten | Kosten beim Nutzer | Nutzer bringt eigenen Key; Opus 5.5 mit `effort: low`, Eingabe auf ~20 000 Zeichen kappen (Transkript zuerst kürzen; Rohtext bleibt vollständig gespeichert); ohne Key voll nutzbar |
 | LLM halluziniert Zutaten | Falsches Rezept | Prompt "Erfinde nichts", Rohtext immer sichtbar, Bearbeiten-Screen |
 | Heuristik ungenau bei Fließtext-Captions | Leere/fehlerhafte Listen | Ehrlicher "Kein Rezept erkannt"-Zustand, Edit, optionaler Claude-Key; Fixtures decken typische Formate ab |
 | Key im Klartext in Prefs | Auslesbar auf gerooteten Geräten | Sandbox + kein Backup; als `shortcut:` dokumentiert |
@@ -179,8 +181,8 @@ Alles JVM-Unit-Tests (`app/src/test`), keine Netzwerkzugriffe, Fixtures in `src/
 - Skalierung: 200 g bei 2→4 Portionen = 400 g; `null`-Menge bleibt `null`; servings `null` → Skalierer deaktiviert.
 
 **ClaudeTest – ohne Netz**
-- `buildRequestJson` enthält `model = claude-sonnet-5-5`, `output_config.format.type = json_schema`, keinen `temperature`- oder `thinking`-Schlüssel, Quelltext im User-Content.
+- `buildRequestJson` enthält `model = claude-opus-5-5`, `output_config.format.type = json_schema`, keinen `temperature`- oder `thinking`-Schlüssel, Quelltext im User-Content.
 - `claude_ok.json` (Messages-Antwort mit `text`-Block) → Recipe-Draft.
 - `claude_refusal.json` (`stop_reason: refusal`), `claude_error_401.json`, Antwort mit kaputtem JSON → `null` (Aufrufer nimmt Heuristik).
 
-**RecipeConverterTest:** Ingredient-Liste ↔ JSON-Roundtrip inkl. `amount = null` und Umlauten.
+**RecipeJsonTest:** `saveRecipes`/`loadRecipes`-Roundtrip inkl. `amount = null` und Umlauten.
