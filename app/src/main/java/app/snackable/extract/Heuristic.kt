@@ -4,7 +4,7 @@ import app.snackable.data.Ingredient
 import app.snackable.data.Recipe
 import app.snackable.data.Source
 
-// Offline recipe parser for structured captions (German + English). Claude handles the messy ones.
+// Offline recipe parser (German + English). Invents nothing: every ingredient keeps the line it came from.
 
 private val HASHTAG = Regex("""#([\p{L}\p{N}_]+)""")
 private val URL_IN_LINE = Regex("""https?://|www\.""", RegexOption.IGNORE_CASE)
@@ -45,10 +45,27 @@ private val UNIT = Regex(
 
 private fun num(s: String) = s.replace(',', '.').toDouble()
 
+private val APPROX = Regex("""^(?:ca\.?|circa|etwa|ungefähr|about|approx\.?|~)\s*(?=\d|[½¼¾⅓⅔⅛])""", RegexOption.IGNORE_CASE)
+private val NUMBER_WORDS = listOf("zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn")
+    .let { de -> de + listOf("two", "three", "four", "five", "six", "seven", "eight", "nine", "ten") }
+private val NUMBER_WORD = Regex("""^(${NUMBER_WORDS.joinToString("|")})\s+""", RegexOption.IGNORE_CASE)
+private const val AMOUNT_ANY = """(?:\d+\s+\d+/\d+|\d+/\d+|(?:$DEC)?\s*[½¼¾⅓⅔⅛]|$DEC)(?:\s*[-–]\s*$DEC)?"""
+/** "Rote Linsen 200 g", "Zwiebel 1", "Mehl: 500 g" – amount (and unit) after the name. */
+private val TRAILING_AMOUNT = Regex("""^(.*?\p{L}.*?)[\s:,–-]+($AMOUNT_ANY)\s*([\p{L}.]*)$""")
+
+private val NOT_AMOUNT = Regex("""(?:typ|type|nr\.?|stufe|größe|size)$""", RegexOption.IGNORE_CASE) // "Mehl Type 405"
+
+/** Trailing emoji, bullets and punctuation ("Feta 🧀", "Salz.") – brackets and quotes stay. */
+private fun trimDecoration(s: String) = s.trimEnd { isDecoration(it.code) && it !in ")\"”%" }
+
 /** "1 ½ cups sugar" → (1.5, "cups", "sugar"); "Salz und Pfeffer" → (null, "", "Salz und Pfeffer"). */
 fun parseIngredientLine(line: String): Ingredient {
-    val text = line.trim()
-    val m = AMOUNT.find(text) ?: return Ingredient(null, "", text)
+    val text = trimDecoration(line.trim()).replace(APPROX, "")
+    NUMBER_WORD.find(text)?.let { w -> return parseIngredientLine("${NUMBER_WORDS.indexOf(w.groupValues[1].lowercase()) % 9 + 2} ${text.substring(w.range.last + 1)}") }
+    val m = AMOUNT.find(text) ?: return TRAILING_AMOUNT.matchEntire(text)
+        ?.takeIf { (it.groupValues[3].isEmpty() || UNIT.matches(it.groupValues[3])) && !NOT_AMOUNT.containsMatchIn(it.groupValues[1]) }
+        ?.let { parseIngredientLine("${it.groupValues[2]} ${it.groupValues[3]} ${it.groupValues[1]}") }
+        ?: Ingredient(null, "", text)
     val g = m.groupValues
     val amount = when {
         g[1].isNotEmpty() -> g[1].toDouble() + g[2].toDouble() / g[3].toDouble()
@@ -84,12 +101,15 @@ fun cleanTitle(title: String): String {
     return stripDecoration(t).first.trimEnd { isDecoration(it.code) && it != ')' && it != '!' }.take(100).ifBlank { "Rezept" }
 }
 
+fun hashtags(text: String) = HASHTAG.findAll(text).map { it.groupValues[1] }.distinct().toList()
+
 fun parseRecipe(source: Source): Recipe {
     val text = source.description
-    val tags = HASHTAG.findAll(source.title + "\n" + text).map { it.groupValues[1] }.distinct().toList()
     val ingredients = mutableListOf<Ingredient>()
     val steps = mutableListOf<String>()
+    val kept = mutableListOf<String>() // lines without links/footer, for the prose fallback
     var mode = Mode.NONE
+    var lastNumberedIngredient = 0
 
     for (raw in text.lines()) {
         val noTags = raw.replace(HASHTAG, "").trim()
@@ -98,36 +118,51 @@ fun parseRecipe(source: Source): Recipe {
             mode = Mode.NONE
             continue
         }
+        kept += noTags
         val (line, bulleted) = stripDecoration(noTags)
         if (line.isEmpty()) continue
+        fun ingredient(s: String) = parseIngredientLine(s).copy(sourceLine = raw.trim())
 
         val marker = STEP_MARKERS.firstNotNullOfOrNull { it.find(line) }
         val header = HEADER.find(line)
         when {
             marker != null -> {
-                line.substring(marker.range.last + 1).trim().takeIf { it.isNotEmpty() }?.let(steps::add)
-                mode = Mode.STEPS
+                val rest = line.substring(marker.range.last + 1).trim()
+                val n = Regex("""\d+""").find(marker.value)!!.value.toInt()
+                val ing = ingredient(rest)
+                // "1. 800 g Tomaten" under "Zutaten:" is an ingredient; "1. Alles verrühren" ends the list.
+                if (mode == Mode.INGREDIENTS && rest.isNotEmpty() &&
+                    (lastNumberedIngredient > 0 && n == lastNumberedIngredient + 1 || ing.amount != null && rest.split(' ').size <= 5)
+                ) {
+                    ingredients += ing
+                    lastNumberedIngredient = n
+                } else {
+                    rest.takeIf { it.isNotEmpty() }?.let(steps::add)
+                    mode = Mode.STEPS
+                }
             }
             header != null -> {
                 val isIng = ING_HEADER.containsMatchIn(header.groupValues[1])
                 mode = if (isIng) Mode.INGREDIENTS else Mode.STEPS
+                lastNumberedIngredient = 0
                 val inline = header.groupValues[3].trim()
                 if (inline.isNotEmpty()) {
-                    if (isIng) inline.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }.forEach { ingredients += parseIngredientLine(it) }
+                    if (isIng) inline.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }.forEach { ingredients += ingredient(it) }
                     else steps += inline
                 }
             }
             line.endsWith(':') -> Unit // sub-heading like "Für die Soße:"
             mode == Mode.STEPS -> steps += line
-            mode == Mode.INGREDIENTS -> if (line.length <= 80) ingredients += parseIngredientLine(line)
+            mode == Mode.INGREDIENTS -> if (line.length <= 80) ingredients += ingredient(line)
             else -> {
-                // Outside any section only clear ingredient lines count, so intro prose is ignored.
-                val ing = parseIngredientLine(line)
+                // Outside any section only clear ingredient lines (amount first) count, so intro prose is ignored.
+                val ing = ingredient(line)
                 val words = line.split(' ').size
-                if (ing.amount != null && line.length <= 60 && (bulleted || ing.unit.isNotEmpty() || words <= 4)) ingredients += ing
+                if (AMOUNT.containsMatchIn(line.replace(APPROX, "")) && line.length <= 60 && (bulleted || ing.unit.isNotEmpty() || words <= 4)) ingredients += ing
             }
         }
     }
+    if (ingredients.isEmpty() && steps.isEmpty()) parseProse(kept.joinToString("\n"), ingredients, steps)
 
     val all = source.title + "\n" + text
     return Recipe(
@@ -136,10 +171,72 @@ fun parseRecipe(source: Source): Recipe {
         totalMinutes = TOTAL_TIME.find(all)?.groupValues?.get(1)?.toInt(),
         ingredients = ingredients,
         steps = steps,
-        tags = tags,
+        tags = hashtags(source.title + "\n" + text),
         sourceUrl = source.url,
         platform = source.platform,
         thumbnailUrl = source.thumbnailUrl,
         rawText = source.rawText,
     )
+}
+
+// ---------- prose captions ("Du brauchst nur Bananen, zwei Eier … Alles mischen und braten.") ----------
+
+// Abbreviations ("1 Std. gehen lassen", "ca. 3 EL") do not end a sentence.
+private val SENTENCE = Regex("""(?<=[.!?])(?<!\b(?:Std|Min|ca|Pck|Msp|bzw|evtl|ggf|Nr|Gr|EL|TL|tbsp|tsp|oz)\.)\s+|\n+""")
+private val NEED = Regex("""\b(?:du brauchst|ihr braucht|man braucht|you need|you'll need|zutaten)\b(?:\s+(?:nur|only|just))?\s*:?\s*""", RegexOption.IGNORE_CASE)
+private val LIST_SEP = Regex(""",|\s+(?:und|and|sowie|&)\s+""")
+private val MENTION = Regex("""(?<![\p{L}\d.,/])$AMOUNT_ANY(?=\s*\p{L})""")
+private val NOT_FOOD = Regex(
+    """(?:grad|min\.?|minuten|minutes|mins|std\.?|stunden|hours?|sek|sekunden|seconds|personen|portionen|leute|people|servings|tage|days|mal|x|stufe)""",
+    RegexOption.IGNORE_CASE,
+)
+private val COOK_VERB = Regex(
+    """\b(?:misch|vermisch|vermeng|verrühr|rühr|brat|anbrat|back|koch|schneid|hack|würfel|geben\b|köchel|püri|mix|verquirl|schlag|servier|knet|verknet|""" +
+        """abgieß|unterheb|bestreu|würz|erhitz|garnier|stir|fry|bake|boil|cook|chop|add|whisk|blend|serve|heat|simmer|season|pour|knead)""",
+    RegexOption.IGNORE_CASE,
+)
+
+/**
+ * "500 g Mehl", "350 ml lauwarmem Wasser", "2 Eiern", "2 cups flour" inside a sentence → the words as written.
+ * German nouns are capitalised, so up to two lowercase adjectives are skipped to reach one; without a unit a noun is required.
+ */
+private fun mention(amount: String, after: String): Ingredient? {
+    val words = after.trim().split(Regex("""\s+""")).take(4)
+    val unit = words.firstOrNull()?.takeIf { UNIT.matches(it.trimEnd(',', ';', ':', '!', '?')) }
+    val rest = if (unit != null) words.drop(1) else words
+    val nameWords = mutableListOf<String>()
+    for (w in rest.take(3)) {
+        val word = w.trimEnd(',', '.', ';', ':', '!', '?', ')')
+        if (word.isEmpty() || !word[0].isLetter()) break
+        nameWords += word
+        if (word[0].isUpperCase() || w != word) break // noun reached, or the phrase ends at punctuation
+    }
+    val noun = nameWords.lastOrNull { it[0].isUpperCase() }
+    val name = when {
+        noun != null -> nameWords.subList(0, nameWords.indexOf(noun) + 1).joinToString(" ")
+        unit != null -> nameWords.firstOrNull() ?: return null // English: "2 cups flour"
+        else -> return null
+    }
+    if (NOT_FOOD.matches(name)) return null
+    return parseIngredientLine(listOfNotNull(amount, unit, name).joinToString(" "))
+}
+
+/** Only text that is literally there: listed items after "Du brauchst", amount mentions, sentences with a cooking verb. */
+private fun parseProse(text: String, ingredients: MutableList<Ingredient>, steps: MutableList<String>) {
+    for (raw in text.split(SENTENCE)) {
+        val sentence = raw.trim().takeIf { it.isNotEmpty() } ?: continue
+        val need = NEED.find(sentence)
+        if (need != null) {
+            sentence.substring(need.range.last + 1).trimEnd('.', '!', ' ').split(LIST_SEP).map { stripDecoration(it.trim()).first }
+                .filter { it.isNotEmpty() && it.split(' ').size <= 5 }
+                .forEach { ingredients += parseIngredientLine(it).copy(sourceLine = sentence) }
+            continue
+        }
+        for (m in MENTION.findAll(sentence)) {
+            val ing = mention(m.value, sentence.substring(m.range.last + 1)) ?: continue
+            if (ingredients.none { it.name == ing.name }) ingredients += ing.copy(sourceLine = sentence)
+        }
+        if (COOK_VERB.containsMatchIn(sentence) && sentence.split(' ').size >= 2) steps += sentence
+    }
+    if (ingredients.isEmpty()) steps.clear() // chatty caption with a verb but no food: not a recipe
 }

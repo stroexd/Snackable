@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -149,7 +150,8 @@ private fun LoadingState(step: Int, onCancel: () -> Unit) {
 private fun ResultState(state: AddState.Result, vm: SnackableViewModel) {
     val r = state.recipe
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Thumb(r.thumbnailUrl, Modifier.size(Sizes.listThumb).clip(MaterialTheme.shapes.medium))
+        val cacheDir = LocalContext.current.cacheDir
+        Thumb(previewThumbFile(cacheDir, r.thumbnailUrl.orEmpty()), r.thumbnailUrl, Modifier.size(Sizes.listThumb).clip(MaterialTheme.shapes.medium))
         Column {
             Text(r.title, style = MaterialTheme.typography.titleLarge)
             Text(
@@ -178,12 +180,15 @@ private fun FailedState(state: AddState.Failed, vm: SnackableViewModel) {
             }
         }
     }
-    Button(onClick = { vm.manualOpen(state.url, state.prefill) }, modifier = Modifier.fillMaxWidth()) {
-        Text("Beschreibung manuell einfügen")
-    }
-    TextButton(onClick = { vm.startAdd(state.url) }) { Text("Erneut versuchen") }
-    state.draft?.let { draft ->
-        TextButton(onClick = { vm.saveNew(draft, edit = true) }) { Text("Kein Rezept erkannt – trotzdem speichern und bearbeiten") }
+    // Primary + its text-button alternatives form one group: no extra gap on top of the buttons' own 48-dp height.
+    Column {
+        Button(onClick = { vm.manualOpen(state.url, state.prefill) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Beschreibung manuell einfügen")
+        }
+        TextButton(onClick = { vm.startAdd(state.url) }) { Text("Erneut versuchen") }
+        state.draft?.let { draft ->
+            TextButton(onClick = { vm.saveNew(draft, edit = true) }) { Text("Kein Rezept erkannt – trotzdem speichern und bearbeiten") }
+        }
     }
 }
 

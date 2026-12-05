@@ -22,7 +22,21 @@ val store get() = File(RuntimeEnvironment.getApplication().filesDir, "recipes.js
 fun seed(vararg recipes: Recipe) = saveRecipes(store, recipes.toList())
 fun stored() = loadRecipes(store)
 
-private val launched = mutableListOf<ActivityScenario<MainActivity>>()
+/** A stand-in food photo (warm board + tomatoes) stored the way the app stores thumbnails. */
+fun seedPhoto(id: Long) {
+    val bmp = android.graphics.Bitmap.createBitmap(960, 1200, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bmp)
+    c.drawColor(0xFF8A5A3B.toInt())
+    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    p.color = 0xFFF3E9D2.toInt(); c.drawCircle(480f, 640f, 380f, p)
+    p.color = 0xFFC8321E.toInt()
+    listOf(330f to 520f, 600f to 480f, 470f to 760f, 680f to 700f, 300f to 760f).forEach { (x, y) -> c.drawCircle(x, y, 80f, p) }
+    p.color = 0xFF3F7A3A.toInt(); c.drawCircle(560f, 600f, 40f, p)
+    val bytes = java.io.ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    saveThumb(bytes, thumbFile(RuntimeEnvironment.getApplication().filesDir, id))
+}
+
+val launched = mutableListOf<ActivityScenario<MainActivity>>()
 
 fun launch(intent: Intent? = null): ActivityScenario<MainActivity> {
     // Robolectric makes a new Application per test, but lifecycle caches the first one in a static factory,
@@ -32,7 +46,10 @@ fun launch(intent: Intent? = null): ActivityScenario<MainActivity> {
 }
 
 /** Call from @Before: Robolectric keeps filesDir between tests of one run. */
-fun clearStore() { store.delete() }
+fun clearStore() {
+    store.delete()
+    File(RuntimeEnvironment.getApplication().filesDir, "thumbs").deleteRecursively()
+}
 
 /** Call from @After: a scenario left open keeps its compose root, and the next test would talk to it. */
 fun closeAll() {
@@ -65,7 +82,7 @@ private fun recipe(id: Long, title: String, servings: Int?, minutes: Int?, platf
 
 val feta = recipe(
     3, "Cremige Feta-Pasta", 2, 25, Platform.TIKTOK,
-    listOf(Ingredient(200.0, "g", "Pasta"), Ingredient(100.0, "g", "Feta"), Ingredient(1.5, "EL", "Olivenöl"), Ingredient(null, "", "Salz")),
+    listOf(Ingredient(200.0, "g", "Pasta", "- 200g Pasta"), Ingredient(100.0, "g", "Feta", "- 100g Feta 🧀"), Ingredient(1.5, "EL", "Olivenöl"), Ingredient(null, "", "Salz")),
     listOf("Feta und Tomaten in eine Form geben.", "25 Minuten bei 200 °C backen.", "Mit der Pasta mischen und servieren."),
 )
 val dal = recipe(2, "Linsen-Dal", 4, 30, Platform.YOUTUBE, listOf(Ingredient(200.0, "g", "rote Linsen")), listOf("Kochen."))

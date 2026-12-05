@@ -3,6 +3,7 @@
 ## 1. Vision & Zielgruppe
 
 Snackable macht aus Koch-Videos von YouTube Shorts, TikTok und Instagram ein sauberes, gespeichertes Rezept: Link teilen, Rezept prüfen, nachkochen.
+**Produktversprechen: „Snackable erfindet nichts – jede Zutat steht so im Original.“** Die App ist KI-unabhängig: kein LLM, kein API-Schlüssel, keine Einstellungen; Daten kommen nur aus Beschreibung/Untertiteln des Videos oder von der verlinkten Rezeptseite des Creators.
 Zielgruppe: Hobbyköchinnen und -köche, die Rezepte in Kurzvideos finden und sie später ohne Suchen, Pausieren und Zurückspulen kochen wollen.
 
 Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat, so wenige Abhängigkeiten und Dateien wie möglich.
@@ -18,11 +19,12 @@ Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat,
 - Given Snackable ist installiert, When ich im Share-Sheet einer anderen App "Snackable" wähle (`ACTION_SEND`, `text/plain`), Then öffnet sich der Add-Screen mit dem erkannten Link und startet automatisch.
 - Given der geteilte Text enthält Link plus Begleittext ("Schau mal https://vm.tiktok.com/xyz"), Then wird nur die erste URL verwendet.
 
-**US3 – Rezept-Extraktion.**
-- Given ein API-Key ist in den Einstellungen hinterlegt, When eine Quelle geladen ist, Then wird das Rezept per Claude extrahiert (Titel, Portionen, Gesamtzeit, Zutaten mit Menge/Einheit/Name, Schritte, Tags).
-- Given kein Key ODER der Claude-Aufruf schlägt fehl (Netz, 4xx/5xx, `stop_reason` ≠ `end_turn`, ungültiges JSON), Then wird der Offline-Parser verwendet und das Ergebnis trotzdem angezeigt.
-- Given die Beschreibung enthält kein Rezept, Then wird ein Rezept mit Titel und leerer Zutaten-/Schrittliste plus Hinweis "Kein Rezept erkannt – bitte bearbeiten" angezeigt; der Rohtext ist sichtbar.
+**US3 – Rezept-Extraktion (ohne KI).**
+- Given die Beschreibung verlinkt eine Nicht-Social-Webseite („Rezept im Bio/auf meinem Blog“), When die Quelle geladen ist, Then werden bis zu 2 solcher Links geladen; enthält eine Seite schema.org-`Recipe`-JSON-LD, gewinnt sie (exakte Daten des Autors: Zutaten, Schritte, Portionen, Zeit, Bild). Der Social-Link bleibt Quelle, die Webseite wird zusätzlich gespeichert („Rezeptseite öffnen“).
+- Sonst erkennt der Offline-Parser das Rezept aus Titel/Beschreibung: Abschnitte, Bullets, nummerierte Zeilen, Mengen vor oder nach dem Namen („Rote Linsen 200 g“, „ca. 3 EL Öl“), bei Fließtext nur, was wörtlich dasteht („Du brauchst nur Bananen, zwei Eier …“, „mit 200 g Mehl“).
+- Given die Beschreibung enthält kein Rezept, Then wird ein Rezept mit Titel und leerer Zutaten-/Schrittliste plus Hinweis „Kein Rezept erkannt – bitte bearbeiten“ angezeigt; der Rohtext ist sichtbar.
 - Given jedes gespeicherte Rezept, Then ist der vollständige Quelltext (Titel, Beschreibung, ggf. Transkript) im Detail unter "Originaltext" aufklappbar.
+- **Original-Stelle:** Jede erkannte Zutat behält die exakte Quellzeile (`sourceLine`). Im Detail blendet „Originalzeilen zeigen“ unter jeder Zutat ihre Originalzeile ein.
 
 **US4 – Instagram blockiert.**
 - Given Instagram liefert keine `og:description` (Login-Wall, 429), When ich lade, Then erscheint "Instagram hat den Text nicht freigegeben. Bitte Beschreibung kopieren und hier einfügen." mit Textfeld; nach Einfügen läuft die Extraktion normal weiter (Link bleibt als Quelle gespeichert).
@@ -44,35 +46,37 @@ Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat,
 **US8 – Bearbeiten.**
 - When ich Titel, Portionen, Zutaten (eine pro Zeile) oder Schritte (einer pro Zeile) ändere und speichere, Then sind die Änderungen nach App-Neustart erhalten; Zutatenzeilen werden mit demselben Zeilenparser wie der Offline-Parser in Menge/Einheit/Name zerlegt.
 
-**US9 – Einstellungen.**
-- When ich einen Anthropic-API-Key eintrage und speichere, Then wird er für künftige Extraktionen genutzt; "Key entfernen" schaltet auf Offline-Parser zurück. Der Key wird maskiert angezeigt.
+**US9 – Fotos bleiben.**
+- Given ein Rezept mit Thumbnail-URL, When ich speichere, Then wird das Bild einmal geladen, auf ~480 px Breite (JPEG q80) verkleinert und unter `filesDir/thumbs/<id>.jpg` abgelegt; angezeigt wird nur diese Datei (CDN-Links von TikTok/Instagram laufen ab). Alte Rezepte ohne Datei werden beim ersten Anzeigen migriert. Löschen entfernt die Datei.
+- When ich im Bearbeiten-Screen „Foto ändern“ tippe, Then öffnet der System-Photo-Picker (`PickVisualMedia`, keine Berechtigung); das Bild ersetzt nach „Speichern“ das Foto.
+- Given kein Foto, Then zeigt die App einen ruhigen „Küchenzettel“-Platzhalter (DESIGN 4.3).
 
 ## 3. Out of Scope (MVP)
 
 - Spracherkennung/Bilderkennung aus dem Video selbst (Audio-Transkription, OCR von Einblendungen). Wir nutzen nur Titel, Beschreibung und – falls vorhanden – YouTube-Untertitel.
 - Login bei Plattformen, private Inhalte, Video-Download/Speicherung.
-- Weitere Plattformen (Pinterest, Facebook, Webseiten-Rezepte, Chefkoch).
+- Weitere Plattformen (Pinterest, Facebook, Chefkoch). Webseiten nur als Folge-Link aus der Beschreibung (US3), nicht als eigene Quelle.
+- Jede Form von KI/LLM-Extraktion (bewusst entfernt: Produktversprechen „erfindet nichts“).
 - Konten, Cloud-Sync, Backup/Export/Import, Teilen von Rezepten.
 - Einkaufsliste, Wochenplaner, Nährwerte, Einheiten-Umrechnung (Cup → g), Übersetzung.
-- Fotos hinzufügen, Kategorien/Ordner, Tag-Filter in der UI (Tags werden nur gespeichert/angezeigt), Bewertungen, Kommentare.
+- Mehrere Fotos, Kategorien/Ordner, Tag-Filter in der UI (Tags werden nur gespeichert/angezeigt), Bewertungen, Kommentare.
 - Persistenter Abhak-Status, Timer im Kochmodus, Sprachsteuerung.
 - Duplikaterkennung, Grid-Ansicht, Tablet-Layout, Widgets, Dark-Mode-Feintuning (M3-Standard reicht).
-- Eigener Backend-Server / Proxy für den API-Key; Streaming der Claude-Antwort.
+- Eigener Backend-Server; linktr.ee-artige Link-Sammlungen auflösen.
 - DI-Framework, Retrofit/OkHttp, Multi-Modul-Gradle, Repository-/UseCase-Schichten.
 
 ## 4. Architektur
 
-> **Nachträgliche Nutzeranforderung (überschreibt den ursprünglichen Plan):** „Die App soll so klein und performant wie möglich sein.“ Deshalb kein Room/KSP, kein kotlinx-serialization, kein Coil, kein navigation-compose, kein Anthropic-SDK.
+> **Nachträgliche Nutzeranforderung (überschreibt den ursprünglichen Plan):** „Die App soll so klein und performant wie möglich sein.“ Deshalb kein Room/KSP, kein kotlinx-serialization, kein Coil, kein navigation-compose. Seit Runde 2 auch keine KI mehr (Claude-Client, API-Key und Einstellungen entfernt).
 
-- Kotlin, Jetpack Compose, Material 3 (feste Palette, siehe DESIGN.md), eine `MainActivity`, Coroutines, **ein** `SnackableViewModel` (AndroidViewModel: Rezeptliste, Prefs, Add-Flow, Back-Stack).
+- Kotlin, Jetpack Compose, Material 3 (feste Palette, siehe DESIGN.md), eine `MainActivity`, Coroutines, **ein** `SnackableViewModel` (AndroidViewModel: Rezeptliste, Add-Flow, Back-Stack).
 - **Navigation:** versiegelte `Screen`-Klasse + Back-Stack-Liste im ViewModel, `BackHandler`. Kein navigation-compose.
 - **Speicher:** alle Rezepte als eine Datei `filesDir/recipes.json` (platform `org.json`), beim Start einmal auf `Dispatchers.IO` geladen → `StateFlow<List<Recipe>?>` (null = lädt). Jede Änderung schreibt die ganze Datei atomar (Temp-Datei + `rename`) auf IO, per Mutex in Aufrufreihenfolge. Unlesbare Datei wird beiseitegelegt (`recipes.json.broken-…`), nie überschrieben. `shortcut: whole-file rewrite, fine up to a few thousand recipes; move to SQLite beyond that`.
-- **Bilder:** eigener Mini-Loader (`ui/Thumb.kt`): `LruCache` (16 MB) → Datei in `cacheDir/thumbs` → `HttpURLConnection`, Dekodieren mit `inSampleSize`, `produceState` → `ImageBitmap`.
-- **Claude:** rohes HTTP per `HttpURLConnection` (kein SDK, APK-Größe).
+- **Bilder:** eigener Mini-Store (`ui/Thumb.kt`): `LruCache` (16 MB) → `filesDir/thumbs/<id>.jpg` (beim Speichern einmal geladen, `inSampleSize` + Skalierung auf 480 px, JPEG q80, EXIF-Drehung) → Netz nur, wenn die Datei fehlt (Migration). Der Pfad ergibt sich aus der Rezept-ID und wird nicht gespeichert. Add-Vorschau: `cacheDir/preview-<hash>.jpg`, wird beim Speichern verschoben. „Foto ändern“ schreibt nach `cacheDir/pending.jpg`, erst „Speichern“ übernimmt.
 - Abhängigkeiten (komplett): Compose BOM (ui, foundation, material3, ui-tooling-preview; ui-tooling nur debug), activity-compose, lifecycle-viewmodel-compose. Icons nur aus material-icons-core (kommt transitiv mit material3). Tests: JUnit4 + `org.json:json` (JVM-Ersatz für die Android-Stubs). Nichts weiter.
 - Release: R8 (`isMinifyEnabled`, `isShrinkResources`, `proguard-android-optimize.txt`), ein adaptives Vektor-Icon, nur `INTERNET`, `allowBackup="false"`. Release-APK (unsigniert) ≈ 1,1 MB.
-- HTTP: `HttpURLConnection` auf `Dispatchers.IO`, Timeouts 15 s (Claude: connect 15 s, read 90 s), Desktop-Chrome-User-Agent + `Accept-Language: de-DE` für HTML-Seiten. Redirects manuell folgen (max. 5).
-- **API-Key-Speicherung: plain `SharedPreferences`** (`settings`, MODE_PRIVATE) + `android:allowBackup="false"`. Begründung: Plattform-API, null Abhängigkeiten; App-private Dateien sind per Sandbox geschützt. Code-Kommentar: `shortcut: Key liegt unverschlüsselt im App-Sandbox, upgrade auf Keystore falls Root-/Backup-Schutz gefordert`. (Der Hilfetext sagt daher „Bleibt nur auf diesem Gerät“, nicht „verschlüsselt“.)
+- HTTP: `HttpURLConnection` auf `Dispatchers.IO`, Timeouts 15 s, Desktop-Chrome-User-Agent + `Accept-Language: de-DE` für HTML-Seiten. Redirects manuell folgen (max. 5).
+- Kein API-Key mehr: ein evtl. aus früheren Builds gespeicherter Schlüssel (`SharedPreferences` „settings“) wird beim Start gelöscht.
 - **Trennung für Testbarkeit:** `extract/` und `data/` sind reines Kotlin/JVM (kein `android.*`), Parse-Funktionen nehmen Strings (HTML/JSON) und sind vom Netzwerk getrennt.
 
 ### Dateilayout
@@ -80,13 +84,13 @@ Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat,
 ```
 app/src/main/java/app/snackable/
   MainActivity.kt          Share-Intent (ACTION_SEND) lesen, Theme, Screen-Umschaltung, Snackbar
-  SnackableViewModel.kt    Screen/Back-Stack, Add-Flow (fetch -> extract -> preview -> save), CRUD, Settings
+  SnackableViewModel.kt    Screen/Back-Stack, Add-Flow (fetch -> Rezeptseite/Heuristik -> preview -> save), CRUD, Fotos
   data/Recipe.kt           Platform, Ingredient, Recipe, Source; org.json (de)serialisierung; loadRecipes/saveRecipes; formatAmount, scaled
   extract/Links.kt         firstUrl, detectPlatform, youtubeId
   extract/Fetch.kt         http, fetchSource; parseYoutubePage, parseCaptionsJson3, parseTiktokOembed, parseInstagramMeta, metaTags, stripInstagramPrefix, decodeHtmlEntities
-  extract/Heuristic.kt     parseRecipe(source), parseIngredientLine(line), cleanTitle
-  extract/Claude.kt        buildRequestJson, parseResponse, extractWithClaude
-  ui/Thumb.kt  ui/LibraryScreen.kt  ui/AddScreen.kt  ui/RecipeScreen.kt  ui/CookScreen.kt  ui/EditScreen.kt  ui/SettingsScreen.kt
+  extract/Heuristic.kt     parseRecipe(source), parseIngredientLine(line), cleanTitle, hashtags; Fließtext-Fallback
+  extract/JsonLd.kt        recipeLinks(text), parseJsonLdRecipe(html, source, pageUrl), minutes(iso)
+  ui/Thumb.kt  ui/LibraryScreen.kt  ui/AddScreen.kt  ui/RecipeScreen.kt  ui/CookScreen.kt  ui/EditScreen.kt
 app/src/test/java/app/snackable/extract/   Unit-Tests
 ```
 
@@ -94,17 +98,19 @@ app/src/test/java/app/snackable/extract/   Unit-Tests
 
 ```kotlin
 enum class Platform { YOUTUBE, TIKTOK, INSTAGRAM }
-data class Ingredient(val amount: Double?, val unit: String, val name: String)
+data class Ingredient(val amount: Double?, val unit: String, val name: String,
+  val sourceLine: String = "")         // exakte Originalzeile; "" = unbekannt/von Hand
 data class Recipe(
   val id: Long = 0, val title: String, val servings: Int?, val totalMinutes: Int?,
   val ingredients: List<Ingredient>, val steps: List<String>, val tags: List<String>,
   val sourceUrl: String, val platform: Platform, val thumbnailUrl: String?,
   val rawText: String,                 // Titel + Beschreibung + Transkript, nie verwerfen
-  val favorite: Boolean = false, val createdAt: Long = 0)
+  val favorite: Boolean = false, val createdAt: Long = 0,
+  val websiteUrl: String? = null)      // Rezeptseite, falls die Daten von dort (JSON-LD) stammen
 data class Source(val platform: Platform, val url: String, val title: String,
   val description: String, val transcript: String?, val thumbnailUrl: String?, val author: String?)
 ```
-Suche: in-memory auf Titel und Zutatennamen. `amount` als `Double?`, Anzeige mit deutschem Komma und Brüchen („1 ½“).
+Neue Felder sind optional im JSON (alte Dateien laden unverändert). Suche: in-memory auf Titel und Zutatennamen. `amount` als `Double?`, Anzeige mit deutschem Komma und Brüchen („1 ½“).
 
 ### Quellen
 - **YouTube:** `/shorts/ID`, `youtu.be/ID`, `watch?v=ID` → `https://www.youtube.com/watch?v=ID`. Cookie `CONSENT=YES+1` mitsenden (EU-Consent-Seite). `ytInitialPlayerResponse = {...};` per Klammerzählung (String-/Escape-bewusst) ausschneiden → `videoDetails.title`, `videoDetails.shortDescription`, `videoDetails.thumbnail.thumbnails.last().url`. Transkript: erste `captions...captionTracks[]` (bevorzugt `de`, sonst `en`, sonst erste) → `baseUrl&fmt=json3` → `events[].segs[].utf8` verketten; Fehler hier sind still (Transkript = null).
@@ -112,8 +118,9 @@ Suche: in-memory auf Titel und Zutatennamen. `amount` als `Double?`, Anzeige mit
 - **Instagram:** `/reel/`, `/reels/`, `/p/` Seite laden, `og:title`, `og:description`, `og:image` lesen, HTML-Entities dekodieren, Präfix `"123 likes, 4 comments - user on Date: "` bzw. deutsches Pendant entfernen und umschließende Anführungszeichen strippen. Fehlt `og:description` → `NeedsManualText` → US4.
 
 ### Extraktion
-1. **Claude** (nur mit Key): `POST https://api.anthropic.com/v1/messages`, Header `x-api-key`, `anthropic-version: 2026-10-21`, `anthropic-beta: server-side-fallback-2026-07-01`, `content-type: application/json`. Body: `model: "claude-opus-5-5"`, `max_tokens: 16000`, `fallbacks: "default"`, `output_config: {effort: "low", format: {type: "json_schema", schema: …}}`, deutscher System-Prompt („Erfinde nichts …“). Kein `temperature`/`top_p`/`top_k` (400 auf dieser API-Version), kein `thinking`-Feld (Abschalten ist auf diesem Modell ein 400; adaptiv + low effort), kein Prefill. Antwort: `stop_reason` prüfen, erster Block mit `type == "text"` → `org.json`. Bei `stop_reason` `refusal`/`max_tokens`, HTTP-Fehler oder Parse-Fehler → Stufe 2. Schema-Felder: `title, servings, totalMinutes, ingredients[{amount, unit, name}], steps[], tags[]` (alle required, Zahlen nullable).
-2. **Heuristik** (DE + EN): Abschnitte über Überschriften (`Zutaten`, `Ingredients`, `Du brauchst`, `Zubereitung`, `Anleitung`, `Steps`, `Instructions`, `Method`, `Directions`), Zeilen mit Bullet (`-`, `•`, `*`, `▪`, Emoji am Zeilenanfang) oder führender Menge (`200 g`, `2 EL`, `1/2 cup`, `½`) → Zutat; nummerierte Zeilen (`1.`, `1)`, `Schritt 1`, `1️⃣`) → Schritt. Hashtags → `tags` (ohne `#`), aus Zutaten/Schritten entfernt. Titel = Plattform-Titel ohne Hashtags/Emojis-Ballast. Portionen aus "für 4 Personen"/"Serves 4"/"4 Portionen".
+1. **Rezeptseite** („Rezept im Bio“): `recipeLinks` nimmt bis zu 2 URLs aus der Beschreibung, die nicht zu Social/Shop/Link-Sammlungen gehören (YouTube, TikTok, Instagram, Facebook, X, Pinterest, linktr.ee, Amazon …); Zeilen mit „Rezept/recipe/blog“ zuerst. Seite laden, `<script type="application/ld+json">` parsen (Objekt, Array, `@graph`, verschachtelt), erstes `@type: Recipe`: `name`, `recipeIngredient` (je Zeile `parseIngredientLine`, `sourceLine` = Originalstring), `recipeInstructions` (String mit `<br>`, Strings, `HowToStep`, `HowToSection`), `recipeYield` (Zahl/String/Array), `totalTime` bzw. `prepTime + cookTime` (ISO-8601), `image` (String/Array/`ImageObject`). Fehler/kein Recipe → Stufe 2.
+2. **Heuristik** (DE + EN): Abschnitte über Überschriften (`Zutaten`, `Ingredients`, `Du brauchst`, `Zubereitung`, `Anleitung`, `Steps`, `Instructions`, `Method`, `Directions`), Zeilen mit Bullet (`-`, `•`, `*`, `▪`, Emoji am Zeilenanfang) oder führender Menge (`200 g`, `2 EL`, `1/2 cup`, `½`, `ca. 3 EL`, `zwei`) → Zutat; Menge nach dem Namen (`Rote Linsen 200 g`, nicht `Mehl Type 405`); nummerierte Zeilen (`1.`, `1)`, `Schritt 1`, `1️⃣`) → Schritt, außer unter „Zutaten“ mit Menge bzw. fortlaufender Zutaten-Nummerierung. Emoji am Namensende werden entfernt. Hashtags → `tags` (ohne `#`). Titel = Plattform-Titel ohne Hashtags/Emojis-Ballast. Portionen aus "für 4 Personen"/"Serves 4"/"4 Portionen".
+3. **Fließtext** (nur wenn 2. nichts findet): Satz mit „Du brauchst/ihr braucht/you need“ → aufgezählte Dinge; Mengen-Erwähnungen „200 g Mehl“, „350 ml lauwarmem Wasser“, „2 Eiern“ (ohne Einheit nur großgeschriebene Nomen; „Grad/Min/Std.“ nie); Sätze mit Kochverb → Schritte, aber nur wenn es auch eine Zutat gibt. Quelle jeder Zutat = der Satz.
 
 ## 5. Work Breakdown
 
@@ -125,10 +132,10 @@ Reihenfolge: D1 → (C1 ∥ T1) → C2 → C3 → C4 → T2 → C5 → C6 → T3
 | C1 | CODE | Gradle-Projekt (Version Catalog), Manifest (INTERNET, Share-Intent-Filter `text/plain`, `allowBackup=false`), Screen-Shell | – |
 | T1 | TEST | Fixtures anlegen (Abschnitt 7), Testgerüst JUnit4, Testnamen + erwartete Werte | D1 (Texte), Signaturen |
 | C2 | CODE | `extract/Links.kt`, `extract/Heuristic.kt` | C1 |
-| C3 | CODE | `extract/Fetch.kt` (Parser + HTTP), `extract/Claude.kt` | C2 |
+| C3 | CODE | `extract/Fetch.kt` (Parser + HTTP), `extract/JsonLd.kt` | C2 |
 | C4 | CODE | `data/` (Modell, JSON-Datei-Store), ViewModel Add-Flow | C3 |
-| T2 | TEST | Unit-Tests für Links, Heuristik, Fetch-Parser, Claude-Request/Response laufen grün; Bugs an CODE | C2, C3, T1 |
-| C5 | CODE | UI: Library, Add (inkl. Share-Intent, Manuell-Text), Detail (Skalierer, Abhaken), Kochmodus (`keepScreenOn`), Edit, Settings | C4, D1 |
+| T2 | TEST | Unit-Tests für Links, Heuristik, Fetch-Parser, JSON-LD laufen grün; Bugs an CODE | C2, C3, T1 |
+| C5 | CODE | UI: Library, Add (inkl. Share-Intent, Manuell-Text), Detail (Skalierer, Abhaken), Kochmodus (`keepScreenOn`), Edit (inkl. „Foto ändern“) | C4, D1 |
 | C6 | CODE | YouTube-Transkript (best effort) | C3 |
 | T3 | TEST | Manueller Smoke-Test auf Emulator (API 26 + 35) mit je 2 echten öffentlichen Links pro Plattform, Share aus Browser, Ergebnisprotokoll in PR-Beschreibung | C5 |
 
@@ -136,8 +143,7 @@ Reihenfolge: D1 → (C1 ∥ T1) → C2 → C3 → C4 → T2 → C5 → C6 → T3
 - `./gradlew testDebugUnitTest assembleDebug assembleRelease` grün, ohne neue Warnungen-Unterdrückung.
 - Alle Akzeptanzkriterien aus Abschnitt 2 manuell geprüft (T3-Protokoll).
 - Keine Abhängigkeit außerhalb der Liste in Abschnitt 4; keine `android.*`-Imports in `extract/`.
-- Kein Absturz bei: kein Netz, ungültiger Link, ungültiger API-Key (401), Instagram-Block, leere Beschreibung.
-- API-Key erscheint nie in Logs oder Fehlermeldungen.
+- Kein Absturz bei: kein Netz, ungültiger Link, Instagram-Block, leere Beschreibung, Rezeptseite ohne/mit kaputtem JSON-LD.
 - Jede neue nicht-triviale Logik (Parser, Skalierung, URL-Erkennung) hat mindestens einen Test.
 
 ## 6. Risiken & Gegenmaßnahmen
@@ -147,10 +153,9 @@ Reihenfolge: D1 → (C1 ∥ T1) → C2 → C3 → C4 → T2 → C5 → C6 → T3
 | Scraping bricht (YouTube ändert `ytInitialPlayerResponse`, Consent-Seite, Instagram-Markup) | Kein Text | Parser rein & getestet gegen Fixtures → schneller Fix; klare Fehlermeldung + manuelles Einfügen als universeller Fallback (auch für YouTube/TikTok anbieten, nicht nur Instagram) |
 | Instagram blockt anonyme Requests (Login-Wall, 429) | Häufig kein Caption | US4 manueller Text; ehrliche Meldung; kein Login-Scraping |
 | Plattform-ToS (automatisiertes Abrufen) | Rechtlich/Abmahnung, Store-Ablehnung | Nur nutzerinitiierte Einzelabrufe öffentlicher Inhalte, kein Crawling, kein Video-Download, nur Text + Thumbnail-URL, Quelle/Autor + Link immer sichtbar; private Nutzung, vor Store-Release rechtlich prüfen |
-| Claude-API-Kosten | Kosten beim Nutzer | Nutzer bringt eigenen Key; Opus 5.5 mit `effort: low`, Eingabe auf ~20 000 Zeichen kappen (Transkript zuerst kürzen; Rohtext bleibt vollständig gespeichert); ohne Key voll nutzbar |
-| LLM halluziniert Zutaten | Falsches Rezept | Prompt "Erfinde nichts", Rohtext immer sichtbar, Bearbeiten-Screen |
-| Heuristik ungenau bei Fließtext-Captions | Leere/fehlerhafte Listen | Ehrlicher "Kein Rezept erkannt"-Zustand, Edit, optionaler Claude-Key; Fixtures decken typische Formate ab |
-| Key im Klartext in Prefs | Auslesbar auf gerooteten Geräten | Sandbox + kein Backup; als `shortcut:` dokumentiert |
+| Heuristik ungenau bei Fließtext-Captions | Leere/lückenhafte Listen | Nur Wörtliches übernehmen (nie raten), Originalzeile je Zutat sichtbar, ehrlicher "Kein Rezept erkannt"-Zustand, Edit; Fixtures decken typische Formate ab |
+| Verlinkte Rezeptseite langsam/blockiert | Längeres Laden (max. 2 Seiten × 15 s) | Fehler still → Heuristik; nur Nicht-Social-Links, max. 2 |
+| Thumbnail-CDN-Links laufen ab | Leere Bilder in der Bibliothek | Bild beim Speichern lokal ablegen; alte Rezepte beim ersten Anzeigen migrieren |
 | Kurzlink-Redirects / Region | Falsche Seite | Manuelles Redirect-Folgen mit Limit, Test mit Fixture-URLs |
 
 ## 7. Testplan (TEST implementiert)
@@ -180,9 +185,11 @@ Alles JVM-Unit-Tests (`app/src/test`), keine Netzwerkzugriffe, Fixtures in `src/
 - `parseIngredientLine`-Tabelle: `"200g Mehl"`, `"1,5 l Milch"` (Komma-Dezimal), `"2-3 Zehen Knoblauch"` (Bereich → amount 2.0, Rest im Namen erhalten), `"Salz und Pfeffer"`, `"1 ½ cups sugar"`.
 - Skalierung: 200 g bei 2→4 Portionen = 400 g; `null`-Menge bleibt `null`; servings `null` → Skalierer deaktiviert.
 
-**ClaudeTest – ohne Netz**
-- `buildRequestJson` enthält `model = claude-opus-5-5`, `output_config.format.type = json_schema`, keinen `temperature`- oder `thinking`-Schlüssel, Quelltext im User-Content.
-- `claude_ok.json` (Messages-Antwort mit `text`-Block) → Recipe-Draft.
-- `claude_refusal.json` (`stop_reason: refusal`), `claude_error_401.json`, Antwort mit kaputtem JSON → `null` (Aufrufer nimmt Heuristik).
+**JsonLdTest – ohne Netz**
+- `website_recipe.html` (`@graph`, `@type`-Array, `HowToSection`/`HowToStep`, `recipeYield`-Array, `PT1H5M`, `ImageObject`, Entities) → alle Felder, `sourceLine` = Originalstring, Social-URL bleibt `sourceUrl`, `websiteUrl` gesetzt.
+- `website_recipe_plain.html` (Top-Level-Array, Instructions als String mit `<br>`, prep+cook, Bild-Array); `website_no_recipe.html` (kein Recipe, kaputtes JSON) → `null`.
+- `recipeLinks`: Social/Amazon/linktr.ee raus, „Rezept“-Zeile zuerst, max. 2; `minutes` ISO-8601.
 
-**RecipeJsonTest:** `saveRecipes`/`loadRecipes`-Roundtrip inkl. `amount = null` und Umlauten.
+**GUI (Robolectric, `ui/FlowsTest.kt`) und Screenshots (Roborazzi → `docs/screenshots/`)** – u. a. keine Einstellungen, Suchfeld ohne Startfokus (auch im Nicht-Touch-Modus), Originalzeilen ein-/ausblenden, „Foto ändern“ startet den Photo-Picker, Thumbnail-Migration auf 480 px, Löschen entfernt das Foto.
+
+**RecipeJsonTest:** `saveRecipes`/`loadRecipes`-Roundtrip inkl. `amount = null`, Umlauten, `sourceLine`, `websiteUrl`; altes JSON ohne die neuen Felder lädt.

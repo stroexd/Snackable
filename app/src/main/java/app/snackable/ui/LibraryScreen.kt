@@ -20,13 +20,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -49,6 +47,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import app.snackable.Screen
 import app.snackable.SnackableViewModel
@@ -77,6 +77,8 @@ fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 expanded = expanded,
                 onClick = vm::openAdd,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 // M3 clears the label's semantics inside ExtendedFAB; without this TalkBack only says "Button".
                 modifier = Modifier.semantics { contentDescription = "Rezept hinzufügen" },
             )
@@ -98,11 +100,6 @@ fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text("Rezepte durchsuchen") },
                         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                        trailingIcon = {
-                            IconButton(onClick = { vm.open(Screen.Settings) }) {
-                                Icon(Icons.Filled.Settings, contentDescription = "Einstellungen")
-                            }
-                        },
                         singleLine = true,
                         shape = CircleShape,
                         colors = TextFieldDefaults.colors(
@@ -146,14 +143,7 @@ private fun RecipeCard(r: Recipe, onClick: () -> Unit) {
     Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column {
             Box {
-                Thumb(r.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(4f / 5f)) {
-                    Text(
-                        r.platform.label,
-                        Modifier.align(Alignment.Center),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Thumb(thumbFile(filesDir(), r.id), r.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(4f / 5f))
                 if (r.favorite) {
                     Surface(
                         Modifier.align(Alignment.TopEnd).padding(Spacing.xs),
@@ -165,7 +155,13 @@ private fun RecipeCard(r: Recipe, onClick: () -> Unit) {
                 }
             }
             Column(Modifier.padding(Spacing.sm)) {
-                Text(r.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // Heading breaks + hyphenation at syllables/hyphens instead of cutting a word at an arbitrary letter.
+                Text(
+                    r.title,
+                    style = MaterialTheme.typography.titleLarge.copy(lineBreak = LineBreak.Heading, hyphens = Hyphens.Auto),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     listOfNotNull(r.totalMinutes?.let { "$it Min" }, r.platform.label).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,

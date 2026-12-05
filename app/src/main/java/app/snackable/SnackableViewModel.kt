@@ -1,7 +1,7 @@
 package app.snackable
 
 import android.app.Application
-import android.content.Context
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,12 +12,18 @@ import app.snackable.data.Recipe
 import app.snackable.data.Source
 import app.snackable.data.loadRecipes
 import app.snackable.data.saveRecipes
-import app.snackable.extract.HttpException
 import app.snackable.extract.NeedsManualText
 import app.snackable.extract.detectPlatform
-import app.snackable.extract.extractWithClaude
+import app.snackable.extract.http
+import app.snackable.extract.parseJsonLdRecipe
+import app.snackable.extract.recipeLinks
 import app.snackable.extract.fetchSource
 import app.snackable.extract.parseRecipe
+import app.snackable.ui.downloadThumb
+import app.snackable.ui.previewThumbFile
+import app.snackable.ui.saveThumb
+import app.snackable.ui.thumbChanged
+import app.snackable.ui.thumbFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -39,7 +45,6 @@ sealed interface Screen {
     data class Cook(val id: Long) : Screen
     /** id == null edits the unsaved draft from the Add screen. */
     data class Edit(val id: Long?) : Screen
-    data object Settings : Screen
 }
 
 sealed interface AddState {
@@ -53,17 +58,13 @@ sealed interface AddState {
 
 class SnackableViewModel(app: Application) : AndroidViewModel(app) {
     private val file = File(app.filesDir, "recipes.json")
-    // shortcut: Key liegt unverschlüsselt im App-Sandbox, upgrade auf Keystore falls Root-/Backup-Schutz gefordert
-    private val prefs by lazy { app.getSharedPreferences("settings", Context.MODE_PRIVATE) }
+    private val filesDir = app.filesDir
+    /** A photo picked in Edit waits here until "Speichern" (a discarded edit leaves the recipe's photo alone). */
+    val pendingPhoto = File(app.cacheDir, "pending.jpg")
     private val writeLock = Mutex() // fair lock: file writes happen in call order
 
     private val _recipes = MutableStateFlow<List<Recipe>?>(null) // null = still loading
     val recipes: StateFlow<List<Recipe>?> = _recipes
-
-    var apiKey by mutableStateOf<String?>(null)
-        private set
-    var keyRejected by mutableStateOf(false)
-        private set
 
     var stack by mutableStateOf(listOf<Screen>(Screen.Library))
         private set
@@ -75,8 +76,9 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
     private var addJob: Job? = null
 
     private val loadJob = viewModelScope.launch {
-        val (key, list) = withContext(Dispatchers.IO) {
-            prefs.getString(KEY, null) to try {
+        val list = withContext(Dispatchers.IO) {
+            app.deleteSharedPreferences("settings") // API key from the AI-era builds: no longer used, do not keep a secret around
+            try {
                 loadRecipes(file)
             } catch (_: Exception) {
                 // Never overwrite a file we could not read: park it so the next save does not destroy it.
@@ -84,7 +86,6 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
                 emptyList()
             }
         }
-        apiKey = key
         _recipes.value = list
     }
 
@@ -111,12 +112,21 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { mutate(transform) }
     }
 
-    /** Saves a new recipe and shows it. */
-    fun saveNew(recipe: Recipe, edit: Boolean = false) {
+    /** Saves a new recipe and shows it. The thumbnail is stored once now, so it survives expiring CDN links. */
+    fun saveNew(recipe: Recipe, edit: Boolean = false, photoPicked: Boolean = false) {
         viewModelScope.launch {
             loadJob.join()
             val id = (_recipes.value.orEmpty().maxOfOrNull { it.id } ?: 0) + 1
             mutate { listOf(recipe.copy(id = id, createdAt = System.currentTimeMillis())) + it }
+            launch(Dispatchers.IO) {
+                val target = thumbFile(filesDir, id)
+                val preview = recipe.thumbnailUrl?.let { previewThumbFile(getApplication<Application>().cacheDir, it) }
+                when {
+                    photoPicked -> usePendingPhoto(target)
+                    preview?.exists() == true -> preview.renameTo(target).also { thumbChanged(target) }
+                    recipe.thumbnailUrl != null -> runCatching { downloadThumb(recipe.thumbnailUrl, target) } // else lazily on first display
+                }
+            }
             stack = listOf(Screen.Library, Screen.Detail(id)) + if (edit) listOf(Screen.Edit(id)) else emptyList()
             addState = AddState.Input
             addUrl = ""
@@ -124,25 +134,29 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun saveEdited(recipe: Recipe) = update { list -> list.map { if (it.id == recipe.id) recipe else it } }
+    fun saveEdited(recipe: Recipe, photoPicked: Boolean = false) {
+        if (photoPicked) viewModelScope.launch(Dispatchers.IO) { usePendingPhoto(thumbFile(filesDir, recipe.id)) }
+        update { list -> list.map { if (it.id == recipe.id) recipe else it } }
+    }
+
+    private fun usePendingPhoto(target: File) {
+        target.parentFile!!.mkdirs()
+        if (pendingPhoto.renameTo(target)) thumbChanged(target)
+    }
+
+    /** Edit → "Foto ändern": copy and downscale the picked image; false if it could not be read. */
+    suspend fun pickPhoto(uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val bytes = getApplication<Application>().contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+            saveThumb(bytes, pendingPhoto)
+        }.getOrDefault(false)
+    }
+
     fun toggleFavorite(id: Long) = update { list -> list.map { if (it.id == id) it.copy(favorite = !it.favorite) else it } }
     fun delete(id: Long) {
         stack = stack.filterNot { it is Screen.Detail && it.id == id || it is Screen.Cook && it.id == id }
         update { list -> list.filterNot { it.id == id } }
-    }
-
-    // ---------- settings ----------
-
-    fun saveKey(key: String) {
-        apiKey = key.trim()
-        keyRejected = false
-        prefs.edit().putString(KEY, apiKey).apply()
-    }
-
-    fun removeKey() {
-        apiKey = null
-        keyRejected = false
-        prefs.edit().remove(KEY).apply()
+        viewModelScope.launch(Dispatchers.IO) { thumbFile(filesDir, id).delete() }
     }
 
     // ---------- add flow ----------
@@ -207,22 +221,14 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun extract(source: Source) {
         addState = AddState.Loading(2)
-        var note: String? = null
-        val key = apiKey
-        val fromClaude = if (key.isNullOrBlank()) null else try {
-            withContext(Dispatchers.IO) { extractWithClaude(key, source) }.also { if (it == null) note = FALLBACK_NOTE }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            if (e is HttpException && (e.code == 401 || e.code == 403)) {
-                keyRejected = true
-                note = "Der Schlüssel wurde abgelehnt. Prüfe ihn in der Anthropic Console."
-            } else {
-                note = FALLBACK_NOTE
+        // "Rezept im Bio": the creator's own page (schema.org JSON-LD) is exact, so it wins over the caption heuristic.
+        val web = withContext(Dispatchers.IO) {
+            recipeLinks(source.description).firstNotNullOfOrNull { link ->
+                runCatching { http(link).let { parseJsonLdRecipe(it.body, source, it.url) } }.getOrNull()
             }
-            null
         }
-        val recipe = fromClaude ?: parseRecipe(source)
+        val recipe = web ?: parseRecipe(source)
+        val note = web?.websiteUrl?.let { "Zutaten und Schritte von ${java.net.URI(it).host?.removePrefix("www.")} – so wie dort veröffentlicht." }
         addState = if (recipe.ingredients.isEmpty() && recipe.steps.isEmpty()) {
             AddState.Failed(
                 "In der Beschreibung steht kein Rezept.",
@@ -234,8 +240,4 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private companion object {
-        const val KEY = "api_key"
-        const val FALLBACK_NOTE = "Claude war nicht erreichbar – das Rezept wurde offline erkannt. Bitte prüfen."
-    }
 }

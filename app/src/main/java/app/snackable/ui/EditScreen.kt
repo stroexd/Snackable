@@ -1,6 +1,9 @@
 package app.snackable.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -31,12 +35,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,6 +53,7 @@ import app.snackable.data.display
 import app.snackable.extract.parseIngredientLine
 import app.snackable.ui.theme.Sizes
 import app.snackable.ui.theme.Spacing
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,8 +64,19 @@ fun EditScreen(r: Recipe, isNew: Boolean, vm: SnackableViewModel) {
     // Each ingredient row: amount text ("200 g") + name; re-parsed with the offline line parser on save.
     val amounts = remember(r) { r.ingredients.map { it.display() }.toMutableStateList() }
     val names = remember(r) { r.ingredients.map { it.name }.toMutableStateList() }
-    val steps = remember(r) { r.steps.toMutableStateList() }
+    val sourceLines = remember(r) { r.ingredients.map { it.sourceLine }.toMutableStateList() } // where each row came from; new rows ""
     var dirty by remember(r) { mutableStateOf(false) }
+    var photoPicked by remember(r) { mutableStateOf(false) }
+    var photoError by remember(r) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            photoError = !vm.pickPhoto(uri)
+            if (!photoError) { photoPicked = true; dirty = true }
+        }
+    }
+    val steps = remember(r) { r.steps.toMutableStateList() }
     var titleError by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
     val focusNew = remember { FocusRequester() }
@@ -75,11 +94,11 @@ fun EditScreen(r: Recipe, isNew: Boolean, vm: SnackableViewModel) {
             totalMinutes = minutes.toIntOrNull()?.takeIf { it > 0 },
             servings = servings.toIntOrNull()?.takeIf { it > 0 },
             ingredients = amounts.indices.filter { names[it].isNotBlank() || amounts[it].isNotBlank() }
-                .map { parseIngredientLine("${amounts[it]} ${names[it]}") },
+                .map { parseIngredientLine("${amounts[it]} ${names[it]}").copy(sourceLine = sourceLines[it]) },
             steps = steps.map { it.trim() }.filter { it.isNotEmpty() },
         )
-        if (isNew) vm.saveNew(edited) else {
-            vm.saveEdited(edited)
+        if (isNew) vm.saveNew(edited, photoPicked = photoPicked) else {
+            vm.saveEdited(edited, photoPicked)
             vm.back()
         }
     }
@@ -99,6 +118,20 @@ fun EditScreen(r: Recipe, isNew: Boolean, vm: SnackableViewModel) {
             contentPadding = PaddingValues(Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    val shown = when {
+                        photoPicked -> vm.pendingPhoto
+                        isNew && r.thumbnailUrl != null -> previewThumbFile(context.cacheDir, r.thumbnailUrl)
+                        else -> thumbFile(context.filesDir, r.id)
+                    }
+                    Thumb(shown, r.thumbnailUrl.takeIf { !photoPicked }, Modifier.size(Sizes.listThumb).clip(MaterialTheme.shapes.medium))
+                    TextButton(onClick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                        Text("Foto ändern")
+                    }
+                }
+                if (photoError) Text("Das Foto konnte nicht gelesen werden.", color = MaterialTheme.colorScheme.error)
+            }
             item {
                 TextField(
                     value = title,
@@ -132,14 +165,14 @@ fun EditScreen(r: Recipe, isNew: Boolean, vm: SnackableViewModel) {
                         label = { Text("Menge") }, singleLine = true,
                     )
                     TextField(names[i], { names[i] = it; dirty = true }, Modifier.weight(1f), label = { Text("Zutat") })
-                    IconButton(onClick = { amounts.removeAt(i); names.removeAt(i); dirty = true }) {
+                    IconButton(onClick = { amounts.removeAt(i); names.removeAt(i); sourceLines.removeAt(i); dirty = true }) {
                         Icon(Icons.Filled.Delete, "Zutat entfernen")
                     }
                 }
             }
             item {
                 TextButton(onClick = {
-                    amounts += ""; names += ""; dirty = true
+                    amounts += ""; names += ""; sourceLines += ""; dirty = true
                     focusIndex = true to names.lastIndex; focusTick++
                 }) { Text("+ Zutat hinzufügen") }
             }

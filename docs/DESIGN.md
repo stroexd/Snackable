@@ -8,6 +8,8 @@ Warum: Snackable holt Rezepte *aus* lauten, bunten Kurzvideos. Die App ist der G
 
 Modus (impeccable): **Operate**. Struktur, Navigation und Controls sind Standard-Material-3. Die Welt steuert nur vier Dinge bei: Typo (Serife für Namen), Palette (Papier/Tinte/Rosmarin), Dichte (ruhig, großzügig) und **eine Signatur: die Mengenspalte** – Zutaten wie im Kochbuch gesetzt, Menge rechtsbündig in Tabellenziffern, Name daneben; beim Skalieren der Portionen rollen nur die Zahlen.
 
+Versprechen in der Oberfläche: **„Snackable erfindet nichts – jede Zutat steht so im Original.“** Es gibt keine KI und daher nichts zu konfigurieren; Vertrauen entsteht durch Belege (Originalzeilen, Originaltext, Quell-Links), nicht durch Behauptungen.
+
 Nicht-Ziele (Anti-Slop): keine Verläufe, kein Lila, keine Funkel-/„KI“-Icons, kein Glas/Blur, keine Emoji als UI, keine Kicker über Überschriften, keine Karten-in-Karten, keine Schattenstapel.
 
 ## 2. Tokens
@@ -62,7 +64,7 @@ Zwei Familien, beide systemseitig (keine Abhängigkeit): **Serif** (= Noto Serif
 | headlineMedium | Serif | 28 / 36 | 500 | Rezepttitel im Detail |
 | headlineSmall | Serif | 24 / 32 | 500 | Leerzustand-Überschrift |
 | titleLarge | Serif | 20 / 28 | 500 | Top-App-Bar, Abschnittstitel, Kartentitel |
-| titleMedium | Sans | 16 / 24 | 600 | Listeneinträge (Einstellungen) |
+| titleMedium | Sans | 16 / 24 | 600 | Fehlertitel (Hinzufügen) |
 | bodyLarge | Sans | 16 / 24 | 400 | Fließtext, Zutaten, Schritte |
 | `ingredientAmount` | Sans | 16 / 24 | 600, tnum | Mengenspalte |
 | bodyMedium | Sans | 14 / 20 | 400 | Meta in Karten, Hilfetexte |
@@ -85,7 +87,7 @@ Tonal statt Rahmen und Schatten. Stufen: `surface` (Seite) → `surfaceContainer
 
 ## 3. Navigation
 
-Zwei Ziele (Bibliothek, Einstellungen) rechtfertigen keine Navigation Bar. Bibliothek ist Start; Einstellungen über Icon-Button in der Suchleiste; alles andere ist Stack mit Top-App-Bar + System-Back (Predictive Back an). Edge-to-edge mit Insets (Status, Navigation, IME). Teilen-Intent aus TikTok/YouTube/Instagram öffnet direkt **Hinzufügen** mit vorbefülltem Link und startet sofort.
+Ein Ziel (Bibliothek) – keine Navigation Bar, **keine Einstellungen** (es gibt nichts einzustellen; Hell/Dunkel folgt dem System). Bibliothek ist Start; alles andere ist Stack mit Top-App-Bar + System-Back (Predictive Back an). Edge-to-edge mit Insets (Status, Navigation, IME). Teilen-Intent aus TikTok/YouTube/Instagram öffnet direkt **Hinzufügen** mit vorbefülltem Link und startet sofort.
 
 ## 4. Screens
 
@@ -93,11 +95,12 @@ Je Screen genau **eine** primäre Aktion (Filled Button oder FAB). Alles andere 
 
 ### 4.1 Bibliothek
 Oben → unten:
-1. M3 `SearchBar` (surfaceContainerHigh), Platzhalter „Rezepte durchsuchen“, trailing Icon-Button „Einstellungen“ (Zahnrad). Kein großer Titel – die Suche *ist* der Kopf.
-2. Raster, 2 Spalten (1 Spalte bei < 360 dp Breite oder fontScale ≥ 1.5), Abstand 12. Karte = `surfaceContainerLow`, Ecke 16: Thumbnail 4:5 oben (Reels sind hochkant; Mitte-Zuschnitt), darunter Padding 12: Titel `titleLarge` (max. 2 Zeilen), Meta `bodyMedium onSurfaceVariant`: „25 Min · TikTok“. Ganze Karte klickbar.
+1. M3 `SearchBar` (surfaceContainerHigh), Platzhalter „Rezepte durchsuchen“, kein trailing Icon. Kein großer Titel – die Suche *ist* der Kopf. Das Feld bekommt **beim Start keinen Fokus** (auch nicht bei Tastatur-/D-Pad-Start: der erste Fensterfokus liegt auf dem Inhaltsrahmen), die Tastatur erscheint erst auf Tipp.
+2. Raster, 2 Spalten (1 Spalte bei < 360 dp Breite oder fontScale ≥ 1.5), Abstand 12. Karte = `surfaceContainerLow`, Ecke 16: Thumbnail 4:5 oben (Reels sind hochkant; Mitte-Zuschnitt), darunter Padding 12: Titel `titleLarge` (max. 2 Zeilen, Ellipse; Umbruch `LineBreak.Heading` + `Hyphens.Auto`, also nur zwischen Wörtern, nach Bindestrichen oder an Silbengrenzen mit Trennstrich – nie mitten im Wort ohne Trennstrich), Meta `bodyMedium onSurfaceVariant`: „25 Min · TikTok“. Ganze Karte klickbar.
 3. Sortierung: zuletzt hinzugefügt zuerst.
 
-**Primär:** Extended FAB „Rezept hinzufügen“ (Icon Plus). Kollabiert beim Scrollen zum normalen FAB.
+**Primär:** Extended FAB „Rezept hinzufügen“ (Icon Plus), `primary`/`onPrimary` wie alle FABs (2.1). Kollabiert beim Scrollen zum normalen FAB.
+**Ohne Foto:** der „Küchenzettel“-Platzhalter (4.3), kein Plattformname, kein Buchstabe, kein Emoji.
 **Leer:** Oben 48 dp, linksbündig mit Seitenrand: `headlineSmall` „Noch keine Rezepte“ · `bodyLarge` „Teile ein Kochvideo aus TikTok, Instagram oder YouTube mit Snackable – oder füge den Link hier ein.“ · darunter drei kurze Zeilen als Anleitung: „1. Im Video auf Teilen tippen“ / „2. Snackable wählen“ / „3. Rezept prüfen und speichern“. FAB bleibt die Aktion. Keine Illustration.
 **Suche ohne Treffer:** „Kein Rezept zu „{query}““ + Text-Button „Suche löschen“.
 **Laden:** Skelett-Karten in Kartengeometrie (surfaceContainerHigh), kein Spinner.
@@ -107,45 +110,44 @@ Top-App-Bar „Rezept hinzufügen“, Schließen-Icon. Ein Screen mit vier Zust�
 
 - **Eingabe:** Outlined-Feld „Link zum Video“, Supporting-Text „TikTok, Instagram Reels oder YouTube Shorts“, trailing Text-Button „Einfügen“ (liest Zwischenablage nur auf Tipp). **Primär:** Filled Button „Rezept laden“ (volle Breite, deaktiviert bis gültige URL). Ungültig: „Das ist kein Link von TikTok, Instagram oder YouTube.“
 - **Lädt:** Drei Zeilen, je Icon-Slot 24 + Text `bodyLarge`: „Link öffnen“, „Beschreibung lesen“, „Rezept erkennen“. Aktiv = `CircularProgressIndicator` 24 dp in primary; fertig = Häkchen primary; offen = onSurfaceVariant. Darunter Text-Button „Abbrechen“. Keine Prozentzahl.
-- **Ergebnis:** Zeile mit Thumbnail 56 (Ecke 12) + Titel `titleLarge` + „8 Zutaten · 6 Schritte“. Darunter die ersten 3 Zutaten in Mengenspalten-Optik als Vorschau. **Primär:** „Speichern“. Sekundär Tonal: „Bearbeiten“. Speichern → Detail, Snackbar „Rezept gespeichert“.
-- **Fehler:** errorContainer-Fläche (Ecke 12, Padding 16) mit Warn-Icon + Titel + Erklärung. **Primär wechselt zu:** „Beschreibung manuell einfügen“. Sekundär Text: „Erneut versuchen“. Texte:
+- **Ergebnis:** Zeile mit Thumbnail 56 (Ecke 12) + Titel `titleLarge` + „8 Zutaten · 6 Schritte“. Darunter die ersten 3 Zutaten in Mengenspalten-Optik als Vorschau. Kam das Rezept von der verlinkten Webseite: Hinweis `bodyMedium onSurfaceVariant` „Zutaten und Schritte von {host} – so wie dort veröffentlicht.“ **Primär:** „Speichern“. Sekundär Tonal: „Bearbeiten“. Speichern → Detail, Snackbar „Rezept gespeichert“.
+- **Fehler:** errorContainer-Fläche (Ecke 12, Padding 16) mit Warn-Icon + Titel + Erklärung. **Primär wechselt zu:** „Beschreibung manuell einfügen“. Sekundär Text: „Erneut versuchen“ – direkt unter dem Filled Button, ohne zusätzlichen Gruppenabstand (der 48-dp-Touchbereich des Text-Buttons ist Abstand genug). Texte:
   - Kein Rezept gefunden: „In der Beschreibung steht kein Rezept.“ / „Manchmal steht es nur im Video oder in einem Kommentar. Kopiere den Text und füge ihn hier ein.“
   - Nicht erreichbar/privat: „Das Video konnte nicht geladen werden.“ / „Es ist vielleicht privat oder gelöscht. Prüfe den Link oder füge die Beschreibung selbst ein.“
   - Offline: „Keine Internetverbindung.“ / „Verbinde dich und versuche es erneut.“
 - **Manuell:** Mehrzeiliges Feld „Rezepttext“ (min. 8 Zeilen), Hilfe „Zutaten und Schritte reichen – Formatierung egal.“ **Primär:** „Rezept erkennen“ → Ergebnis.
 
 ### 4.3 Rezept
-1. Hero-Bild randlos, 280 dp hoch, unter der Statusleiste. Darüber Top-App-Bar transparent mit Zurück + Mehr-Menü als `FilledTonalIconButton` (surfaceContainerHigh, 48 dp) – lesbar auf jedem Foto, ohne Scrim-Verlauf. Beim Scrollen wird die Bar `surface` und zeigt den Titel (`titleLarge`).
+1. Hero-Bild randlos, 280 dp hoch, unter der Statusleiste. Darüber Top-App-Bar transparent mit Zurück, Favorit + Mehr-Menü als `FilledTonalIconButton` mit **Papier-Scheibe** (`surface` / Icon `onSurface`, 48 dp) – lesbar auf jedem Foto ohne Scrim-Verlauf und klar abgesetzt vom dunkleren Platzhalter (vorher gleiche Tonstufe wie der Platzhalter → Buttons unsichtbar). Beim Scrollen wird die Bar `surface` und zeigt den Titel (`titleLarge`).
 2. Titel `headlineMedium` (16 Rand, 24 oben).
 3. Meta `bodyLarge onSurfaceVariant` mit 20-dp-Icons: Uhr „25 Min“ · Plattform „TikTok“ (Text, kein Fremdlogo). Fehlt ein Wert, entfällt er samt Trenner.
 4. Abschnitt „Zutaten“ (`titleLarge`) – in derselben Zeile rechts der **Portionen-Stepper**: Tonal-Icon-Button „−“, Text „4 Portionen“ (`bodyLarge`, in primary *nur* wenn ≠ Original), „+“. Darunter bei Abweichung Text-Button „Original: 2“ zum Zurücksetzen.
-5. Zutatenliste: Zeilen min. 48 dp, ganze Zeile toggelt. Aufbau: Checkbox · Mengenspalte (`ingredientAmount`, rechtsbündig, min. 72 dp, wächst mit Schrift) · 12 · Name `bodyLarge`. Abgehakt: Name + Menge `onSurfaceVariant` + durchgestrichen. Mengen ohne Zahl („etwas Salz“): Spalte leer, Name trägt alles. Mengen als Brüche/Dezimal mit deutschem Komma („1,5 EL“, „½ TL“).
+5. Zutatenliste: Zeilen min. 48 dp, ganze Zeile toggelt (Abhaken bleibt Tipp). Aufbau: Checkbox · Mengenspalte (`ingredientAmount`, rechtsbündig, min. 72 dp, wächst mit Schrift) · 12 · Name `bodyLarge`. Abgehakt: Name + Menge `onSurfaceVariant` + durchgestrichen. Mengen ohne Zahl („etwas Salz“): Spalte leer, Name trägt alles. Mengen als Brüche/Dezimal mit deutschem Komma („1,5 EL“, „½ TL“).
+   **Originalzeilen:** unter der Liste Text-Button „Originalzeilen zeigen“ / „Originalzeilen ausblenden“ (nur wenn Zutaten eine Quellzeile haben). Eingeblendet steht unter jedem Zutatennamen seine exakte Originalzeile in `bodyMedium onSurfaceVariant`, in „…“. Warum so: ein Schalter statt Info-Icon pro Zeile (kein Rauschen, ein 48-dp-Ziel statt vieler), kein Long-Press (nicht auffindbar, für TalkBack schwer); die Zeile gehört zur zusammengeführten Semantik der Zutat und wird mit vorgelesen.
 6. Abschnitt „Zubereitung“: nummerierte Schritte, Nummer `titleLarge` Serif in onSurfaceVariant, links in 32-dp-Spalte; Text `bodyLarge`; 16 zwischen Schritten.
-7. Text-Button „Originalvideo öffnen“ (Icon „extern“), dann 64 dp Luft.
+7. Text-Buttons untereinander: „Originalvideo öffnen“ · „Rezeptseite öffnen“ (nur wenn von einer Webseite) · „Originaltext“. Nur 8 dp über dem ersten (der 48-dp-Touchbereich ist Abstand genug; vorher wirkten 16 dp Schritt-Abstand + 16 dp Padding wie eine Lücke), dann 64 dp Luft. Kein `FlowRow` (≈ 8 KB APK für drei Links).
 
-**Primär:** Extended FAB „Kochmodus“ (Icon Topf/„play“ – kein Funkeln). Menü: „Bearbeiten“, „Teilen“, „Löschen“ (Löschen → Dialog „Rezept löschen?“ / „„{Titel}“ wird endgültig entfernt.“ / „Löschen“ · „Abbrechen“). Abhak-Status ist sitzungsweise und wird beim Verlassen nicht gespeichert.
-**Fehlende Daten:** kein Bild → surfaceContainerHigh-Fläche, 160 dp, mit Plattformname zentriert in onSurfaceVariant. Keine Schritte → „Keine Schritte erkannt.“ + Text-Button „Schritte ergänzen“ (→ Bearbeiten).
+**Primär:** Extended FAB „Kochmodus“ (Icon Topf/„play“ – kein Funkeln), `primary`/`onPrimary`. Menü: „Bearbeiten“, „Teilen“, „Löschen“ (Löschen → Dialog „Rezept löschen?“ / „„{Titel}“ wird endgültig entfernt.“ / „Löschen“ · „Abbrechen“). Abhak-Status ist sitzungsweise und wird beim Verlassen nicht gespeichert.
+**Fehlende Daten:** kein Bild → „Küchenzettel“-Platzhalter, 160 dp (+ Statusleiste): Fläche `surfaceContainerHighest` mit waagerechten 1-dp-Linien in `outlineVariant` im 24-dp-Raster – liniertes Papier, ruhig, ohne Text/Icon/Emoji. Derselbe Platzhalter in Karten, Vorschau und Bearbeiten. Keine Schritte → „Keine Schritte erkannt.“ + Text-Button „Schritte ergänzen“ (→ Bearbeiten).
 
 ### 4.4 Kochmodus
 Vollbild, `FLAG_KEEP_SCREEN_ON`, Systemleisten bleiben (Uhrzeit nützlich). Gutter 24.
 1. Kopf: Schließen-Icon (48 dp) links, rechts `labelLarge` „Schritt 3 von 7“. Darunter `LinearProgressIndicator` (primary auf surfaceContainerHighest), Abstand 24.
 2. Mitte (scrollbar, oben ausgerichtet): Schrittnummer `cookStepNumber` „3“ in primary, 8 darunter Schritttext `cookStep` (34 sp, onSurface). Falls Zutaten im Schritt erkannt werden: 24 Abstand, dann Zeilen in `bodyLarge` mit Mengenspalte („200 g Feta“) – optional, nur wenn zuverlässig.
-3. Fuß (fest, über Navigationsleiste): zwei Buttons, je halbe Breite, 72 dp hoch, Abstand 12: Tonal „Zurück“ (auf Schritt 1 deaktiviert) · **Primär** Filled „Weiter“ → letzter Schritt „Fertig“.
+3. Fuß (fest, über Navigationsleiste): zwei Buttons, je halbe Breite, 72 dp hoch, Abstand 12: Tonal „Zurück“ (auf Schritt 1 **ausgeblendet**, der Platz bleibt leer – ein deaktivierter Tonal-Button hatte im Dunkelmodus < 3:1) · **Primär** Filled „Weiter“ → letzter Schritt „Fertig“.
 Wischen horizontal = `HorizontalPager`. Schritt 0 gibt es nicht – Zutaten stehen im Detail. „Fertig“ → zurück zum Detail, Snackbar „Guten Appetit!“.
 Lesbarkeit aus 1 m: 34 sp ≈ 6 mm Versalhöhe auf typischem Phone; Kontrast ≥ 14:1; keine Farbinformation nötig.
 
 ### 4.5 Bearbeiten
 Vollbild-Dialog-Muster: Top-App-Bar mit Schließen-Icon, Titel „Rezept bearbeiten“, **Primär:** Text-Button „Speichern“ in der Bar (rechts). Inhalt (gefüllte Felder, surfaceContainerHighest):
+0. Zeile: Foto 56 dp (Ecke 12, sonst Platzhalter) + Text-Button „Foto ändern“ → System-Photo-Picker (`PickVisualMedia`, nur Bilder, keine Berechtigung). Das Bild wird auf 480 px verkleinert und erst mit „Speichern“ übernommen; unlesbar → Fehlertext „Das Foto konnte nicht gelesen werden.“
 1. „Titel“ · Zeile mit „Zeit (Min)“ und „Portionen“ (Zahlentastatur, je halbe Breite).
 2. „Zutaten“ (`titleLarge`): pro Zeile Feld „Menge“ (96 dp) + Feld „Zutat“ + Icon-Button „Zutat entfernen“. Darunter Text-Button „+ Zutat hinzufügen“ (Fokus springt ins neue Feld).
 3. „Schritte“: nummerierte mehrzeilige Felder + „Entfernen“; Text-Button „+ Schritt hinzufügen“.
-Zurück mit Änderungen → Dialog „Änderungen verwerfen?“ / „Verwerfen“ · „Weiter bearbeiten“. Pflichtfeld Titel leer → Feldfehler „Gib dem Rezept einen Namen.“
+Zutaten behalten beim Bearbeiten ihre Originalzeile; neue Zeilen haben keine. Zurück mit Änderungen → Dialog „Änderungen verwerfen?“ / „Verwerfen“ · „Weiter bearbeiten“. Pflichtfeld Titel leer → Feldfehler „Gib dem Rezept einen Namen.“
 
 ### 4.6 Einstellungen
-Top-App-Bar „Einstellungen“. Abschnitte als einfache Listen, keine Karten.
-- **„Bessere Erkennung“** (`titleLarge`). Text: „Mit einem eigenen Anthropic-API-Schlüssel erkennt Snackable auch unordentliche Beschreibungen zuverlässig. Ohne Schlüssel funktioniert die Erkennung für klar gegliederte Rezepte.“ Feld „API-Schlüssel“ (verdeckt, Icon-Button „Schlüssel anzeigen/verbergen“), Supporting-Text „Bleibt verschlüsselt auf diesem Gerät. Beschreibungstexte werden zur Erkennung an Anthropic gesendet.“ **Primär:** „Schlüssel speichern“. Gespeichert: Zeile mit Häkchen „Schlüssel gespeichert (…a1B2)“ + Text-Button „Entfernen“. Ungültig: „Der Schlüssel wurde abgelehnt. Prüfe ihn in der Anthropic Console.“
-- **„Über“**: „Version {x}“, „Open-Source-Lizenzen“.
-Kein Theme-Schalter – folgt dem System.
+Entfällt (Runde 2): ohne KI gibt es keinen Schlüssel und nichts einzustellen. Version steht in den System-App-Infos.
 
 ## 5. Bewegung
 
@@ -160,7 +162,7 @@ Wenige, zustandsgebundene Bewegungen; 150–250 ms, M3-Easing (`EmphasizedDecele
 ## 6. Barrierefreiheit
 
 - Touch-Ziele ≥ 48 × 48 dp, ≥ 8 dp Abstand; Kochmodus-Buttons 72 dp.
-- Content Descriptions (deutsch) für alle Icon-Buttons: „Zurück“, „Schließen“, „Einstellungen“, „Weitere Optionen“, „Eine Portion weniger“, „Eine Portion mehr“, „Zutat entfernen“, „Schritt entfernen“, „Schlüssel anzeigen“. Thumbnails/Hero = dekorativ (`null`), weil der Titel daneben steht.
+- Content Descriptions (deutsch) für alle Icon-Buttons: „Zurück“, „Schließen“, „Weitere Optionen“, „Eine Portion weniger“, „Eine Portion mehr“, „Zutat entfernen“, „Schritt entfernen“. Thumbnails/Hero = dekorativ (`null`), weil der Titel daneben steht.
 - Zutatenzeile: `Modifier.toggleable(role = Role.Checkbox)` mit zusammengeführter Semantik → TalkBack liest „200 Gramm Feta, aktiviert“. Abschnittstitel `semantics { heading() }`.
 - Stepper meldet Änderung per `liveRegion`: „4 Portionen“.
 - Schrift bis 200 %: keine festen Höhen an Textcontainern; Mengenspalte nur `widthIn(min)`; ab fontScale ≥ 1.5 Bibliothek einspaltig und Zutatenmenge über dem Namen; Kochmodus scrollt den Schritttext, Buttons bleiben fix; Top-Bar-Titel einzeilig mit Ellipse. Mit 200 % testen (`adb shell settings put system font_scale 2.0`).
@@ -171,7 +173,7 @@ Wenige, zustandsgebundene Bewegungen; 150–250 ms, M3-Easing (`EmphasizedDecele
 
 | Check | Ergebnis |
 |---|---|
-| Eine primäre Aktion je Screen | Bibliothek FAB · Hinzufügen je Zustand ein Filled Button · Detail FAB · Kochmodus „Weiter“ · Bearbeiten „Speichern“ · Einstellungen „Schlüssel speichern“ ✔ |
+| Eine primäre Aktion je Screen | Bibliothek FAB · Hinzufügen je Zustand ein Filled Button · Detail FAB · Kochmodus „Weiter“ · Bearbeiten „Speichern“ ✔ |
 | ≤ 3 Schriftgrößen je Ansicht | ✔ (gefixt: Bibliothek ohne Großtitel; Meta im Detail auf 16 statt 14; Buttons 16) |
 | Spacing nur aus Skala | ✔ – einzige Ausnahmen sind Komponentengrößen in `Sizes` (72/56/96/280), keine Abstände |
 | Ein Akzent, abgeleitete Stufen | ✔ secondary/tertiary neutral |
@@ -180,7 +182,8 @@ Wenige, zustandsgebundene Bewegungen; 150–250 ms, M3-Easing (`EmphasizedDecele
 | Schatten ≤ 2 Ebenen | ✔ FAB, modale Flächen |
 | Kein Kicker/Eyebrow, keine Karten-Raster aus Icon+Titel+Text | ✔ (gefixt: Leerzustand ohne Illustration, Anleitung als Text) |
 | Kein Emoji/Sparkle/Lila/Glas/Verlauf | ✔ (gefixt: Hero-Bar ohne Scrim-Verlauf, Tonal-Buttons stattdessen) |
-| Leer/Lade/Fehler-Zustände | ✔ je Screen |
+| Leer/Lade/Fehler-Zustände | ✔ je Screen; kein Foto = Küchenzettel-Platzhalter |
+| Disabled-Kontrast | ✔ kein deaktivierter Button mit < 3:1 sichtbar (Kochmodus „Zurück“ auf Schritt 1 ausgeblendet) |
 | Systemschrift als Display? | Bewusst: Operate-App, Serif nur für Namen; Download-Font verworfen (2.2) |
 
 ## 8. README-Hero (stageshow-Spezifikation, noch nicht bauen)

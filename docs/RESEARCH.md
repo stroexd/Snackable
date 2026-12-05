@@ -51,6 +51,8 @@ Trend 2026 ist Audio/Vision, also immer mehr KI-Schätzung. (4) Unsicherheit wir
 
 ## 3. Empfehlung
 
+> **Stand Runde 2 (Nutzerentscheidung „Die App muss KI-unabhängig sein“):** Claude ist entfernt. Vom „Beleg-Check“ bleibt der KI-freie Kern – jede Zutat speichert ihre Originalzeile (`sourceLine`), sichtbar über „Originalzeilen zeigen“; es gibt nichts mehr zu markieren, weil nichts geschätzt wird. Runner-up 2 („Rezept-Link folgen“, JSON-LD) ist umgesetzt. Die Claude-bezogenen Abschnitte unten sind historisch.
+
 ### Primär: "Beleg-Check": jede Zutat mit Fundstelle im Original, geprüft auf dem Gerät
 
 Jede extrahierte Zutat (und jeder Schritt) bekommt ein **Belegzitat** aus dem Quelltext. Die App

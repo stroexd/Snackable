@@ -25,14 +25,19 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenshotTest {
     @get:Rule val rule = createEmptyComposeRule()
 
-    private fun shoot(name: String, vararg recipes: Recipe, navigate: () -> Unit = {}) {
+    private fun shoot(name: String, vararg recipes: Recipe, photos: List<Long> = emptyList(), navigate: () -> Unit = {}) {
         for (mode in listOf("light", "dark")) {
             RuntimeEnvironment.setQualifiers(if (mode == "dark") "+night" else "+notnight")
             clearStore()
             seed(*recipes)
+            photos.forEach(::seedPhoto)
             launch()
             rule.waitForText(if (recipes.isEmpty()) "Noch keine Rezepte" else recipes.first().title)
             navigate()
+            if (photos.isNotEmpty()) { // decoding runs on IO, which compose-test idling does not see
+                val until = System.currentTimeMillis() + 1500
+                rule.eventually { System.currentTimeMillis() > until }
+            }
             rule.waitForIdle()
             rule.onRoot().captureRoboImage("${roborazziSystemPropertyOutputDirectory()}/${name}_$mode.png")
             closeAll()
@@ -45,7 +50,7 @@ class ScreenshotTest {
     }
 
     @Test fun libraryEmpty() = shoot("library_empty")
-    @Test fun libraryFilled() = shoot("library", feta, dal, nudeln)
+    @Test fun libraryFilled() = shoot("library", feta, dal, nudeln, photos = listOf(dal.id))
 
     @Test fun addIdle() = shoot("add_idle") { rule.onNodeWithContentDescription("Rezept hinzufügen").performClick() }
 
@@ -58,6 +63,11 @@ class ScreenshotTest {
     }
 
     @Test fun recipe() = shoot("recipe", feta, dal, nudeln) { openFeta() }
+
+    @Test fun recipePhotoWithSourceLines() = shoot("recipe_photo", feta, dal, nudeln, photos = listOf(feta.id)) {
+        openFeta()
+        rule.onNodeWithText("Originalzeilen zeigen").performClick()
+    }
 
     @Test fun cook() = shoot("cook", feta, dal, nudeln) {
         openFeta()

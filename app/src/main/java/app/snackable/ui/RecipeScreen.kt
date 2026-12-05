@@ -37,6 +37,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -66,6 +67,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import app.snackable.Screen
 import app.snackable.SnackableViewModel
 import app.snackable.data.Recipe
@@ -84,6 +86,8 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
     var lastServings by remember { mutableIntStateOf(servings) }
     val checked = remember(r.id) { mutableStateListOf<Int>() } // per visit only, never persisted
     var showRaw by rememberSaveable { mutableStateOf(false) }
+    var showSource by rememberSaveable { mutableStateOf(false) }
+    val photo = thumbFile(filesDir(), r.id)
     val factor = if (r.servings != null && r.servings > 0) servings.toDouble() / r.servings else 1.0
     val uri = LocalUriHandler.current
 
@@ -94,6 +98,8 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
                     text = { Text("Kochmodus") },
                     icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
                     onClick = { vm.open(Screen.Cook(r.id)) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     // M3 clears the label's semantics inside ExtendedFAB; without this TalkBack only says "Button".
                     modifier = Modifier.semantics { contentDescription = "Kochmodus" },
                 )
@@ -104,18 +110,10 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
         Box(Modifier.fillMaxSize().padding(padding)) {
             LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
                 item {
-                    if (r.thumbnailUrl != null) {
-                        Thumb(r.thumbnailUrl, Modifier.fillMaxWidth().height(Sizes.heroHeight))
+                    if (hasThumb(photo, r.thumbnailUrl)) {
+                        Thumb(photo, r.thumbnailUrl, Modifier.fillMaxWidth().height(Sizes.heroHeight))
                     } else {
-                        Box(Modifier.fillMaxWidth().statusBarsPadding().height(Sizes.heroHeight - Spacing.lg * 5)) {
-                            Thumb(null, Modifier.fillMaxSize()) {
-                                Text(
-                                    r.platform.label,
-                                    Modifier.align(Alignment.Center),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+                        Placeholder(Modifier.fillMaxWidth().statusBarsPadding().height(Sizes.heroHeight - Spacing.lg * 5))
                     }
                 }
                 item {
@@ -198,13 +196,23 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
                                 textDecoration = deco,
                             )
                         }
-                        Text(
-                            ing.name,
-                            Modifier.padding(start = Spacing.sm),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = color,
-                            textDecoration = deco,
-                        )
+                        Column(Modifier.padding(start = Spacing.sm, top = Spacing.xxs, bottom = Spacing.xxs)) {
+                            Text(ing.name, style = MaterialTheme.typography.bodyLarge, color = color, textDecoration = deco)
+                            if (showSource && ing.sourceLine.isNotBlank()) {
+                                Text(
+                                    "„${ing.sourceLine}“",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+                if (r.ingredients.any { it.sourceLine.isNotBlank() }) {
+                    item {
+                        TextButton(onClick = { showSource = !showSource }, Modifier.padding(start = Spacing.xs)) {
+                            Text(if (showSource) "Originalzeilen ausblenden" else "Originalzeilen zeigen")
+                        }
                     }
                 }
                 item { SectionTitle("Zubereitung", Modifier.padding(start = Spacing.md, top = Spacing.xl, bottom = Spacing.sm)) }
@@ -217,7 +225,7 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
                     }
                 }
                 itemsIndexed(r.steps) { i, step ->
-                    Row(Modifier.padding(start = Spacing.md, end = Spacing.md, bottom = Spacing.md)) {
+                    Row(Modifier.padding(start = Spacing.md, end = Spacing.md, top = if (i > 0) Spacing.md else 0.dp)) {
                         Text(
                             "${i + 1}",
                             Modifier.width(Spacing.xl),
@@ -228,8 +236,10 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
                     }
                 }
                 item {
-                    Column(Modifier.padding(horizontal = Spacing.xs).navigationBarsPadding()) {
+                    // Text buttons follow the last step directly: their own 48-dp touch area is the gap (no extra spacer).
+                    Column(Modifier.padding(start = Spacing.xs, end = Spacing.xs, top = Spacing.xs).navigationBarsPadding()) {
                         TextButton(onClick = { runCatching { uri.openUri(r.sourceUrl) } }) { Text("Originalvideo öffnen") }
+                        r.websiteUrl?.let { site -> TextButton(onClick = { runCatching { uri.openUri(site) } }) { Text("Rezeptseite öffnen") } }
                         TextButton(onClick = { showRaw = !showRaw }) { Text(if (showRaw) "Originaltext ausblenden" else "Originaltext") }
                         if (showRaw) {
                             Text(
@@ -258,13 +268,18 @@ private fun TopBar(r: Recipe, scrolled: Boolean, vm: SnackableViewModel) {
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    // Paper-coloured discs: readable on any photo and clearly set off the (darker) ruled placeholder.
+    val disc = IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    )
     Surface(color = if (scrolled) MaterialTheme.colorScheme.surface else Color.Transparent) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Spacing.xs, vertical = Spacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
-            FilledTonalIconButton(onClick = vm::back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") }
+            FilledTonalIconButton(onClick = vm::back, colors = disc) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") }
             Text(
                 if (scrolled) r.title else "",
                 Modifier.weight(1f),
@@ -272,15 +287,15 @@ private fun TopBar(r: Recipe, scrolled: Boolean, vm: SnackableViewModel) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            FilledTonalIconButton(onClick = { vm.toggleFavorite(r.id) }) {
+            FilledTonalIconButton(onClick = { vm.toggleFavorite(r.id) }, colors = disc) {
                 Icon(
                     Icons.Filled.Star,
                     if (r.favorite) "Favorit entfernen" else "Als Favorit markieren",
-                    tint = if (r.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    tint = if (r.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Box {
-                FilledTonalIconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Weitere Optionen") }
+                FilledTonalIconButton(onClick = { menu = true }, colors = disc) { Icon(Icons.Filled.MoreVert, "Weitere Optionen") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Bearbeiten") }, onClick = { menu = false; vm.open(Screen.Edit(r.id)) })
                     DropdownMenuItem(text = { Text("Teilen") }, onClick = {

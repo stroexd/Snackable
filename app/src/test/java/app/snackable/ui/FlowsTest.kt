@@ -1,10 +1,17 @@
 package app.snackable.ui
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.provider.MediaStore
+import android.view.View
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -30,7 +37,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measurement
@@ -39,7 +49,10 @@ class FlowsTest {
     @get:Rule val rule = createEmptyComposeRule()
 
     @Before fun setUp() = clearStore()
-    @After fun tearDown() = closeAll()
+    @After fun tearDown() {
+        closeAll()
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
+    }
 
     private fun openFeta() {
         seed(feta, dal, nudeln)
@@ -86,8 +99,15 @@ class FlowsTest {
 
     @Test fun searchFilters() {
         seed(feta, dal, nudeln)
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         launch()
         rule.waitForText("Linsen-Dal")
+        rule.onNode(hasSetTextAction()).assertIsNotFocused() // no keyboard popping up on start
+        // Keyboard/D-pad start (non-touch mode): the window's first focus must not land in the search field.
+        launched.last().onActivity { it.window.decorView.requestFocus(View.FOCUS_FORWARD) }
+        rule.waitForIdle()
+        rule.onNode(hasSetTextAction()).assertIsNotFocused()
+        rule.onNodeWithContentDescription("Einstellungen").assertDoesNotExist() // no settings: nothing to configure
         rule.onNode(hasSetTextAction()).performTextInput("NUDEL")
         rule.onNodeWithText("Knoblauch-Nudeln").assertIsDisplayed()
         rule.onAllNodesWithText("Linsen-Dal").assertCountEquals(0)
@@ -117,6 +137,7 @@ class FlowsTest {
 
     @Test fun deleteNeedsConfirmation() {
         openFeta()
+        val photo = thumbFile(RuntimeEnvironment.getApplication().filesDir, feta.id).apply { parentFile!!.mkdirs(); writeText("jpg") }
         rule.onNodeWithContentDescription("Weitere Optionen").performClick()
         rule.onNodeWithText("Löschen").performClick()
         rule.onNodeWithText("Rezept löschen?").assertIsDisplayed()
@@ -128,13 +149,14 @@ class FlowsTest {
         rule.waitForText("Linsen-Dal")
         rule.eventually { stored().size == 2 }
         rule.onAllNodesWithText("Cremige Feta-Pasta").assertCountEquals(0)
+        rule.eventually { !photo.exists() } // the stored thumbnail goes with the recipe
     }
 
     @Test fun cookModeSteps() {
         openFeta()
         rule.onNodeWithContentDescription("Kochmodus").performClick()
         rule.onNodeWithText("Schritt 1 von 3").assertIsDisplayed()
-        rule.onNodeWithText("Zurück").assertIsNotEnabled()
+        rule.onNodeWithText("Zurück").assertDoesNotExist() // hidden on step 1, not a low-contrast disabled button
         rule.onNodeWithText("Weiter").performClick()
         rule.onNodeWithText("Schritt 2 von 3").assertIsDisplayed()
         rule.onNodeWithText("Zurück").performClick()
@@ -160,6 +182,35 @@ class FlowsTest {
         rule.waitForText("Ofen-Feta")
         rule.eventually { stored().any { it.title == "Ofen-Feta" } }
         assertEquals(feta.copy(title = "Ofen-Feta"), stored().single { it.id == feta.id })
+    }
+
+    @Test fun sourceLinesShowOnRequest() {
+        openFeta()
+        rule.onAllNodesWithText("„- 100g Feta 🧀“").assertCountEquals(0)
+        rule.onNodeWithText("Originalzeilen zeigen").performScrollTo().performClick()
+        rule.onNodeWithText("„- 100g Feta 🧀“").assertIsDisplayed()
+        rule.onNodeWithText("Originalzeilen ausblenden").performClick()
+        rule.onAllNodesWithText("„- 100g Feta 🧀“").assertCountEquals(0)
+    }
+
+    @Test fun editOffersPhotoPicker() {
+        openFeta()
+        rule.onNodeWithContentDescription("Weitere Optionen").performClick()
+        rule.onNodeWithText("Bearbeiten").performClick()
+        val s = launched.last()
+        rule.onNode(hasText("Foto ändern") and hasClickAction()).assertIsDisplayed().performClick()
+        s.onActivity { assertEquals(MediaStore.ACTION_PICK_IMAGES, shadowOf(it).nextStartedActivityForResult.intent.action) }
+    }
+
+    @Test fun oldRecipeThumbnailMigratesToLocalFile() {
+        val png = File(RuntimeEnvironment.getApplication().cacheDir, "remote.png")
+        png.outputStream().use { Bitmap.createBitmap(960, 1200, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        seed(feta.copy(thumbnailUrl = png.toURI().toString())) // stands in for an old CDN URL
+        launch()
+        val photo = thumbFile(RuntimeEnvironment.getApplication().filesDir, feta.id)
+        rule.eventually { photo.exists() }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(photo.path, it) }
+        assertEquals(480 to 600, bounds.outWidth to bounds.outHeight)
     }
 
     @Test fun backReturnsToLibrary() {

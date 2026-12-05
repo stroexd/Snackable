@@ -76,11 +76,15 @@ fun CookScreen(r: Recipe, vm: SnackableViewModel) {
             }
         }
         Row(Modifier.padding(Spacing.lg), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            FilledTonalButton(
-                onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
-                enabled = pager.currentPage > 0,
-                modifier = Modifier.weight(1f).height(Sizes.cookButtonHeight),
-            ) { Text("Zurück") }
+            // On step 1 there is nothing to go back to: leave the slot empty instead of a low-contrast disabled button.
+            if (pager.currentPage > 0) {
+                FilledTonalButton(
+                    onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
+                    modifier = Modifier.weight(1f).height(Sizes.cookButtonHeight),
+                ) { Text("Zurück") }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
             Button(
                 onClick = {
                     if (last) {

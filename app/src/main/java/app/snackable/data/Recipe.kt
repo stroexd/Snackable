@@ -9,7 +9,8 @@ import kotlin.math.roundToLong
 
 enum class Platform(val label: String) { YOUTUBE("YouTube"), TIKTOK("TikTok"), INSTAGRAM("Instagram") }
 
-data class Ingredient(val amount: Double?, val unit: String, val name: String)
+/** [sourceLine] is the exact line of the original text this ingredient came from ("" when unknown or typed by hand). */
+data class Ingredient(val amount: Double?, val unit: String, val name: String, val sourceLine: String = "")
 
 data class Recipe(
     val id: Long = 0,
@@ -25,6 +26,7 @@ data class Recipe(
     val rawText: String, // title + description + transcript, never discarded
     val favorite: Boolean = false,
     val createdAt: Long = 0,
+    val websiteUrl: String? = null, // creator's recipe page the data came from (schema.org JSON-LD), if any
 )
 
 /** What a platform gives us about a video, before any recipe extraction. */
@@ -64,12 +66,12 @@ fun Recipe.toJson(): JSONObject = JSONObject()
     .put("id", id).put("title", title)
     .put("servings", servings ?: JSONObject.NULL).put("totalMinutes", totalMinutes ?: JSONObject.NULL)
     .put("ingredients", JSONArray(ingredients.map {
-        JSONObject().put("amount", it.amount ?: JSONObject.NULL).put("unit", it.unit).put("name", it.name)
+        JSONObject().put("amount", it.amount ?: JSONObject.NULL).put("unit", it.unit).put("name", it.name).put("sourceLine", it.sourceLine)
     }))
     .put("steps", JSONArray(steps)).put("tags", JSONArray(tags))
     .put("sourceUrl", sourceUrl).put("platform", platform.name)
     .put("thumbnailUrl", thumbnailUrl ?: JSONObject.NULL).put("rawText", rawText)
-    .put("favorite", favorite).put("createdAt", createdAt)
+    .put("favorite", favorite).put("createdAt", createdAt).put("websiteUrl", websiteUrl ?: JSONObject.NULL)
 
 fun recipeFromJson(o: JSONObject) = Recipe(
     id = o.getLong("id"),
@@ -85,12 +87,14 @@ fun recipeFromJson(o: JSONObject) = Recipe(
     rawText = o.optString("rawText"),
     favorite = o.optBoolean("favorite"),
     createdAt = o.optLong("createdAt"),
+    websiteUrl = o.optStringOrNull("websiteUrl"),
 )
 
 fun ingredientFromJson(o: JSONObject) = Ingredient(
     amount = if (o.isNull("amount")) null else o.getDouble("amount"),
     unit = o.optString("unit"),
     name = o.getString("name"),
+    sourceLine = o.optString("sourceLine"),
 )
 
 fun JSONObject.optIntOrNull(key: String): Int? = if (isNull(key)) null else (opt(key) as? Number)?.toInt()

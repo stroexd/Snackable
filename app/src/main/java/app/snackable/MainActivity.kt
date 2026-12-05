@@ -2,6 +2,7 @@ package app.snackable
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -33,7 +34,6 @@ import app.snackable.ui.CookScreen
 import app.snackable.ui.EditScreen
 import app.snackable.ui.LibraryScreen
 import app.snackable.ui.RecipeScreen
-import app.snackable.ui.SettingsScreen
 import app.snackable.ui.theme.Durations
 import app.snackable.ui.theme.SnackableTheme
 import app.snackable.ui.theme.Spacing
@@ -46,6 +46,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handleShare(intent)
         setContent { SnackableTheme { App(vm) } }
+        // Keyboard/D-pad launch (non-touch mode): the window's first focus would land in the search field and open the IME.
+        // Let the content frame take that focus instead; Tab/arrows still move into the UI from there.
+        findViewById<ViewGroup>(android.R.id.content).apply {
+            isFocusable = true
+            defaultFocusHighlightEnabled = false
+            descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -83,7 +90,6 @@ private fun App(vm: SnackableViewModel) {
                 when (screen) {
                     Screen.Library -> LibraryScreen(recipes, vm)
                     Screen.Add -> AddScreen(vm)
-                    Screen.Settings -> SettingsScreen(vm)
                     is Screen.Detail -> find(screen.id)?.let { RecipeScreen(it, vm) }
                     is Screen.Cook -> find(screen.id)?.let { CookScreen(it, vm) }
                     is Screen.Edit -> {

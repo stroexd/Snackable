@@ -9,10 +9,10 @@ import java.nio.file.Files
 class RecipeTest {
     private val recipe = Recipe(
         id = 7, title = "Käsespätzle „Omas Art“", servings = 2, totalMinutes = null,
-        ingredients = listOf(Ingredient(200.0, "g", "Mehl"), Ingredient(null, "", "Salz"), Ingredient(1.5, "EL", "Öl")),
+        ingredients = listOf(Ingredient(200.0, "g", "Mehl", "• 200g Mehl 🌾"), Ingredient(null, "", "Salz"), Ingredient(1.5, "EL", "Öl")),
         steps = listOf("Teig rühren.", "Schaben – fertig."), tags = listOf("käse"),
         sourceUrl = "https://youtu.be/abc123XYZ_-", platform = Platform.YOUTUBE, thumbnailUrl = null,
-        rawText = "Roh\ntext 🍝", favorite = true, createdAt = 1234,
+        rawText = "Roh\ntext 🍝", favorite = true, createdAt = 1234, websiteUrl = "https://blog.example/spaetzle",
     )
 
     @Test fun amounts() = mapOf(2.0 to "2", 0.5 to "½", 1.5 to "1 ½", 0.25 to "¼", 0.75 to "¾", 1.0 / 3 to "⅓", 0.4 to "0,4", 2.125 to "2,13")
@@ -26,6 +26,15 @@ class RecipeTest {
     }
 
     @Test fun jsonRoundTrip() = assertEquals(recipe, recipeFromJson(recipe.toJson()))
+
+    @Test fun oldJsonWithoutNewFieldsStillLoads() {
+        val old = recipe.toJson().apply { remove("websiteUrl") }
+        old.getJSONArray("ingredients").getJSONObject(0).remove("sourceLine")
+        val r = recipeFromJson(old)
+        assertEquals(null, r.websiteUrl)
+        assertEquals("", r.ingredients[0].sourceLine)
+        assertEquals(recipe.copy(websiteUrl = null, ingredients = listOf(recipe.ingredients[0].copy(sourceLine = "")) + recipe.ingredients.drop(1)), r)
+    }
 
     @Test fun saveLoadIsAtomic() {
         val dir = Files.createTempDirectory("store").toFile()

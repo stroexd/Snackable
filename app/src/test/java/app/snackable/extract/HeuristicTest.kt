@@ -5,7 +5,6 @@ import app.snackable.fixture
 import app.snackable.source
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 
 class HeuristicTest {
@@ -18,7 +17,7 @@ class HeuristicTest {
                 Ingredient(250.0, "g", "Spaghetti"), Ingredient(1.0, "Dose", "Tomaten"), Ingredient(2.0, "EL", "Olivenöl"),
                 Ingredient(0.5, "TL", "Salz"), Ingredient(null, "", "Basilikum"),
             ),
-            r.ingredients,
+            r.ings,
         )
         assertEquals(listOf("Alles in einen Topf geben", "10 Min köcheln lassen"), r.steps)
         assertEquals(listOf("lecker", "pasta", "onepot", "rezept"), r.tags)
@@ -32,7 +31,7 @@ class HeuristicTest {
                 Ingredient(1.5, "cups", "flour"), Ingredient(2.0, "tbsp", "butter"), Ingredient(1.0, "", "egg"),
                 Ingredient(1.5, "cups", "milk"), Ingredient(0.5, "tsp", "salt"),
             ),
-            r.ingredients,
+            r.ings,
         )
         assertEquals(listOf("Mix everything until smooth.", "Fry in a hot pan for 2 minutes per side."), r.steps)
     }
@@ -76,6 +75,8 @@ class HeuristicTest {
     }
 
     private fun parse(name: String) = parseRecipe(source(fixture(name)))
+    /** Ingredients without their source line, to compare the parsed values. */
+    private val app.snackable.data.Recipe.ings get() = ingredients.map { it.copy(sourceLine = "") }
     private fun ing(a: Double?, unit: String, name: String) = Ingredient(a, unit, name)
 
     @Test fun germanSubsectionsSchrittStepsAndTime() {
@@ -87,7 +88,7 @@ class HeuristicTest {
                 ing(500.0, "g", "Mehl"), ing(1.0, "Pck", "Trockenhefe"), ing(250.0, "ml", "Milch"), ing(1.0, "Prise", "Salz"),
                 ing(100.0, "g", "weiche Butter"), ing(1.5, "TL", "Zucker"),
             ),
-            r.ingredients.filterNot { it.name.startsWith("Zimt") },
+            r.ings.filterNot { it.name.startsWith("Zimt") },
         )
         assertEquals(2.0, r.ingredients.single { it.name.startsWith("Zimt") }.amount) // en-dash range
         assertEquals(listOf("Teig kneten und 1 Std. gehen lassen.", "Ausrollen, füllen, aufrollen.", "Bei 180 °C 20 Min backen."), r.steps)
@@ -100,7 +101,7 @@ class HeuristicTest {
         assertEquals(
             listOf(ing(1.0, "lb", "shrimp"), ing(3.0, "tbsp", "butter"), ing(4.0, "cloves", "garlic"), ing(0.25, "cup", "parsley"),
                 ing(1.0, "can", "(400 ml) coconut milk")),
-            r.ingredients,
+            r.ings,
         )
         assertEquals(listOf("Melt the butter.", "Add garlic and shrimp, cook 3 min.", "Stir in coconut milk."), r.steps)
     }
@@ -108,37 +109,76 @@ class HeuristicTest {
     @Test fun inlineIngredientListAndInlineStep() {
         val r = parse("de_inline_list.txt")
         assertEquals(4, r.servings)
-        assertEquals(listOf(ing(3.0, "", "Bananen"), ing(2.0, "", "Eier"), ing(150.0, "g", "Haferflocken")), r.ingredients)
+        assertEquals(listOf(ing(3.0, "", "Bananen"), ing(2.0, "", "Eier"), ing(150.0, "g", "Haferflocken")), r.ings)
         assertEquals(listOf("Alles pürieren und 30 Min bei 180 Grad backen."), r.steps)
     }
 
     @Test fun keycapWithoutVariationSelectorAndCirca() {
         val r = parse("de_keycap_no_vs16.txt")
         assertEquals(listOf("Kartoffeln halbieren", "Mit Öl mischen", "40 Min backen"), r.steps)
-        assertEquals(ing(1.0, "kg", "Kartoffeln"), r.ingredients[0])
-        assertEquals(ing(null, "", "Salz & Pfeffer"), r.ingredients[2])
+        assertEquals(ing(1.0, "kg", "Kartoffeln"), r.ings[0])
+        assertEquals(ing(null, "", "Salz & Pfeffer"), r.ings[2])
     }
 
-    @Ignore("heuristic: 'ca. 3 EL Öl' – leading 'ca.' prevents amount parsing (amount null, unit empty)")
     @Test fun circaPrefix() = assertEquals(ing(3.0, "EL", "Öl"), parseIngredientLine("ca. 3 EL Öl"))
 
-    @Ignore("heuristic: amount after name ('Rote Linsen 200 g') is not recognised; whole line becomes the name")
     @Test fun amountAfterName() = assertEquals(
         listOf(ing(200.0, "g", "Rote Linsen"), ing(400.0, "ml", "Kokosmilch"), ing(1.0, "", "Zwiebel"), ing(2.0, "TL", "Currypulver")),
-        parse("de_amount_after_name.txt").ingredients,
+        parse("de_amount_after_name.txt").ings,
     )
 
-    @Ignore("heuristic: numbered lines under 'Zutaten:' are treated as steps, so ingredients land in steps")
     @Test fun numberedIngredients() {
         val r = parse("de_numbered_ingredients.txt")
-        assertEquals(listOf(ing(800.0, "g", "Tomaten"), ing(1.0, "", "Zwiebel"), ing(2.0, "EL", "Olivenöl")), r.ingredients)
+        assertEquals(listOf(ing(800.0, "g", "Tomaten"), ing(1.0, "", "Zwiebel"), ing(2.0, "EL", "Olivenöl")), r.ings)
         assertEquals(listOf("Zwiebel anschwitzen.", "Tomaten dazu, 20 Min köcheln."), r.steps)
     }
 
-    @Ignore("heuristic: prose captions without sections/amounts yield no ingredients or steps (needs Claude before; now 'Kein Rezept' state)")
     @Test fun proseCaption() {
         val r = parse("de_prose.txt")
-        assertTrue(r.ingredients.isNotEmpty() && r.steps.isNotEmpty())
+        assertEquals(listOf(ing(null, "", "Bananen"), ing(2.0, "", "Eier"), ing(null, "", "etwas Haferflocken")), r.ings)
+        assertEquals(listOf("Alles mischen, in die Pfanne und von beiden Seiten goldbraun braten."), r.steps)
+        // Nothing invented: every ingredient points at the sentence it was read from.
+        assertTrue(r.ingredients.all { it.sourceLine.startsWith("Schnelles Frühstück") && it.sourceLine in fixture("de_prose.txt") })
+    }
+
+    @Test fun proseAmountMentions() {
+        val r = parse("de_prose_mentions.txt")
+        assertEquals(
+            listOf(ing(500.0, "g", "Mehl"), ing(1.0, "Pck", "Trockenhefe"), ing(350.0, "ml", "lauwarmem Wasser"), ing(1.0, "TL", "Salz")),
+            r.ings, // "1 Std.", "220 Grad", "40 Min" are not ingredients
+        )
+        assertEquals(2, r.steps.size)
+        assertTrue(r.steps[1], r.steps[1].startsWith("1 Std. gehen lassen"))
+    }
+
+    @Test fun chattyCaptionWithVerbIsNoRecipe() {
+        val r = parseRecipe(source("Heute koche ich mal wieder für euch! Wer hat Lust? #vlog"))
+        assertTrue(r.ingredients.isEmpty() && r.steps.isEmpty())
+    }
+
+    @Test fun numberedStepsRightAfterBulletIngredients() {
+        val r = parse("de_bullets_then_numbers.txt")
+        assertEquals(listOf("Mehl", "Eier", "Milch"), r.ingredients.map { it.name })
+        assertEquals(listOf("Alles glatt verrühren.", "In heißer Pfanne ausbacken."), r.steps)
+    }
+
+    @Test fun sourceLineIsTheExactOriginalLine() {
+        val r = parse("de_trailing_emoji.txt")
+        assertEquals(listOf("- 200g Feta 🧀", "- 250 g Kirschtomaten 🍅", "- 3 EL Olivenöl #olivenöl"), r.ingredients.map { it.sourceLine })
+        assertEquals("", parseIngredientLine("200 g Mehl").sourceLine) // hand-typed lines have none
+    }
+
+    @Test fun lineVariants() = mapOf(
+        "zwei Eier" to ing(2.0, "", "Eier"),
+        "Mehl Type 405" to ing(null, "", "Mehl Type 405"),
+        "Mehl: 500 g" to ing(500.0, "g", "Mehl"),
+        "Knoblauch 2 Zehen" to ing(2.0, "Zehen", "Knoblauch"),
+        "ca. 200 ml Sahne" to ing(200.0, "ml", "Sahne"),
+    ).forEach { (line, want) -> assertEquals(line, want, parseIngredientLine(line)) }
+
+    @Test fun trailingNumberOutsideSectionIsNotAnIngredient() {
+        val r = parseRecipe(source("Meal Prep Folge 3\nHeute: Pasta"))
+        assertTrue(r.ingredients.toString(), r.ingredients.isEmpty())
     }
 
     @Test fun units() = mapOf(
@@ -159,10 +199,9 @@ class HeuristicTest {
         val r = parse("de_trailing_emoji.txt")
         assertEquals(2, r.servings)
         assertEquals(listOf("Alles in eine Form.", "25 Min backen."), r.steps)
-        assertEquals(ing(3.0, "EL", "Olivenöl"), r.ingredients[2]) // inline hashtag dropped
+        assertEquals(ing(3.0, "EL", "Olivenöl"), r.ings[2]) // inline hashtag dropped
     }
 
-    @Ignore("heuristic: trailing emoji stays in the ingredient name ('Feta 🧀')")
     @Test fun trailingEmojiInName() = assertEquals(
         listOf("Feta", "Kirschtomaten", "Olivenöl"),
         parse("de_trailing_emoji.txt").ingredients.map { it.name },
