@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -32,6 +33,7 @@ android {
     packaging { resources.excludes += listOf("/META-INF/**", "/kotlin/**", "DebugProbesKt.bin") }
     androidResources { localeFilters += listOf("de", "en") }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
+    testOptions.unitTests.isIncludeAndroidResources = true // Robolectric needs merged resources/manifest
 }
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
@@ -47,4 +49,13 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    debugImplementation(libs.compose.ui.test.manifest) // test activity for createComposeRule; debug only, not in release
 }
+
+roborazzi { outputDir.set(rootProject.file("docs/screenshots")) }
