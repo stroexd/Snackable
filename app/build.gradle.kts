@@ -17,8 +17,21 @@ android {
         versionName = "0.1.0"
     }
 
+    // Release key comes from env vars (CI secrets) or ~/.gradle/gradle.properties, never from the repo.
+    // Without them the release APK is simply built unsigned.
+    fun secret(name: String) = providers.environmentVariable(name).orElse(providers.gradleProperty(name)).orNull
+    val releaseKey = secret("SNACKABLE_KEYSTORE")?.let { path ->
+        signingConfigs.create("release") {
+            storeFile = file(path)
+            storePassword = secret("SNACKABLE_KEYSTORE_PASSWORD")
+            keyAlias = secret("SNACKABLE_KEY_ALIAS")
+            keyPassword = secret("SNACKABLE_KEY_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = releaseKey
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

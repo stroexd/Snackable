@@ -26,10 +26,30 @@ Voraussetzungen: JDK 17+ (CI nutzt 21), Android SDK mit Platform 35 (`local.prop
 ./gradlew testDebugUnitTest      # Unit-, Robolectric- und GUI-Tests
 ./gradlew recordRoborazziDebug   # Screenshots neu nach docs/screenshots/
 ./gradlew lintDebug              # Android Lint (Ausnahmen mit Begründung in app/lint.xml)
-./gradlew assembleRelease        # app/build/outputs/apk/release/app-release-unsigned.apk
+./gradlew assembleRelease        # app/build/outputs/apk/release/app-release.apk (signiert, wenn ein Key gesetzt ist)
 ```
 
-Release-APK (R8, unsigniert): **1 155 626 Bytes (≈ 1,1 MB)**. CI: `.github/workflows/ci.yml` (Tests, Release-Build, Lint, APK als Artefakt).
+Release-APK (R8): **≈ 1,1 MB**. CI: `.github/workflows/ci.yml` (Tests, Release-Build, Lint, APK als Artefakt).
+
+## Release signieren
+
+Der Key gehört nie ins Repo (`*.jks` ist ignoriert). Einmalig erzeugen und **sicher aufbewahren** – ohne ihn lassen sich installierte Apps nicht mehr aktualisieren:
+
+```sh
+keytool -genkeypair -keystore snackable-release.jks -alias snackable \
+  -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Snackable"
+```
+
+Lokal: in `~/.gradle/gradle.properties` (nicht im Projekt) eintragen:
+
+```properties
+SNACKABLE_KEYSTORE=/absoluter/pfad/snackable-release.jks
+SNACKABLE_KEYSTORE_PASSWORD=…
+SNACKABLE_KEY_ALIAS=snackable
+SNACKABLE_KEY_PASSWORD=…
+```
+
+CI: unter *Settings → Secrets and variables → Actions* die Secrets `SNACKABLE_KEYSTORE_BASE64` (`base64 -w0 snackable-release.jks`), `SNACKABLE_KEYSTORE_PASSWORD`, `SNACKABLE_KEY_ALIAS` und `SNACKABLE_KEY_PASSWORD` anlegen. Ohne Key/Secrets entsteht eine unsignierte APK.
 
 ## Aufbau
 

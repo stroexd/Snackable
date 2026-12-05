@@ -9,3 +9,6 @@ captures/
 # Roborazzi diffs/temp from compare/verify runs; recorded docs/screenshots/*.png stay tracked
 *_compare.png
 *_actual.png
+# Signing keys never go into git
+*.jks
+*.keystore

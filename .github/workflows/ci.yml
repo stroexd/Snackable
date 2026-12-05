@@ -22,7 +22,21 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
 
+      # Signs the release only when the repo secrets exist (not on fork PRs); otherwise it stays unsigned.
+      - name: Release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SNACKABLE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "SNACKABLE_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          fi
+
       - name: Test, build release, lint
+        env:
+          SNACKABLE_KEYSTORE_PASSWORD: ${{ secrets.SNACKABLE_KEYSTORE_PASSWORD }}
+          SNACKABLE_KEY_ALIAS: ${{ secrets.SNACKABLE_KEY_ALIAS }}
+          SNACKABLE_KEY_PASSWORD: ${{ secrets.SNACKABLE_KEY_PASSWORD }}
         run: ./gradlew testDebugUnitTest assembleRelease lintDebug
 
       - name: APK size
