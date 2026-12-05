@@ -121,7 +121,7 @@ private fun LoadingState(step: Int, onCancel: () -> Unit) {
                 ) { cmp ->
                     when {
                         cmp < 0 -> Icon(Icons.Filled.Check, contentDescription = "Erledigt", tint = MaterialTheme.colorScheme.primary)
-                        cmp == 0 -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = Spacing.xxs / 2)
+                        cmp == 0 -> CircularProgressIndicator(Modifier.size(24.dp))
                         else -> Box(Modifier.size(24.dp))
                     }
                 }
