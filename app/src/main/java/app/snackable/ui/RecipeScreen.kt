@@ -94,6 +94,8 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
                     text = { Text("Kochmodus") },
                     icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
                     onClick = { vm.open(Screen.Cook(r.id)) },
+                    // M3 clears the label's semantics inside ExtendedFAB; without this TalkBack only says "Button".
+                    modifier = Modifier.semantics { contentDescription = "Kochmodus" },
                 )
             }
         },

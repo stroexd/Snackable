@@ -184,7 +184,7 @@ fun parseInstagramMeta(html: String, url: String): Source {
     )
 }
 
-private val IG_QUOTED = Regex("""^[^:\n]{0,200}:\s*["“](.*)["”]\s*\.?\s*$""", RegexOption.DOT_MATCHES_ALL)
+private val IG_QUOTED = Regex("""^[^:\n]{0,200}:\s*["“„](.*)["”“]\s*\.?\s*$""", RegexOption.DOT_MATCHES_ALL)
 
 /** `1,234 likes, 56 comments - koch on May 1, 2026: "Caption"` → `Caption` (also German). */
 fun stripInstagramPrefix(desc: String): String {

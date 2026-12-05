@@ -1,0 +1,204 @@
+package app.snackable.ui
+
+import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.ViewModelProvider
+import app.snackable.MainActivity
+import app.snackable.SnackableViewModel
+import org.junit.Assert.assertEquals
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measurement
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xhdpi")
+class FlowsTest {
+    @get:Rule val rule = createEmptyComposeRule()
+
+    @Before fun setUp() = clearStore()
+    @After fun tearDown() = closeAll()
+
+    private fun openFeta() {
+        seed(feta, dal, nudeln)
+        launch()
+        rule.waitForText("Cremige Feta-Pasta")
+        rule.onNodeWithText("Cremige Feta-Pasta").performClick()
+        rule.waitForText("Zutaten")
+    }
+
+    @Test fun emptyLibraryLeadsToAdd() {
+        launch()
+        rule.waitForText("Noch keine Rezepte")
+        rule.onNodeWithText("Noch keine Rezepte").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Rezept hinzufügen").performClick()
+        rule.onNodeWithText("Link zum Video").assertIsDisplayed()
+        rule.onNodeWithText("Rezept laden").assertIsNotEnabled()
+    }
+
+    @Test fun invalidLinkShowsError() {
+        launch()
+        rule.onNodeWithContentDescription("Rezept hinzufügen").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("https://www.instagram.com/koch_profil/")
+        rule.onNodeWithText("Das ist kein Link von TikTok, Instagram oder YouTube.").assertIsDisplayed()
+        rule.onNodeWithText("Rezept laden").assertIsNotEnabled()
+    }
+
+    @Test fun offlineThenManualTextMakesRecipe() {
+        offline()
+        launch()
+        rule.onNodeWithContentDescription("Rezept hinzufügen").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("https://vm.tiktok.com/ZMabc/")
+        rule.onNodeWithText("Rezept laden").performClick()
+        rule.waitForText("Keine Internetverbindung.")
+        rule.onNodeWithText("Beschreibung manuell einfügen").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("Pfannkuchen\nZutaten:\n200 g Mehl\n2 Eier\nZubereitung:\n1. Alles verrühren.")
+        rule.onNodeWithText("Rezept erkennen").performClick()
+        rule.waitForText("2 Zutaten · 1 Schritte")
+        rule.onNodeWithText("Speichern").performClick()
+        rule.waitForText("Alles verrühren.")
+        rule.eventually { stored().size == 1 }
+        assertEquals("Pfannkuchen", stored().single().title)
+        assertEquals("https://vm.tiktok.com/ZMabc/", stored().single().sourceUrl)
+    }
+
+    @Test fun searchFilters() {
+        seed(feta, dal, nudeln)
+        launch()
+        rule.waitForText("Linsen-Dal")
+        rule.onNode(hasSetTextAction()).performTextInput("NUDEL")
+        rule.onNodeWithText("Knoblauch-Nudeln").assertIsDisplayed()
+        rule.onAllNodesWithText("Linsen-Dal").assertCountEquals(0)
+        rule.onNode(hasSetTextAction()).performTextReplacement("feta") // ingredient match
+        rule.onNodeWithText("Cremige Feta-Pasta").assertIsDisplayed()
+        rule.onNode(hasSetTextAction()).performTextReplacement("xyz")
+        rule.onNodeWithText("Kein Rezept zu „xyz“").assertIsDisplayed()
+    }
+
+    @Test fun servingsScaleAmountsAndIngredientsToggle() {
+        openFeta()
+        rule.onNodeWithText("200 g").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Eine Portion mehr").performClick()
+        rule.onNodeWithContentDescription("Eine Portion mehr").performClick()
+        rule.onNodeWithText("4 Portionen").assertIsDisplayed()
+        rule.waitForText("400 g")
+        rule.onNodeWithText("3 EL").assertIsDisplayed() // 1,5 EL × 2
+        rule.onNodeWithText("Original: 2").assertIsDisplayed()
+
+        val pasta = rule.onNode(isToggleable() and hasText("Pasta"))
+        pasta.assertIsOff()
+        pasta.performClick()
+        pasta.assertIsOn()
+        pasta.performClick()
+        pasta.assertIsOff()
+    }
+
+    @Test fun deleteNeedsConfirmation() {
+        openFeta()
+        rule.onNodeWithContentDescription("Weitere Optionen").performClick()
+        rule.onNodeWithText("Löschen").performClick()
+        rule.onNodeWithText("Rezept löschen?").assertIsDisplayed()
+        rule.onNodeWithText("Abbrechen").performClick()
+        assertEquals(3, stored().size)
+        rule.onNodeWithContentDescription("Weitere Optionen").performClick()
+        rule.onNodeWithText("Löschen").performClick()
+        rule.onNode(hasText("Löschen") and hasClickAction()).performClick()
+        rule.waitForText("Linsen-Dal")
+        rule.eventually { stored().size == 2 }
+        rule.onAllNodesWithText("Cremige Feta-Pasta").assertCountEquals(0)
+    }
+
+    @Test fun cookModeSteps() {
+        openFeta()
+        rule.onNodeWithContentDescription("Kochmodus").performClick()
+        rule.onNodeWithText("Schritt 1 von 3").assertIsDisplayed()
+        rule.onNodeWithText("Zurück").assertIsNotEnabled()
+        rule.onNodeWithText("Weiter").performClick()
+        rule.onNodeWithText("Schritt 2 von 3").assertIsDisplayed()
+        rule.onNodeWithText("Zurück").performClick()
+        rule.onNodeWithText("Schritt 1 von 3").assertIsDisplayed()
+        rule.onNodeWithText("Weiter").performClick()
+        rule.onNodeWithText("Weiter").performClick()
+        rule.onNodeWithText("Schritt 3 von 3").assertIsDisplayed()
+        rule.mainClock.autoAdvance = false // otherwise the virtual clock runs the 4 s snackbar out instantly
+        rule.onNodeWithText("Fertig").performClick()
+        rule.eventually {
+            rule.mainClock.advanceTimeBy(100)
+            rule.onAllNodesWithText("Guten Appetit!").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("Zutaten").assertIsDisplayed()
+    }
+
+    @Test fun editTitlePersists() {
+        openFeta()
+        rule.onNodeWithContentDescription("Weitere Optionen").performClick()
+        rule.onNodeWithText("Bearbeiten").performClick()
+        rule.onNode(hasSetTextAction() and hasText("Cremige Feta-Pasta")).performTextReplacement("Ofen-Feta")
+        rule.onNodeWithText("Speichern").performClick()
+        rule.waitForText("Ofen-Feta")
+        rule.eventually { stored().any { it.title == "Ofen-Feta" } }
+        assertEquals(feta.copy(title = "Ofen-Feta"), stored().single { it.id == feta.id })
+    }
+
+    @Test fun backReturnsToLibrary() {
+        seed(feta)
+        val s = launch()
+        rule.waitForText("Cremige Feta-Pasta")
+        rule.onNodeWithText("Cremige Feta-Pasta").performClick()
+        rule.waitForText("Zutaten")
+        s.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.onNodeWithText("Rezepte durchsuchen").assertIsDisplayed()
+        rule.onNodeWithText("Cremige Feta-Pasta").assertIsDisplayed()
+    }
+
+    @Test fun shareIntentOpensAddWithUrl() {
+        offline()
+        val intent = Intent(Intent.ACTION_SEND).setClass(org.robolectric.RuntimeEnvironment.getApplication(), MainActivity::class.java)
+            .setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Schau mal 😍 https://vm.tiktok.com/ZMabc/ lecker!")
+        val s = launch(intent)
+        rule.onNodeWithText("Rezept hinzufügen").assertIsDisplayed()
+        rule.waitForText("Keine Internetverbindung.") // started automatically
+        s.onActivity { assertEquals("https://vm.tiktok.com/ZMabc/", ViewModelProvider(it)[SnackableViewModel::class.java].addUrl) }
+    }
+
+    @Test fun touchTargetsAtLeast48dp() {
+        seed(feta, dal, nudeln)
+        launch()
+        rule.waitForText("Linsen-Dal")
+        assertTouchTargets("Library")
+        rule.onNodeWithText("Cremige Feta-Pasta").performClick()
+        rule.waitForText("Zutaten")
+        assertTouchTargets("Recipe")
+    }
+
+    private fun assertTouchTargets(screen: String) {
+        val density = rule.density
+        val small = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().filter {
+            val r = it.touchBoundsInRoot
+            with(density) { r.width.toDp().value < 47.5f || r.height.toDp().value < 47.5f }
+        }.map { (it.config.getOrNull(SemanticsProperties.Text)?.joinToString() ?: it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()) + " " + it.touchBoundsInRoot }
+        assertEquals("$screen: clickable nodes below 48dp", emptyList<String>(), small)
+    }
+}
