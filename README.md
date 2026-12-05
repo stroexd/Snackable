@@ -29,7 +29,7 @@ Voraussetzungen: JDK 17+ (CI nutzt 21), Android SDK mit Platform 35 (`local.prop
 ./gradlew assembleRelease        # app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
-Release-APK (R8, unsigniert): **APK_SIZE**. CI: `.github/workflows/ci.yml` (Tests, Release-Build, Lint, APK als Artefakt).
+Release-APK (R8, unsigniert): **1 155 626 Bytes (≈ 1,1 MB)**. CI: `.github/workflows/ci.yml` (Tests, Release-Build, Lint, APK als Artefakt).
 
 ## Aufbau
 
