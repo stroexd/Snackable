@@ -93,7 +93,6 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
 
     fun open(screen: Screen) { stack = stack + screen }
     fun back() { if (stack.size > 1) stack = stack.dropLast(1) }
-    private fun replaceTop(screen: Screen) { stack = stack.dropLast(1) + screen }
 
     // ---------- persistence ----------
 

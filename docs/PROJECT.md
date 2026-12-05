@@ -1,5 +1,16 @@
 # Snackable – Projektplan (MVP)
 
+## Stand (Dezember 2026)
+
+**Fertig:** US1–US9 implementiert; Offline-Parser (DE/EN) mit Originalzeile je Zutat; JSON-LD-Rezeptseiten aus der Beschreibung; YouTube-Untertitel; Fotos lokal (480 px) inkl. Migration und „Foto ändern“; KI, API-Key und Einstellungen entfernt. Unit-, Robolectric- und Roborazzi-Tests grün; CI (`.github/workflows/ci.yml`) baut, testet und lintet.
+
+**Offen:**
+- T3: Live-Prüfung auf echtem Gerät/Emulator mit echten Links pro Plattform (bisher nur Fixtures).
+- linktr.ee-/Link-Sammlungen als Zwischenschritt zur Rezeptseite auflösen (derzeit bewusst ausgefiltert).
+- Instagram ohne Login liefert oft keinen Text → manuelles Einfügen bleibt der Weg.
+- Rezepte, die nur im Video gesprochen werden, fehlen ohne YouTube-Untertitel.
+- SDK-/Library-Updates (targetSdk 36, AGP 9) als eigener Schritt.
+
 ## 1. Vision & Zielgruppe
 
 Snackable macht aus Koch-Videos von YouTube Shorts, TikTok und Instagram ein sauberes, gespeichertes Rezept: Link teilen, Rezept prüfen, nachkochen.
@@ -73,7 +84,7 @@ Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat,
 - **Navigation:** versiegelte `Screen`-Klasse + Back-Stack-Liste im ViewModel, `BackHandler`. Kein navigation-compose.
 - **Speicher:** alle Rezepte als eine Datei `filesDir/recipes.json` (platform `org.json`), beim Start einmal auf `Dispatchers.IO` geladen → `StateFlow<List<Recipe>?>` (null = lädt). Jede Änderung schreibt die ganze Datei atomar (Temp-Datei + `rename`) auf IO, per Mutex in Aufrufreihenfolge. Unlesbare Datei wird beiseitegelegt (`recipes.json.broken-…`), nie überschrieben. `shortcut: whole-file rewrite, fine up to a few thousand recipes; move to SQLite beyond that`.
 - **Bilder:** eigener Mini-Store (`ui/Thumb.kt`): `LruCache` (16 MB) → `filesDir/thumbs/<id>.jpg` (beim Speichern einmal geladen, `inSampleSize` + Skalierung auf 480 px, JPEG q80, EXIF-Drehung) → Netz nur, wenn die Datei fehlt (Migration). Der Pfad ergibt sich aus der Rezept-ID und wird nicht gespeichert. Add-Vorschau: `cacheDir/preview-<hash>.jpg`, wird beim Speichern verschoben. „Foto ändern“ schreibt nach `cacheDir/pending.jpg`, erst „Speichern“ übernimmt.
-- Abhängigkeiten (komplett): Compose BOM (ui, foundation, material3, ui-tooling-preview; ui-tooling nur debug), activity-compose, lifecycle-viewmodel-compose. Icons nur aus material-icons-core (kommt transitiv mit material3). Tests: JUnit4 + `org.json:json` (JVM-Ersatz für die Android-Stubs). Nichts weiter.
+- Abhängigkeiten (komplett): Compose BOM (ui, foundation, material3, ui-tooling-preview; ui-tooling nur debug), activity-compose, lifecycle-viewmodel-compose. Icons nur aus material-icons-core (kommt transitiv mit material3). Tests: JUnit4, `org.json:json` (JVM-Ersatz für die Android-Stubs), Robolectric, Compose-UI-Test, Roborazzi (Screenshots nach `docs/screenshots/`). Nichts weiter.
 - Release: R8 (`isMinifyEnabled`, `isShrinkResources`, `proguard-android-optimize.txt`), ein adaptives Vektor-Icon, nur `INTERNET`, `allowBackup="false"`. Release-APK (unsigniert) ≈ 1,1 MB.
 - HTTP: `HttpURLConnection` auf `Dispatchers.IO`, Timeouts 15 s, Desktop-Chrome-User-Agent + `Accept-Language: de-DE` für HTML-Seiten. Redirects manuell folgen (max. 5).
 - Kein API-Key mehr: ein evtl. aus früheren Builds gespeicherter Schlüssel (`SharedPreferences` „settings“) wird beim Start gelöscht.
@@ -140,7 +151,7 @@ Reihenfolge: D1 → (C1 ∥ T1) → C2 → C3 → C4 → T2 → C5 → C6 → T3
 | T3 | TEST | Manueller Smoke-Test auf Emulator (API 26 + 35) mit je 2 echten öffentlichen Links pro Plattform, Share aus Browser, Ergebnisprotokoll in PR-Beschreibung | C5 |
 
 **Definition of Done (gesamtes MVP)**
-- `./gradlew testDebugUnitTest assembleDebug assembleRelease` grün, ohne neue Warnungen-Unterdrückung.
+- `./gradlew testDebugUnitTest assembleRelease lintDebug` grün (auch in CI); bewusst ignorierte Lint-Checks stehen mit Begründung in `app/lint.xml`.
 - Alle Akzeptanzkriterien aus Abschnitt 2 manuell geprüft (T3-Protokoll).
 - Keine Abhängigkeit außerhalb der Liste in Abschnitt 4; keine `android.*`-Imports in `extract/`.
 - Kein Absturz bei: kein Netz, ungültiger Link, Instagram-Block, leere Beschreibung, Rezeptseite ohne/mit kaputtem JSON-LD.

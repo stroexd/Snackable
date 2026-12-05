@@ -42,14 +42,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import app.snackable.Screen
 import app.snackable.SnackableViewModel
 import app.snackable.data.Recipe
@@ -61,7 +62,8 @@ fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
     val grid = rememberLazyGridState()
     val expanded by remember { derivedStateOf { grid.firstVisibleItemIndex == 0 } }
-    val narrow = LocalConfiguration.current.screenWidthDp < 360 || LocalDensity.current.fontScale >= 1.5f
+    val density = LocalDensity.current
+    val narrow = with(density) { LocalWindowInfo.current.containerSize.width.toDp() } < 360.dp || density.fontScale >= 1.5f
     val cols = if (narrow) 1 else 2
 
     val shown = recipes?.filter { r ->
