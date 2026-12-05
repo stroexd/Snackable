@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A bowl with a sprig of rosemary. 108dp canvas, art inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#2E6A40"
+        android:pathData="M30,52h48c0,13.3 -10.7,24 -24,24s-24,-10.7 -24,-24z" />
+    <path
+        android:fillColor="#2E6A40"
+        android:pathData="M53,50c0,-8 3,-14 9,-18c-1,7 -4,13 -9,18zM56,50c3,-5 8,-8 14,-8c-4,5 -9,8 -14,8zM50,50c-4,-4 -6,-9 -5,-15c4,4 6,9 5,15z" />
+</vector>

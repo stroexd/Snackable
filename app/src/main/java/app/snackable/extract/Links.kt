@@ -1,0 +1,40 @@
+package app.snackable.extract
+
+import app.snackable.data.Platform
+import java.net.URI
+
+private val URL_RE = Regex("""https?://[^\s<>"'„“”]+""")
+
+/** First http(s) URL in shared text ("Schau mal https://vm.tiktok.com/xyz lecker"), without trailing punctuation. */
+fun firstUrl(text: String): String? = URL_RE.find(text)?.value?.trimEnd('.', ',', '!', '?', ')', ';', ':')
+
+private val YT_ID = Regex("""[A-Za-z0-9_-]{6,}""")
+
+fun youtubeId(url: String): String? {
+    val uri = runCatching { URI(url) }.getOrNull() ?: return null
+    val host = uri.host?.lowercase()?.removePrefix("www.")?.removePrefix("m.") ?: return null
+    val segs = uri.path.orEmpty().split('/').filter { it.isNotEmpty() }
+    val id = when {
+        host == "youtu.be" -> segs.firstOrNull()
+        host == "youtube.com" && segs.firstOrNull() in setOf("shorts", "live", "embed") -> segs.getOrNull(1)
+        host == "youtube.com" && segs.firstOrNull() == "watch" ->
+            uri.rawQuery?.split('&')?.firstOrNull { it.startsWith("v=") }?.removePrefix("v=")
+        else -> null
+    }
+    return id?.takeIf { YT_ID.matches(it) }
+}
+
+private val IG_KINDS = setOf("reel", "reels", "p")
+
+fun detectPlatform(url: String): Platform? {
+    if (youtubeId(url) != null) return Platform.YOUTUBE
+    val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return null
+    val host = uri.host?.lowercase() ?: return null
+    val segs = uri.path.orEmpty().split('/').filter { it.isNotEmpty() }
+    return when {
+        host == "vm.tiktok.com" || host == "vt.tiktok.com" -> Platform.TIKTOK.takeIf { segs.isNotEmpty() }
+        host.endsWith("tiktok.com") -> Platform.TIKTOK.takeIf { segs.size >= 3 && segs[1] == "video" || segs.firstOrNull() == "t" }
+        host.endsWith("instagram.com") -> Platform.INSTAGRAM.takeIf { segs.size >= 2 && segs[0] in IG_KINDS || segs.size >= 3 && segs[1] in IG_KINDS }
+        else -> null
+    }
+}

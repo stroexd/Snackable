@@ -1,0 +1,102 @@
+package app.snackable
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import app.snackable.extract.firstUrl
+import app.snackable.ui.AddScreen
+import app.snackable.ui.CookScreen
+import app.snackable.ui.EditScreen
+import app.snackable.ui.LibraryScreen
+import app.snackable.ui.RecipeScreen
+import app.snackable.ui.SettingsScreen
+import app.snackable.ui.theme.Durations
+import app.snackable.ui.theme.SnackableTheme
+import app.snackable.ui.theme.Spacing
+
+class MainActivity : ComponentActivity() {
+    private val vm: SnackableViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) handleShare(intent)
+        setContent { SnackableTheme { App(vm) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShare(intent)
+    }
+
+    private fun handleShare(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        val url = intent.getStringExtra(Intent.EXTRA_TEXT)?.let(::firstUrl) ?: return
+        vm.shared(url)
+    }
+}
+
+@Composable
+private fun App(vm: SnackableViewModel) {
+    val recipes by vm.recipes.collectAsState()
+    val snackbarHost = remember { SnackbarHostState() }
+    LaunchedEffect(vm.snackbar) {
+        vm.snackbar?.let {
+            vm.snackbar = null
+            snackbarHost.showSnackbar(it)
+        }
+    }
+    BackHandler(enabled = vm.stack.size > 1) { if (vm.stack.last() is Screen.Add) vm.closeAdd() else vm.back() }
+
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Box {
+            AnimatedContent(
+                targetState = vm.stack.last(),
+                transitionSpec = { fadeIn(tween(Durations.MEDIUM)) togetherWith fadeOut(tween(Durations.SHORT)) },
+                label = "screen",
+            ) { screen ->
+                fun find(id: Long) = recipes?.firstOrNull { it.id == id }
+                when (screen) {
+                    Screen.Library -> LibraryScreen(recipes, vm)
+                    Screen.Add -> AddScreen(vm)
+                    Screen.Settings -> SettingsScreen(vm)
+                    is Screen.Detail -> find(screen.id)?.let { RecipeScreen(it, vm) }
+                    is Screen.Cook -> find(screen.id)?.let { CookScreen(it, vm) }
+                    is Screen.Edit -> {
+                        val draft = if (screen.id == null) (vm.addState as? AddState.Result)?.recipe
+                            ?: (vm.addState as? AddState.Failed)?.draft else find(screen.id)
+                        draft?.let { EditScreen(it, isNew = screen.id == null, vm = vm) }
+                    }
+                }
+            }
+            SnackbarHost(
+                snackbarHost,
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = Spacing.xxxl),
+            )
+        }
+    }
+}
