@@ -110,6 +110,27 @@ class FlowsTest {
         assertEquals("https://vm.tiktok.com/ZMabc/", stored().single().sourceUrl)
     }
 
+    @Test fun pastedTextFillsEmptyRecipe() {
+        offline()
+        seed(nudeln.copy(ingredients = emptyList(), steps = emptyList(), servings = null))
+        launch()
+        rule.waitForText("Knoblauch-Nudeln")
+        rule.onNodeWithText("Knoblauch-Nudeln").performClick()
+        rule.waitForText("Kein Rezept erkannt.")
+        rule.onNodeWithText("Rezepttext einfügen").performClick()
+        rule.onNodeWithText("Rezept erkennen").assertIsNotEnabled()
+        rule.onNode(hasSetTextAction()).performTextInput("Zutaten:\n250 g Spaghetti\n2 Zehen Knoblauch\nZubereitung:\n1. Alles kochen.")
+        rule.onNodeWithText("Rezept erkennen").performClick()
+        rule.waitForText("Das wird ergänzt")
+        rule.onNodeWithText("Übernehmen").performClick()
+        rule.waitForText("Alles kochen.") // back on the recipe (the snackbar text is checked in FillSummaryTest)
+        rule.eventually { stored().single().steps == listOf("Alles kochen.") }
+        val r = stored().single()
+        assertEquals(listOf("Spaghetti", "Knoblauch"), r.ingredients.map { it.name })
+        assertEquals("Knoblauch-Nudeln", r.title)
+        assertEquals("Rohtext Knoblauch-Nudeln\n\nZutaten:\n250 g Spaghetti\n2 Zehen Knoblauch\nZubereitung:\n1. Alles kochen.", r.rawText)
+    }
+
     @Test fun searchFilters() {
         seed(feta, dal, nudeln)
         InstrumentationRegistry.getInstrumentation().setInTouchMode(false)

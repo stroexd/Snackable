@@ -38,7 +38,7 @@ import app.snackable.R
 // ---------- Color ----------
 
 private val LightColors: ColorScheme = lightColorScheme(
-    primary = Color(0xFFD63A14),            // Tomate – the one accent (white on it 4.7:1)
+    primary = Color(0xFFD03812),            // Tomate – the one accent (white on it 4.9:1, it on cream 4.7:1)
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFFBE6D9),
     onPrimaryContainer = Color(0xFF23160F),
@@ -57,7 +57,7 @@ private val LightColors: ColorScheme = lightColorScheme(
     onSurface = Color(0xFF23160F),
     surfaceVariant = Color(0xFFFBE6D9),
     onSurfaceVariant = Color(0xFF6B5547),   // 6.6:1 on cream
-    surfaceTint = Color(0xFFD63A14),
+    surfaceTint = Color(0xFFD03812),
     inverseSurface = Color(0xFF3A2A21),
     inverseOnSurface = Color(0xFFFFF1E8),
     error = Color(0xFFB3261E),
@@ -81,7 +81,7 @@ private val DarkColors: ColorScheme = darkColorScheme(
     onPrimary = Color(0xFF2A0E04),          // 7.0:1
     primaryContainer = Color(0xFF3A2A21),
     onPrimaryContainer = Color(0xFFF7EDE6),
-    inversePrimary = Color(0xFFD63A14),
+    inversePrimary = Color(0xFFD03812),
     secondary = Color(0xFFC2AE9F),
     onSecondary = Color(0xFF2A1C14),
     secondaryContainer = Color(0xFF3A2A21),

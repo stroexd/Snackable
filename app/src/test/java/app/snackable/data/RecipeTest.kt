@@ -46,4 +46,34 @@ class RecipeTest {
         assertEquals(listOf("recipes.json"), dir.list()!!.toList()) // no leftover temp file
         assertFalse(File(dir, "recipes.json.tmp").exists())
     }
+
+    private val empty = recipe.copy(servings = null, ingredients = emptyList(), steps = emptyList(), websiteUrl = null)
+    private val parsed = Recipe(
+        title = "Anderer Titel", servings = 4, totalMinutes = 20,
+        ingredients = listOf(Ingredient(250.0, "g", "Nudeln", "250 g Nudeln")), steps = listOf("Kochen."), tags = listOf("neu"),
+        sourceUrl = "https://example.org/x", platform = Platform.TIKTOK, thumbnailUrl = "https://cdn/x.jpg", rawText = "x",
+        websiteUrl = "https://blog.example/nudeln",
+    )
+
+    @Test fun fillFromFillsOnlyWhatIsMissing() {
+        val filled = fillFrom(empty, parsed, "250 g Nudeln\nKochen.")
+        assertEquals(
+            empty.copy(
+                ingredients = parsed.ingredients, steps = parsed.steps, servings = 4, totalMinutes = 20,
+                websiteUrl = "https://blog.example/nudeln", rawText = "Roh\ntext 🍝\n\n250 g Nudeln\nKochen.",
+            ),
+            filled,
+        )
+    }
+
+    @Test fun fillFromNeverReplacesWhatIsThere() {
+        val onlyStepsMissing = recipe.copy(steps = emptyList())
+        val filled = fillFrom(onlyStepsMissing, parsed, "Text")
+        // Time was empty, so it is filled; servings, ingredients and the recipe page were there and stay.
+        assertEquals(onlyStepsMissing.copy(steps = parsed.steps, totalMinutes = 20, rawText = "Roh\ntext 🍝\n\nText"), filled)
+        assertEquals(recipe.copy(totalMinutes = 20, rawText = "Roh\ntext 🍝\n\nText"), fillFrom(recipe, parsed, "Text"))
+    }
+
+    @Test fun fillFromWithoutOriginalTextTakesOnlyThePastedText() =
+        assertEquals("Neu", fillFrom(empty.copy(rawText = ""), parsed, "Neu").rawText)
 }

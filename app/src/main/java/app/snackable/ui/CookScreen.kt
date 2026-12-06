@@ -246,7 +246,7 @@ private fun CookSteps(r: Recipe, vm: SnackableViewModel, compact: Boolean, onFin
                     Spacer(Modifier.weight(1f))
                 }
                 val last = pager.currentPage >= pages.lastIndex
-                Button(
+                PrimaryButton(
                     onClick = { if (last) onFinish() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
                     modifier = Modifier.weight(1f).height(Sizes.cookButtonHeight),
                 ) { Text(if (last) "Fertig" else "Weiter", style = MaterialTheme.typography.titleMedium) }
@@ -340,10 +340,10 @@ fun CookDone(r: Recipe, vm: SnackableViewModel, compact: Boolean, modifier: Modi
             // Same places as Zurück/Weiter: left quiet, right primary. Before the photo the camera leads, after it "Fertig".
             if (saved) {
                 Button(onClick = ::takePhoto, tall, colors = quiet) { CameraLabel("Neues Foto") }
-                Button(onClick = vm::back, tall) { Text("Fertig", style = MaterialTheme.typography.titleMedium) }
+                PrimaryButton(onClick = vm::back, tall) { Text("Fertig", style = MaterialTheme.typography.titleMedium) }
             } else {
                 Button(onClick = vm::back, tall, colors = quiet) { Text("Fertig", style = MaterialTheme.typography.titleMedium) }
-                Button(onClick = ::takePhoto, tall) { CameraLabel("Foto machen") }
+                PrimaryButton(onClick = ::takePhoto, tall) { CameraLabel("Foto machen") }
             }
         }
     }

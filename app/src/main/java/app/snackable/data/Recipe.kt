@@ -42,6 +42,20 @@ data class Source(
     val rawText get() = listOfNotNull(title.takeUnless { description.startsWith(it) }, description, transcript).filter { it.isNotBlank() }.joinToString("\n\n")
 }
 
+/**
+ * "Rezepttext einfügen" (US10): fills only what [existing] lacks from the [parsed] [pasted] text. Missing ingredients or
+ * steps are taken whole; servings, time and the recipe page only when empty. Ingredients and steps already there are never
+ * replaced; id, title, photo, source, favourite, tags and creation time stay. The pasted text joins the original text.
+ */
+fun fillFrom(existing: Recipe, parsed: Recipe, pasted: String): Recipe = existing.copy(
+    ingredients = existing.ingredients.ifEmpty { parsed.ingredients },
+    steps = existing.steps.ifEmpty { parsed.steps },
+    servings = existing.servings ?: parsed.servings,
+    totalMinutes = existing.totalMinutes ?: parsed.totalMinutes,
+    websiteUrl = existing.websiteUrl ?: parsed.websiteUrl,
+    rawText = if (existing.rawText.isEmpty()) pasted else existing.rawText + "\n\n" + pasted,
+)
+
 fun Ingredient.scaled(factor: Double) = if (amount == null) this else copy(amount = amount * factor)
 
 private val FRACTIONS = listOf(0.25 to "¼", 1.0 / 3 to "⅓", 0.5 to "½", 2.0 / 3 to "⅔", 0.75 to "¾")

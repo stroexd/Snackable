@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import app.snackable.data.Platform
 import app.snackable.data.Recipe
 import app.snackable.data.Source
+import app.snackable.data.fillFrom
 import app.snackable.data.loadRecipes
 import app.snackable.data.saveRecipes
 import app.snackable.extract.NeedsManualText
@@ -19,6 +20,7 @@ import app.snackable.extract.recipeFrom
 import app.snackable.extract.instagramOpenUrl
 import app.snackable.extract.instagramSource
 import app.snackable.ui.downloadThumb
+import app.snackable.ui.fillSummary
 import app.snackable.ui.previewThumbFile
 import app.snackable.ui.saveThumb
 import app.snackable.ui.clearPhotoScratch
@@ -45,6 +47,8 @@ sealed interface Screen {
     data class Cook(val id: Long) : Screen
     /** id == null edits the unsaved draft from the Add screen. */
     data class Edit(val id: Long?) : Screen
+    /** "Rezepttext einfügen": fill a saved recipe's missing ingredients/steps from pasted text (US10). */
+    data class Fill(val id: Long) : Screen
 }
 
 sealed interface AddState {
@@ -53,7 +57,16 @@ sealed interface AddState {
     data class Loading(val step: Int) : AddState
     data class Result(val recipe: Recipe, val note: String?) : AddState
     data class Failed(val title: String, val message: String, val url: String, val prefill: String, val draft: Recipe?) : AddState
-    data class Manual(val url: String, val hint: String?, val prefill: String) : AddState
+    /** The pasted text itself lives in [SnackableViewModel.manualText] (the bottom buttons read it too). */
+    data class Manual(val url: String, val hint: String?) : AddState
+}
+
+sealed interface FillState {
+    /** [error] = (title, message) shown instead of the intro; it goes away as soon as the text changes. */
+    data class Input(val error: Pair<String, String>? = null) : FillState
+    data object Loading : FillState
+    /** [text] is what was recognised, so "Übernehmen" appends exactly that to the original text. */
+    data class Preview(val parsed: Recipe, val text: String, val note: String?) : FillState
 }
 
 class SnackableViewModel(app: Application) : AndroidViewModel(app) {
@@ -74,6 +87,12 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
     var addState by mutableStateOf<AddState>(AddState.Input)
         private set
     private var addJob: Job? = null
+    var manualText by mutableStateOf("")
+
+    var fillText by mutableStateOf("")
+    var fillState by mutableStateOf<FillState>(FillState.Input())
+        private set
+    private var fillJob: Job? = null
 
     private val loadJob = viewModelScope.launch {
         val list = withContext(Dispatchers.IO) {
@@ -202,7 +221,12 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
             extract(source)
         } catch (_: NeedsManualText) {
             val viaBrowser = instagramViaBrowser(url)
-            if (viaBrowser != null) extract(viaBrowser) else addState = AddState.Manual(url, "Instagram hat die Beschreibung nicht herausgegeben. Öffne den Beitrag, kopiere die Beschreibung und füge sie hier ein.", "")
+            if (viaBrowser != null) {
+                extract(viaBrowser)
+            } else {
+                manualText = ""
+                addState = AddState.Manual(url, "Instagram hat die Beschreibung nicht herausgegeben. Öffne das Original, kopiere die Beschreibung und füge sie hier ein.")
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -227,13 +251,21 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
         null // no WebView on this device, or still no caption: the manual way stays
     }
 
-    fun manualOpen(url: String, prefill: String) { addState = AddState.Manual(url, null, prefill) }
-
-    fun manualSubmit(url: String, text: String) = launchAdd {
-        val first = text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim()
-        val platform = detectPlatform(url) ?: Platform.YOUTUBE
-        extract(Source(platform, url, first, text, null, null, null))
+    fun manualOpen(url: String, prefill: String) {
+        manualText = prefill
+        addState = AddState.Manual(url, null)
     }
+
+    fun manualSubmit(url: String, text: String) = launchAdd { extract(pastedSource(url, detectPlatform(url) ?: Platform.YOUTUBE, text)) }
+
+    /** Pasted text as if it were the video's description: the same recognition as a fetched one (recipe-page links included). */
+    private fun pastedSource(url: String, platform: Platform, text: String): Source {
+        val first = text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim()
+        return Source(platform, url, first, text, null, null, null)
+    }
+
+    private fun websiteNote(recipe: Recipe) =
+        recipe.websiteUrl?.let { "Zutaten und Schritte von ${java.net.URI(it).host?.removePrefix("www.")} – so wie dort veröffentlicht." }
 
     private fun launchAdd(block: suspend () -> Unit) {
         addJob?.cancel()
@@ -243,7 +275,7 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun extract(source: Source) {
         addState = AddState.Loading(2)
         val recipe = withContext(Dispatchers.IO) { recipeFrom(source) }
-        val note = recipe.websiteUrl?.let { "Zutaten und Schritte von ${java.net.URI(it).host?.removePrefix("www.")} – so wie dort veröffentlicht." }
+        val note = websiteNote(recipe)
         addState = if (recipe.ingredients.isEmpty() && recipe.steps.isEmpty()) {
             AddState.Failed(
                 "In der Beschreibung steht kein Rezept.",
@@ -255,4 +287,62 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---------- fill flow (US10) ----------
+
+    fun openFill(id: Long) {
+        fillJob?.cancel()
+        fillText = ""
+        fillState = FillState.Input()
+        open(Screen.Fill(id))
+    }
+
+    /** Close icon and system back: nothing about the recipe changes. */
+    fun closeFill() {
+        fillJob?.cancel()
+        back()
+    }
+
+    fun editFillText(text: String) {
+        fillText = text
+        if ((fillState as? FillState.Input)?.error != null) fillState = FillState.Input()
+    }
+
+    /** "Abbrechen" while loading and "Text ändern" in the preview: back to the field, the text stays. */
+    fun backToFillInput() {
+        fillJob?.cancel()
+        fillState = FillState.Input()
+    }
+
+    fun startFill(r: Recipe) {
+        val text = fillText
+        fillJob?.cancel()
+        fillJob = viewModelScope.launch {
+            fillState = FillState.Loading
+            val parsed = withContext(Dispatchers.IO) { recipeFrom(pastedSource(r.sourceUrl, r.platform, text)) }
+            val noIngredients = r.ingredients.isEmpty() && parsed.ingredients.isEmpty()
+            val noSteps = r.steps.isEmpty() && parsed.steps.isEmpty()
+            fillState = when {
+                noIngredients && noSteps || r.ingredients.isNotEmpty() && r.steps.isNotEmpty() -> FillState.Input(
+                    "Im Text steht kein Rezept." to
+                        "Kopiere die Beschreibung oder den Kommentar, in dem Zutaten oder Schritte stehen. Am Rezept hat sich nichts geändert.",
+                )
+                noSteps && r.ingredients.isNotEmpty() -> FillState.Input(
+                    "Im Text stehen keine Schritte." to "Deine Zutaten bleiben, wie sie sind. Füge einen Text mit der Zubereitung ein.",
+                )
+                noIngredients && r.steps.isNotEmpty() -> FillState.Input(
+                    "Im Text stehen keine Zutaten." to "Deine Schritte bleiben, wie sie sind. Füge einen Text mit den Zutaten ein.",
+                )
+                else -> FillState.Preview(parsed, text, websiteNote(parsed))
+            }
+        }
+    }
+
+    /** "Übernehmen": store the filled recipe, back to it, and say what was added. */
+    fun applyFill(id: Long) {
+        val preview = fillState as? FillState.Preview ?: return
+        val existing = _recipes.value?.firstOrNull { it.id == id } ?: return
+        back()
+        update { list -> list.map { if (it.id == id) fillFrom(it, preview.parsed, preview.text) else it } }
+        snackbar = fillSummary(existing, preview.parsed)
+    }
 }

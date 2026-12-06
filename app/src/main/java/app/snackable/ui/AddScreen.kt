@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,7 +31,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -43,14 +45,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.platform.LocalUriHandler
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import app.snackable.AddState
 import app.snackable.Screen
 import app.snackable.SnackableViewModel
+import app.snackable.data.Ingredient
 import app.snackable.data.display
 import app.snackable.extract.detectPlatform
 import app.snackable.extract.firstUrl
@@ -70,6 +72,7 @@ import app.snackable.ui.theme.Pill
 import app.snackable.ui.theme.ingredientAmount
 import app.snackable.ui.theme.snack
 import kotlinx.coroutines.launch
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,9 +86,9 @@ fun AddScreen(vm: SnackableViewModel) {
             )
         },
         bottomBar = {
-            // Decision screen: the two actions sit fixed at the bottom, side by side.
-            (vm.addState as? AddState.Result)?.let { state ->
-                BottomButtons {
+            // Decision screens: the two actions sit fixed at the bottom, side by side.
+            when (val state = vm.addState) {
+                is AddState.Result -> BottomButtons {
                     FilledTonalButton(
                         onClick = { vm.open(Screen.Edit(null)) },
                         modifier = Modifier.height(Sizes.buttonHeight),
@@ -93,19 +96,24 @@ fun AddScreen(vm: SnackableViewModel) {
                         Icon(Icons.Filled.Edit, contentDescription = null, Modifier.size(20.dp))
                         Text("Bearbeiten", Modifier.padding(start = Spacing.xs))
                     }
-                    Button(onClick = { vm.saveNew(state.recipe) }, modifier = Modifier.weight(1f).height(Sizes.buttonHeight)) { Text("Speichern") }
+                    PrimaryButton(onClick = { vm.saveNew(state.recipe) }, modifier = Modifier.weight(1f).height(Sizes.buttonHeight)) { Text("Speichern") }
                 }
+                is AddState.Manual -> PasteButtons({ vm.manualText = it }, "Rezept erkennen", vm.manualText.isNotBlank()) {
+                    vm.manualSubmit(state.url, vm.manualText)
+                }
+                else -> {}
             }
         },
     ) { padding ->
-        Crossfade(vm.addState, Modifier.padding(padding).imePadding(), tween(Durations.MEDIUM), label = "add") { state ->
+        // The bottom buttons already rise with the keyboard: only the rest of the keyboard's height is added here.
+        Crossfade(vm.addState, Modifier.padding(padding).consumeWindowInsets(padding).imePadding(), tween(Durations.MEDIUM), label = "add") { state ->
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
                 when (state) {
                     AddState.Input -> InputState(vm)
-                    is AddState.Loading -> LoadingState(state.step, vm::cancelAdd)
+                    is AddState.Loading -> LoadingState(listOf("Link öffnen", "Beschreibung lesen", "Rezept erkennen"), state.step, vm::cancelAdd)
                     is AddState.Result -> ResultState(state)
                     is AddState.Failed -> FailedState(state, vm)
                     is AddState.Manual -> ManualState(state, vm)
@@ -144,13 +152,18 @@ private fun InputState(vm: SnackableViewModel) {
             }) { Text("Einfügen") }
         },
     )
-    Button(onClick = { vm.startAdd(url) }, enabled = valid, modifier = Modifier.fillMaxWidth().height(Sizes.buttonHeight)) { Text("Rezept laden") }
+    PrimaryButton(onClick = { vm.startAdd(url) }, enabled = valid, modifier = Modifier.fillMaxWidth().height(Sizes.buttonHeight)) { Text("Rezept laden") }
 }
 
+/** One row per step: spinner on the active one, check marks before it. TalkBack announces the rows as they change. */
 @Composable
-private fun LoadingState(step: Int, onCancel: () -> Unit) {
-    listOf("Link öffnen", "Beschreibung lesen", "Rezept erkennen").forEachIndexed { i, label ->
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+fun LoadingState(labels: List<String>, step: Int, onCancel: () -> Unit) {
+    labels.forEachIndexed { i, label ->
+        Row(
+            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
             Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                 AnimatedContent(
                     targetState = i.compareTo(step),
@@ -177,58 +190,122 @@ private fun LoadingState(step: Int, onCancel: () -> Unit) {
 @Composable
 private fun ResultState(state: AddState.Result) {
     val r = state.recipe
-    val cacheDir = LocalContext.current.cacheDir
-    val thumb = previewThumbFile(cacheDir, r.thumbnailUrl.orEmpty())
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    val thumb = previewThumbFile(LocalContext.current.cacheDir, r.thumbnailUrl.orEmpty())
+    ResultCard(
+        r.title, r.platform.label, listOf("${r.ingredients.size} Zutaten · ${r.steps.size} Schritte"),
+        MaterialTheme.snack.tiles.first(), thumb.takeIf { r.thumbnailUrl != null }, r.thumbnailUrl,
+    )
+    IngredientPreview(r.ingredients, "Mit Sticker markiert ist, was wörtlich in der Beschreibung steht.")
+    state.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+}
+
+/** White card: the recipe's pastel with its photo sticker on the left (only with a photo), title and facts on the right. */
+@Composable
+fun ResultCard(title: String, platform: String, lines: List<String>, tile: Color, photo: File?, url: String?) {
+    Surface(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
         Row(Modifier.height(IntrinsicSize.Min)) {
-            if (r.thumbnailUrl != null) {
+            if (photo != null) {
                 Box(
-                    Modifier.width(120.dp).fillMaxHeight().heightIn(min = 140.dp).background(MaterialTheme.snack.tiles.first()),
+                    Modifier.width(120.dp).fillMaxHeight().heightIn(min = 140.dp).background(tile),
                     contentAlignment = Alignment.Center,
-                ) { PhotoSticker(thumb, r.thumbnailUrl, 100.dp) }
+                ) { PhotoSticker(photo, url, 100.dp) }
             }
             Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                Text(r.title, style = MaterialTheme.typography.titleLarge)
-                Text(r.platform.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    "${r.ingredients.size} Zutaten · ${r.steps.size} Schritte",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text(title, style = MaterialTheme.typography.titleLarge)
+                (listOf(platform) + lines).forEach {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }
-    val verbatim = r.ingredients.any { it.sourceLine.isNotBlank() }
-    if (verbatim) {
-        Text(
-            "Mit Sticker markiert ist, was wörtlich in der Beschreibung steht.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+}
+
+/** The first 4 ingredients (verbatim amounts as stickers, explained by [verbatimHint]), then "und {n} weitere". */
+@Composable
+fun IngredientPreview(ingredients: List<Ingredient>, verbatimHint: String) {
+    if (ingredients.any { it.sourceLine.isNotBlank() }) {
+        Text(verbatimHint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        r.ingredients.take(4).forEach { AmountRow(it.display(), it.name, sticker = it.sourceLine.isNotBlank()) }
-        if (r.ingredients.size > 4) {
-            Text("und ${r.ingredients.size - 4} weitere", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ingredients.take(4).forEach { AmountRow(it.display(), it.name, sticker = it.sourceLine.isNotBlank()) }
+        if (ingredients.size > 4) MoreLine(ingredients.size - 4)
+    }
+}
+
+@Composable
+fun MoreLine(n: Int, modifier: Modifier = Modifier) =
+    Text("und $n weitere", modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+/** errorContainer panel: warning icon, title, explanation. Read out by TalkBack when it appears. */
+@Composable
+fun ErrorPanel(title: String, message: String) {
+    Surface(
+        Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.errorContainer,
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Row(Modifier.fillMaxWidth().padding(Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Icon(Icons.Filled.Warning, contentDescription = null)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(message, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
-    state.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+}
+
+/** "Original öffnen": the text to copy lives in the post. One tap there, one tap back to paste. */
+@Composable
+fun OriginalButton(url: String) {
+    val uri = LocalUriHandler.current
+    // Tomato label and an `outline` edge as in the mockup: material3 1.5's defaults (onSurfaceVariant, outlineVariant at 1.2:1) read as disabled.
+    OutlinedButton(
+        onClick = { val _ = runCatching { uri.openUri(instagramOpenUrl(url)) } },
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) { Text("Original öffnen") }
+}
+
+/** The multi-line field for pasted recipe text (Add → Manuell and "Rezepttext einfügen"). */
+@Composable
+fun PasteField(text: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = text,
+        onValueChange = onChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Rezepttext") },
+        minLines = if (isShortScreen()) 3 else 8,
+        shape = MaterialTheme.shapes.large,
+        colors = snackFieldColors(),
+        supportingText = { Text("Zutaten und Schritte reichen – Formatierung egal.") },
+    )
+}
+
+/** Fixed at the bottom under a [PasteField]: tonal "Einfügen" (reads the clipboard only on tap) + the primary action. */
+@Composable
+fun PasteButtons(onPaste: (String) -> Unit, label: String, enabled: Boolean, onClick: () -> Unit) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    BottomButtons {
+        FilledTonalButton(
+            onClick = { scope.launch { clipboard.getClipEntry()?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.let { onPaste(it.toString()) } } },
+            modifier = Modifier.height(Sizes.buttonHeight),
+        ) { Text("Einfügen") }
+        PrimaryButton(onClick = onClick, enabled = enabled, modifier = Modifier.weight(1f).height(Sizes.buttonHeight)) { Text(label) }
+    }
 }
 
 @Composable
 private fun FailedState(state: AddState.Failed, vm: SnackableViewModel) {
-    Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.large) {
-        Row(Modifier.fillMaxWidth().padding(Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Icon(Icons.Filled.Warning, contentDescription = null)
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                Text(state.title, style = MaterialTheme.typography.titleMedium)
-                Text(state.message, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-    }
+    ErrorPanel(state.title, state.message)
     // Primary + its text-button alternatives form one group: no extra gap on top of the buttons' own 48-dp height.
     Column {
-        Button(onClick = { vm.manualOpen(state.url, state.prefill) }, modifier = Modifier.fillMaxWidth().height(Sizes.buttonHeight)) {
+        PrimaryButton(onClick = { vm.manualOpen(state.url, state.prefill) }, modifier = Modifier.fillMaxWidth().height(Sizes.buttonHeight)) {
             Text("Beschreibung manuell einfügen")
         }
         TextButton(onClick = { vm.startAdd(state.url) }) { Text("Erneut versuchen") }
@@ -240,32 +317,9 @@ private fun FailedState(state: AddState.Failed, vm: SnackableViewModel) {
 
 @Composable
 private fun ManualState(state: AddState.Manual, vm: SnackableViewModel) {
-    var text by rememberSaveable(state) { mutableStateOf(state.prefill) }
-    val clipboard = LocalClipboard.current
-    val uri = LocalUriHandler.current
-    val scope = rememberCoroutineScope()
     state.hint?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-    // The caption lives in the post: one tap there, one tap back to paste.
-    if (state.hint != null) OutlinedButton(onClick = { val _ = runCatching { uri.openUri(instagramOpenUrl(state.url)) } }, Modifier.fillMaxWidth()) { Text("Beitrag öffnen") }
-    OutlinedTextField(
-        value = text,
-        onValueChange = { text = it },
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text("Rezepttext") },
-        minLines = 8,
-        shape = MaterialTheme.shapes.large,
-        colors = snackFieldColors(),
-        supportingText = { Text("Zutaten und Schritte reichen – Formatierung egal.") },
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        FilledTonalButton(
-            onClick = { scope.launch { clipboard.getClipEntry()?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.let { text = it.toString() } } },
-            modifier = Modifier.height(Sizes.buttonHeight),
-        ) { Text("Einfügen") }
-        Button(onClick = { vm.manualSubmit(state.url, text) }, enabled = text.isNotBlank(), modifier = Modifier.weight(1f).height(Sizes.buttonHeight)) {
-            Text("Rezept erkennen")
-        }
-    }
+    OriginalButton(state.url)
+    PasteField(vm.manualText) { vm.manualText = it }
 }
 
 /** Amount column, then the name. Amounts that stand verbatim in the original are stickers, typed ones stay plain. */

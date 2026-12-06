@@ -30,7 +30,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
@@ -120,7 +119,7 @@ fun EditScreen(r: Recipe, isNew: Boolean, vm: SnackableViewModel) {
             TopAppBar(
                 title = { Text("Rezept bearbeiten") },
                 navigationIcon = { IconButton(onClick = { close() }) { Icon(Icons.Filled.Close, "Schließen") } },
-                actions = { Button(onClick = { save() }, Modifier.padding(end = Spacing.xs)) { Text("Speichern") } },
+                actions = { PrimaryButton(onClick = { save() }, Modifier.padding(end = Spacing.xs)) { Text("Speichern") } },
             )
         },
     ) { padding ->

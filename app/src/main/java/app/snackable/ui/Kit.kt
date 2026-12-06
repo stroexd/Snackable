@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -142,13 +145,27 @@ fun Wordmark(modifier: Modifier = Modifier) {
     )
 }
 
-/** Decision screens: the actions sit fixed at the bottom, side by side, as pills. */
+/** Decision screens: the actions sit fixed at the bottom, side by side, as pills. They rise with the keyboard. */
 @Composable
 fun BottomButtons(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier.fillMaxWidth().windowInsetsPadding(SafeBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+        modifier.fillMaxWidth().windowInsetsPadding(SafeBars.union(WindowInsets.ime).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
             .padding(horizontal = Spacing.md, vertical = Spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         content = content,
     )
 }
+
+/**
+ * The filled (primary) button of every screen. Disabled, its label is onSurface at 55 % instead of M3's 38 %
+ * (3.6:1 light / 4.8:1 dark on the 12 % container, DESIGN.md §2.1): still readable, clearly not active.
+ */
+@Composable
+fun PrimaryButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) =
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = ButtonDefaults.buttonColors(disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)),
+        content = content,
+    )

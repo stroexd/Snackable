@@ -35,9 +35,11 @@ import app.snackable.extract.firstUrl
 import app.snackable.ui.AddScreen
 import app.snackable.ui.CookScreen
 import app.snackable.ui.EditScreen
+import app.snackable.ui.FillScreen
 import app.snackable.ui.LibraryScreen
 import app.snackable.ui.RecipeScreen
 import app.snackable.ui.theme.Durations
+import app.snackable.ui.theme.Sizes
 import app.snackable.ui.theme.SnackableTheme
 import app.snackable.ui.theme.Spacing
 
@@ -84,7 +86,13 @@ private fun App(vm: SnackableViewModel) {
             snackbarHost.showSnackbar(it)
         }
     }
-    BackHandler(enabled = vm.stack.size > 1) { if (vm.stack.last() is Screen.Add) vm.closeAdd() else vm.back() }
+    BackHandler(enabled = vm.stack.size > 1) {
+        when (vm.stack.last()) {
+            Screen.Add -> vm.closeAdd()
+            is Screen.Fill -> vm.closeFill()
+            else -> vm.back()
+        }
+    }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box {
@@ -99,6 +107,7 @@ private fun App(vm: SnackableViewModel) {
                     Screen.Add -> AddScreen(vm)
                     is Screen.Detail -> find(screen.id)?.let { RecipeScreen(it, vm) }
                     is Screen.Cook -> find(screen.id)?.let { CookScreen(it, vm) }
+                    is Screen.Fill -> find(screen.id)?.let { FillScreen(it, vm) }
                     is Screen.Edit -> {
                         val draft = if (screen.id == null) (vm.addState as? AddState.Result)?.recipe
                             ?: (vm.addState as? AddState.Failed)?.draft else find(screen.id)
@@ -108,7 +117,8 @@ private fun App(vm: SnackableViewModel) {
             }
             SnackbarHost(
                 snackbarHost,
-                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = Spacing.xxxl),
+                // Above the FAB (56 dp + 16 dp margin), never on it: "Kochen" stays tappable while the snackbar shows.
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = Sizes.buttonHeight + Spacing.lg),
             )
         }
     }

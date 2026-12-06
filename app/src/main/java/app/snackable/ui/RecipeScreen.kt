@@ -44,7 +44,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -135,63 +134,62 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
             LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
                 item { RecipeHero(r, photo, proven) }
                 item { RecipeHeader(r, proven) }
-                item {
-                    Row(
-                        Modifier.fillMaxWidth().padding(start = Spacing.md, end = Spacing.md, top = Spacing.lg, bottom = Spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SectionTitle("Zutaten", Modifier.weight(1f))
-                        if (r.servings != null && r.servings > 0) {
-                            ServingsStepper(
-                                servings,
-                                onMinus = { lastServings = servings; servings-- },
-                                onPlus = { lastServings = servings; servings++ },
-                            )
-                        }
-                    }
-                    if (r.servings != null && servings != r.servings) {
-                        TextButton(onClick = { lastServings = servings; servings = r.servings }, Modifier.padding(start = Spacing.xs)) {
-                            Text("Original: ${r.servings}")
-                        }
-                    }
-                }
-                itemsIndexed(r.ingredients) { i, ing ->
-                    IngredientRow(
-                        ing,
-                        amount = ing.scaled(factor).display(),
-                        growing = servings > lastServings,
-                        checked = i in checked,
-                        onCheck = { if (it) checked += i else checked -= i },
-                        markHandAdded = proven > 0,
-                        showSource = showSource,
-                        platform = r.platform,
-                    )
-                }
-                if (r.ingredients.any { it.sourceLine.isNotBlank() }) {
+                if (r.ingredients.isEmpty() && r.steps.isEmpty()) {
+                    item { NoRecipeBlock(r, vm) }
+                } else {
                     item {
-                        TextButton(onClick = { showSource = !showSource }, Modifier.padding(start = Spacing.xs)) {
-                            Text(if (showSource) "Originalzeilen ausblenden" else "Originalzeilen zeigen")
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = Spacing.md, end = Spacing.md, top = Spacing.lg, bottom = Spacing.xs),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SectionTitle("Zutaten", Modifier.weight(1f))
+                            // Nothing to scale without ingredients.
+                            if (r.servings != null && r.servings > 0 && r.ingredients.isNotEmpty()) {
+                                ServingsStepper(
+                                    servings,
+                                    onMinus = { lastServings = servings; servings-- },
+                                    onPlus = { lastServings = servings; servings++ },
+                                )
+                            }
+                        }
+                        if (r.servings != null && servings != r.servings && r.ingredients.isNotEmpty()) {
+                            TextButton(onClick = { lastServings = servings; servings = r.servings }, Modifier.padding(start = Spacing.xs)) {
+                                Text("Original: ${r.servings}")
+                            }
                         }
                     }
-                }
-                item { SectionTitle("Zubereitung", Modifier.padding(start = Spacing.md, top = Spacing.xl, bottom = Spacing.sm)) }
-                if (r.steps.isEmpty()) {
-                    item {
-                        Column(Modifier.padding(horizontal = Spacing.md)) {
-                            Text("Keine Schritte erkannt.", style = MaterialTheme.typography.bodyLarge)
-                            TextButton(onClick = { vm.open(Screen.Edit(r.id)) }) { Text("Schritte ergänzen") }
-                        }
-                    }
-                }
-                itemsIndexed(r.steps) { i, step ->
-                    Row(Modifier.padding(start = Spacing.md, end = Spacing.md, top = if (i > 0) Spacing.md else 0.dp)) {
-                        Text(
-                            "${i + 1}",
-                            Modifier.width(Spacing.xl),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.primary,
+                    if (r.ingredients.isEmpty()) item { Missing("Keine Zutaten erkannt.", "Zutaten selbst eintragen", r.id, vm) }
+                    itemsIndexed(r.ingredients) { i, ing ->
+                        IngredientRow(
+                            ing,
+                            amount = ing.scaled(factor).display(),
+                            growing = servings > lastServings,
+                            checked = i in checked,
+                            onCheck = { if (it) checked += i else checked -= i },
+                            markHandAdded = proven > 0,
+                            showSource = showSource,
+                            platform = r.platform,
                         )
-                        Text(step, style = MaterialTheme.typography.bodyLarge)
+                    }
+                    if (r.ingredients.any { it.sourceLine.isNotBlank() }) {
+                        item {
+                            TextButton(onClick = { showSource = !showSource }, Modifier.padding(start = Spacing.xs)) {
+                                Text(if (showSource) "Originalzeilen ausblenden" else "Originalzeilen zeigen")
+                            }
+                        }
+                    }
+                    item { SectionTitle("Zubereitung", Modifier.padding(start = Spacing.md, top = Spacing.xl, bottom = Spacing.sm)) }
+                    if (r.steps.isEmpty()) item { Missing("Keine Schritte erkannt.", "Schritte selbst eintragen", r.id, vm) }
+                    itemsIndexed(r.steps) { i, step ->
+                        Row(Modifier.padding(start = Spacing.md, end = Spacing.md, top = if (i > 0) Spacing.md else 0.dp)) {
+                            Text(
+                                "${i + 1}",
+                                Modifier.width(Spacing.xl),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(step, style = MaterialTheme.typography.bodyLarge)
+                        }
                     }
                 }
                 item {
@@ -222,6 +220,37 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
     }
 }
 
+/**
+ * Neither ingredients nor steps: instead of both sections, one block whose primary action is pasting the copied text
+ * (DESIGN.md §4.3). No "Kochen" without steps, so this is the screen's only filled button.
+ */
+@Composable
+private fun NoRecipeBlock(r: Recipe, vm: SnackableViewModel) {
+    Column(Modifier.widthIn(max = Sizes.contentMaxWidth).padding(top = Spacing.xl)) {
+        Column(Modifier.padding(horizontal = Spacing.md)) {
+            SectionTitle("Kein Rezept erkannt.")
+            Text(
+                "Füge den kopierten Text ein. Snackable übernimmt Zutaten und Schritte daraus – Titel, Foto und Link bleiben.",
+                Modifier.padding(top = Spacing.sm, bottom = Spacing.md),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            PrimaryButton(onClick = { vm.openFill(r.id) }, Modifier.fillMaxWidth().height(Sizes.buttonHeight)) { Text("Rezepttext einfügen") }
+        }
+        TextButton(onClick = { vm.open(Screen.Edit(r.id)) }, Modifier.padding(start = Spacing.xs)) { Text("Selbst eintragen") }
+    }
+}
+
+/** "Keine Schritte erkannt." with the two ways to fill the gap; the buttons name their object (TalkBack reads them alone). */
+@Composable
+private fun Missing(text: String, selfLabel: String, id: Long, vm: SnackableViewModel) {
+    Column {
+        Text(text, Modifier.padding(horizontal = Spacing.md), style = MaterialTheme.typography.bodyLarge)
+        TextButton(onClick = { vm.openFill(id) }, Modifier.padding(start = Spacing.xs)) { Text("Rezepttext einfügen") }
+        TextButton(onClick = { vm.open(Screen.Edit(id)) }, Modifier.padding(start = Spacing.xs)) { Text(selfLabel) }
+    }
+}
+
 @Composable
 private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
@@ -246,7 +275,7 @@ private fun TopBar(r: Recipe, scrolled: Boolean, vm: SnackableViewModel, cookInB
             FilledTonalIconButton(onClick = vm::back, colors = disc) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") }
             // Left, next to Back: the top-right corner is where picture-in-picture players usually park.
             if (cookInBar) {
-                Button(onClick = { vm.open(Screen.Cook(r.id)) }) {
+                PrimaryButton(onClick = { vm.open(Screen.Cook(r.id)) }) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null, Modifier.size(20.dp))
                     Text("Kochen", Modifier.padding(start = Spacing.xs))
                 }
