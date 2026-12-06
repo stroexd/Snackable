@@ -101,4 +101,7 @@
 
 **Nachtrag nach dem Test durch den Nutzer:** Instagram ging nicht, und der alte Link stand beim nächsten „Rezept hinzufügen“ noch im Feld. Beides hätte ich finden können: Instagram stand als offen in der Liste, und das Linkfeld nach einem Import ist Teil des normalen Ablaufs. Lehre: Gerätecheck heißt auch, den Ablauf zweimal hintereinander zu machen, nicht nur einmal.
 
+**Nachtrag CI:** Der Sprint-3-Commit (`4eb7c35`) war in CI rot: Robolectric brach die ganze Test-JVM ab, weil ein Hintergrund-Thread (Foto-I/O) als Erster die native Grafik anfasste. Lokal lief es durch, deshalb fiel es erst nach dem Push auf. Gefixt in `3718681` (`UiKit.kt`: Grafik vor dem Start auf dem Test-Thread laden). Lehre: „DoD lokal grün“ reicht nicht, der Sprint ist erst fertig, wenn die CI grün ist.
+**Maßnahme 4 (neu):** Nach jedem Push den CI-Lauf abwarten; rot heißt: zuerst reparieren, nichts anderes. Ab sofort.
+
 **Nachtrag Instagram („muss in einem Guss funktionieren“, Teil der DoD):** Erst als unlösbar gemeldet (Login-Wand), dann nach Nachfrage doch gelöst: Ein echter Browser ohne Login bekommt die Beschreibung, nur nachgebaute Abrufe nicht. Die App nutzt dafür eine unsichtbare WebView. Lehre: Bevor ich „geht nicht“ sage, prüfe ich, was ein normaler Nutzer im Browser ohne Login sieht. Das war der Maßstab, nicht curl.
