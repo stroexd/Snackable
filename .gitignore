@@ -12,3 +12,10 @@ captures/
 # Signing keys never go into git
 *.jks
 *.keystore
+# Design mockups (generator output, ~33 MB): local only, the generator in docs/mockups/src is tracked
+docs/mockups/*
+!docs/mockups/src/
+docs/mockups/src/fonts/
+docs/mockups/src/html*/
+docs/mockups/src/*.raw.css
+docs/mockups/src/__pycache__/

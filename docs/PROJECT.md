@@ -2,7 +2,7 @@
 
 ## Stand (Dezember 2026)
 
-**Fertig:** US1–US9 implementiert; Offline-Parser (DE/EN) mit Originalzeile je Zutat; JSON-LD-Rezeptseiten aus der Beschreibung; YouTube-Untertitel; Fotos lokal (480 px) inkl. Migration und „Foto ändern“; KI, API-Key und Einstellungen entfernt. Unit-, Robolectric- und Roborazzi-Tests grün; CI (`.github/workflows/ci.yml`) baut, testet und lintet.
+**Fertig:** US1–US9 implementiert; Offline-Parser (DE/EN) mit Originalzeile je Zutat; JSON-LD-Rezeptseiten aus der Beschreibung; YouTube-Untertitel; Fotos lokal (mittiges Quadrat, max. 720 px, WebP; YouTube Shorts aus dem Original-Hochformat) inkl. Migration und „Foto ändern“; KI, API-Key und Einstellungen entfernt. Unit-, Robolectric- und Roborazzi-Tests grün; CI (`.github/workflows/ci.yml`) baut, testet und lintet.
 
 **Offen:**
 - T3: Live-Prüfung auf echtem Gerät/Emulator mit echten Links pro Plattform (bisher nur Fixtures).
@@ -53,12 +53,13 @@ Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat,
 
 **US7 – Kochmodus.**
 - When ich "Kochen" tippe, Then sehe ich einen Schritt in großer Schrift, "Schritt 2 von 6", Weiter/Zurück; der Bildschirm bleibt an, solange der Modus offen ist.
+- When ich nach dem letzten Schritt „Fertig“ tippe, Then sehe ich „Guten Appetit!“ und kann mit „Foto machen“ (System-Kamera, keine Berechtigung) oder „Aus der Galerie wählen“ ein Foto meines Essens hinterlegen; es ersetzt sofort das Rezeptbild. „Fertig“ ohne Foto bleibt ein Tipp.
 
 **US8 – Bearbeiten.**
 - When ich Titel, Portionen, Zutaten (eine pro Zeile) oder Schritte (einer pro Zeile) ändere und speichere, Then sind die Änderungen nach App-Neustart erhalten; Zutatenzeilen werden mit demselben Zeilenparser wie der Offline-Parser in Menge/Einheit/Name zerlegt.
 
 **US9 – Fotos bleiben.**
-- Given ein Rezept mit Thumbnail-URL, When ich speichere, Then wird das Bild einmal geladen, auf ~480 px Breite (JPEG q80) verkleinert und unter `filesDir/thumbs/<id>.jpg` abgelegt; angezeigt wird nur diese Datei (CDN-Links von TikTok/Instagram laufen ab). Alte Rezepte ohne Datei werden beim ersten Anzeigen migriert. Löschen entfernt die Datei.
+- Given ein Rezept mit Thumbnail-URL, When ich speichere, Then wird das Bild einmal geladen, als mittiges Quadrat (max. 720 px, WebP q80, ohne Metadaten; bei YouTube Shorts zuerst `oardefault`, das 9:16-Original statt des 16:9-Bilds mit schwarzen Rändern) verkleinert und unter `filesDir/thumbs/<id>.webp` abgelegt; angezeigt wird nur diese Datei (CDN-Links von TikTok/Instagram laufen ab). Alte Rezepte ohne Datei werden beim ersten Anzeigen migriert. Löschen entfernt die Datei.
 - When ich im Bearbeiten-Screen „Foto ändern“ tippe, Then öffnet der System-Photo-Picker (`PickVisualMedia`, keine Berechtigung); das Bild ersetzt nach „Speichern“ das Foto.
 - Given kein Foto, Then zeigt die App einen ruhigen „Küchenzettel“-Platzhalter (DESIGN 4.3).
 
@@ -83,7 +84,7 @@ Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat,
 - Kotlin, Jetpack Compose, Material 3 (feste Palette, siehe DESIGN.md), eine `MainActivity`, Coroutines, **ein** `SnackableViewModel` (AndroidViewModel: Rezeptliste, Add-Flow, Back-Stack).
 - **Navigation:** versiegelte `Screen`-Klasse + Back-Stack-Liste im ViewModel, `BackHandler`. Kein navigation-compose.
 - **Speicher:** alle Rezepte als eine Datei `filesDir/recipes.json` (platform `org.json`), beim Start einmal auf `Dispatchers.IO` geladen → `StateFlow<List<Recipe>?>` (null = lädt). Jede Änderung schreibt die ganze Datei atomar (Temp-Datei + `rename`) auf IO, per Mutex in Aufrufreihenfolge. Unlesbare Datei wird beiseitegelegt (`recipes.json.broken-…`), nie überschrieben. `shortcut: whole-file rewrite, fine up to a few thousand recipes; move to SQLite beyond that`.
-- **Bilder:** eigener Mini-Store (`ui/Thumb.kt`): `LruCache` (16 MB) → `filesDir/thumbs/<id>.jpg` (beim Speichern einmal geladen, `inSampleSize` + Skalierung auf 480 px, JPEG q80, EXIF-Drehung) → Netz nur, wenn die Datei fehlt (Migration). Der Pfad ergibt sich aus der Rezept-ID und wird nicht gespeichert. Add-Vorschau: `cacheDir/preview-<hash>.jpg`, wird beim Speichern verschoben. „Foto ändern“ schreibt nach `cacheDir/pending.jpg`, erst „Speichern“ übernimmt.
+- **Bilder:** eigener Mini-Store (`ui/Thumb.kt`): `LruCache` (1/8 Heap) → `filesDir/thumbs/<id>.webp` (beim Speichern einmal geladen, `inSampleSize`, EXIF-Drehung, mittiges Quadrat auf max. 720 px, WebP q80; alle Fotos erscheinen nur als runde Sticker, mehr wird nicht gebraucht. Alte `.jpg` werden beim ersten Anzeigen umgewandelt) → Netz nur, wenn die Datei fehlt (Migration). Der Pfad ergibt sich aus der Rezept-ID und wird nicht gespeichert. Add-Vorschau: `cacheDir/preview-<hash>.jpg`, wird beim Speichern verschoben. „Foto ändern“ schreibt nach `cacheDir/pending.webp`, erst „Speichern“ übernimmt. Kamera-Originale (`cacheDir/camera/`, mehrere MB, mit Standort) werden direkt nach dem Verkleinern gelöscht; beim App-Start räumt `clearPhotoScratch` Vorschauen, Pending und Kamera-Reste weg.
 - Abhängigkeiten (komplett): Compose BOM (ui, foundation, material3, ui-tooling-preview; ui-tooling nur debug), activity-compose, lifecycle-viewmodel-compose. Icons nur aus material-icons-core (kommt transitiv mit material3). Tests: JUnit4, `org.json:json` (JVM-Ersatz für die Android-Stubs), Robolectric, Compose-UI-Test, Roborazzi (Screenshots nach `docs/screenshots/`). Nichts weiter.
 - Release: R8 (`isMinifyEnabled`, `isShrinkResources`, `proguard-android-optimize.txt`), ein adaptives Vektor-Icon, nur `INTERNET`, `allowBackup="false"`. Release-APK (unsigniert) ≈ 1,1 MB.
 - HTTP: `HttpURLConnection` auf `Dispatchers.IO`, Timeouts 15 s, Desktop-Chrome-User-Agent + `Accept-Language: de-DE` für HTML-Seiten. Redirects manuell folgen (max. 5).

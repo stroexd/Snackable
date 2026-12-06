@@ -1,0 +1,46 @@
+/* B "Der Bon": jedes Rezept ist der Beleg zum Video. Abrisskante + Posten in Mono. */
+body{--font:"IBM Plex Sans",sans-serif;--disp:"IBM Plex Sans Condensed",sans-serif;--mono:"IBM Plex Mono",monospace;
+ --m:16px;--gap:14px;--appbar-l:16px;--r:4px;--r-btn:4px;--r-box:2px;
+ --t-display:600 30px/1.2 var(--disp);--t-title:600 20px/1.3 var(--disp);--t-head:600 20px/1.3 var(--disp);
+ --t-name:600 20px/1.3 var(--disp);--t-body:400 16px/1.5 var(--font);--t-meta:500 14px/1.4 var(--mono);
+ --t-btn:500 16px/1 var(--font);--t-cook:400 32px/1.3 var(--font);--t-src:400 14px/1.6 var(--mono);--fab-shadow:0 2px 6px #0003}
+body.light{--bg:#EFEDE7;--bon:#FBFAF6;--ink:#1A1A17;--ink2:#55534C;--line:#BDB9AE;--field:#DBD8D0;--tonal:#E2E0D9;
+ --primary:#1F48A6;--on-primary:#FFFFFF;--accent:#1F48A6}
+body.dark{--bg:#121210;--bon:#1E1D1A;--ink:#ECEAE3;--ink2:#BDBAB0;--line:#4A4843;--field:#34332F;--tonal:#2B2A27;
+ --primary:#94B8FF;--on-primary:#0A2D6E;--accent:#94B8FF}
+
+/* Abrisskante */
+.card,.source,.orig,.elines,.thumb.quote{background:var(--bon);
+ -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/8px 100%;padding-bottom:14px}
+.hero{-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/10px 100%}
+.bottom.big{background:var(--bon);border:0;-webkit-mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50%/8px 100%;padding-top:24px}
+.list,.pad,.ings,.emptystate{filter:drop-shadow(0 0 .6px var(--line))}
+.card{padding:12px 12px 18px;border-radius:0;align-items:flex-start}
+.card .thumb{width:76px;height:76px}
+.card .t-meta::before{content:"BELEG · "}
+.source,.orig,.elines{border-radius:0}
+
+/* Posten: Name ...... Menge */
+.ing{grid-template-columns:36px 1fr auto}
+.ing .n{order:2;display:flex;align-items:baseline}
+.ing .n::after{content:"";flex:1;border-bottom:2px dotted var(--line);margin:0 8px 0 8px;transform:translateY(-.3em)}
+.ing .q{order:3;text-align:right;padding:0;font-family:var(--mono);font-weight:500}
+.ing .orig{order:4;grid-column:2/4}
+.ing .box{border-radius:2px}
+.sig{font-family:var(--mono);font-weight:500;letter-spacing:-.01em}
+.brand .sig{font:inherit}
+.steps .num{font-family:var(--mono);color:var(--accent);font-weight:500}
+.steps .num::before{content:"0"}
+.iconbtn.disc{border-radius:4px;background:#2F2E2A;color:#F3F1EB}
+.iconbtn.tonal{border-radius:4px}
+.chip{border-radius:4px;font-family:var(--mono);font-size:13px}
+.field{border-radius:2px}
+.bar,.bar i,.segs i{border-radius:0}.bar i,.segs i.on{background:var(--accent)}
+.segs{gap:2px}
+.cooknum{display:block;font:600 64px/1 var(--mono);color:var(--accent)}
+.cookstep{margin-top:24px;gap:22px}
+.brand::after{content:"";display:inline-block;width:10px;height:10px;background:var(--primary);margin-left:6px;transform:translateY(-2px)}
+.fab .ic,.btn .ic{color:currentColor}
+.t-display{letter-spacing:-.01em}
+.emptystate .source{transform:none}
+.bottom{background:var(--bg)}

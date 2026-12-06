@@ -53,10 +53,29 @@
 | 1 | UI-DoD: jeder sichtbare Umbau auf dem Gerät prüfen - hoch und quer, Gesten- und 3-Tasten-Navigation, hell und dunkel, mit Bild-im-Bild. Steht jetzt in `PROJECT.md` §5. | erledigt |
 | 2 | Vor jedem Commit die volle DoD laufen lassen: `./gradlew testDebugUnitTest lintDebug assembleRelease`. | ab sofort |
 | 3 | Mockups immer auch quer (892 × 412) und mit 3-Tasten-Leiste zeigen. | ab sofort |
-| 4 | Debug-Build mit `applicationIdSuffix ".debug"`, damit Test- und Alltagsversion nebeneinander laufen und nie wieder Daten verloren gehen. | offen |
+| 4 | Debug-Build mit `applicationIdSuffix ".debug"`, damit Test- und Alltagsversion nebeneinander laufen und nie wieder Daten verloren gehen. | erledigt (Sprint 2) |
 | 5 | Geräte-Einstellungen, die ich für Tests ändere (Dunkelmodus, Drehung), vorher auslesen und danach zurückstellen. | ab sofort |
 | 6 | Auf dem Gerät nur über den UI-Baum tippen (`uiautomator`-Koordinaten), nie geschätzt. | ab sofort |
 | 7 | Abweichungen vom freigegebenen Mockup vorher ansagen, nicht im Nachgang. | ab sofort |
-| 8 | Roborazzi-Screenshot im Querformat ergänzen (`+land`), damit wenigstens das Layout im Test sichtbar wird. | offen |
-| 9 | `RecipeScreen.kt` aufteilen; Bearbeiten-Bildschirm nach den Formregeln gestalten. | offen |
-| 10 | `docs/mockups/` entweder ignorieren oder löschen. | offen |
+| 8 | Roborazzi-Screenshot im Querformat ergänzen (`+land`), damit wenigstens das Layout im Test sichtbar wird. | erledigt (Sprint 2) |
+| 9 | `RecipeScreen.kt` aufteilen; Bearbeiten-Bildschirm nach den Formregeln gestalten. | erledigt (Sprint 2) |
+| 10 | `docs/mockups/` entweder ignorieren oder löschen. | erledigt (ignoriert, Generator-Quellen versioniert) |
+
+## Sprint 2: Maßnahmen aus Sprint 1 + Fotos (06.12.2026)
+
+**Ziel:** Die offenen Maßnahmen abarbeiten. Dazu zwei Wünsche aus dem Sprint: Vorschaubilder sehen schlecht aus („passen nicht richtig ins Format, Auflösung nicht gut“) und am Ende vom Kochen soll man natürlich ein Foto vom eigenen Essen hinterlegen können.
+
+| Ergebnis | |
+|---|---|
+| Debug-Kennung | `app.snackable.debug` („Snackable Debug“) läuft neben der Alltags-App |
+| `RecipeScreen.kt` | 400 → 291 Zeilen; Hero, Kopf, Portionsregler, Zutatenzeile in `RecipeParts.kt` |
+| Bearbeiten | nach Formregeln: Outlined-Pillen, Sticker auf Pastell, „Speichern“ als Pille |
+| Querformat im Test | Roborazzi `+land` für Bibliothek, Rezept, Kochmodus, Abschluss |
+| Vorschaubilder | Ursache: YouTube liefert für Shorts ein 16:9-Bild mit schwarzen Rändern, dazu nur 480 px gespeichert. Jetzt `oardefault` (1080 × 1920 Original) |
+| Datenhaltung Fotos | Nur gespeichert, was sichtbar ist: mittiges Quadrat, max. 720 px (größter Sticker ≈ 700 px bei 3x), WebP statt JPEG, ohne Metadaten. Echtes Bild 118 → 53 KB. Kamera-Original (mehrere MB, mit Standort) wird sofort gelöscht, Cache-Reste beim Start. Vorher blieb z. B. die Add-Vorschau doppelt im Cache liegen |
+| Eigenes Foto | Abschluss-Seite im Kochmodus: „Foto machen“ (Kamera) oder Galerie, sofort Rezeptbild |
+| DoD | 79 Tests grün, Lint ohne Befund, Release 1,35 MB; Gerät hoch + beide Querlagen mit Bild-im-Bild und 3-Tasten-Leiste geprüft, Drehung zurück auf automatisch |
+
+**Ponytail-Check:** keine neue Abhängigkeit (FileProvider kommt aus androidx.core, das schon drin ist; Kamera-Icon als 3 Pfade statt des 10-MB-Icon-Pakets), keine Berechtigung. Eine neue Datei `RecipeParts.kt` (Retro-Maßnahme 9, `RecipeScreen.kt` war zu groß); die Abschluss-Seite stand zuerst in eigener Datei und ist zurück nach `CookScreen.kt` gewandert. Grenzfall: „Aus der Galerie wählen“ neben der Kamera. Bleibt, weil es zugleich der Weg ohne Kamera-App ist und Fotos oft schon mit der normalen Kamera gemacht wurden.
+**Bewusst nicht:** generierte Bilder in der App. Die Mockup-Fotos waren besser, aber Snackable erfindet nichts; das bessere Bild soll das eigene sein.
+**Offen:** Dunkelmodus auf dem Handy steht noch auf „an“ (Ausgangswert aus Sprint 1 unbekannt); Bild-im-Bild liegt im Querformat über Text der Abschluss-Seite, nicht über Knöpfen.

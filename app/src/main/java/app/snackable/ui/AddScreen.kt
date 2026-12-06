@@ -126,6 +126,7 @@ private fun InputState(vm: SnackableViewModel) {
         label = { Text("Link zum Video") },
         singleLine = true,
         shape = Pill,
+        colors = snackFieldColors(),
         isError = showError,
         supportingText = {
             Text(if (showError) "Das ist kein Link von TikTok, Instagram oder YouTube." else "TikTok, Instagram Reels oder YouTube Shorts")
@@ -245,6 +246,7 @@ private fun ManualState(state: AddState.Manual, vm: SnackableViewModel) {
         label = { Text("Rezepttext") },
         minLines = 8,
         shape = MaterialTheme.shapes.large,
+        colors = snackFieldColors(),
         supportingText = { Text("Zutaten und Schritte reichen – Formatierung egal.") },
     )
     Button(onClick = { vm.manualSubmit(state.url, text) }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth().height(Sizes.buttonHeight)) {

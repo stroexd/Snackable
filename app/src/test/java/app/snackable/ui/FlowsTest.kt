@@ -164,12 +164,12 @@ class FlowsTest {
         rule.onNodeWithText("Weiter").performClick()
         rule.onNodeWithText("Weiter").performClick()
         rule.onNodeWithContentDescription("Schritt 3 von 3").assertIsDisplayed()
-        rule.mainClock.autoAdvance = false // otherwise the virtual clock runs the 4 s snackbar out instantly
         rule.onNodeWithText("Fertig").performClick()
-        rule.eventually {
-            rule.mainClock.advanceTimeBy(100)
-            rule.onAllNodesWithText("Guten Appetit!").fetchSemanticsNodes().isNotEmpty()
-        }
+        // Last page: the moment to photograph the food. Camera leads, skipping stays one tap.
+        rule.onNodeWithText("Guten Appetit!").assertIsDisplayed()
+        rule.onNodeWithText("Foto machen").assertIsDisplayed()
+        rule.onNodeWithText("Aus der Galerie wählen").assertIsDisplayed()
+        rule.onNodeWithText("Fertig").performClick()
         rule.onNodeWithText("Zutaten").assertIsDisplayed()
     }
 
@@ -210,7 +210,29 @@ class FlowsTest {
         val photo = thumbFile(RuntimeEnvironment.getApplication().filesDir, feta.id)
         rule.eventually { photo.exists() }
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(photo.path, it) }
-        assertEquals(480 to 600, bounds.outWidth to bounds.outHeight)
+        assertEquals(720 to 720, bounds.outWidth to bounds.outHeight) // only the centered square is shown, so only it is kept
+    }
+
+    @Test fun legacyJpegConvertsToSquareWebp() {
+        val files = RuntimeEnvironment.getApplication().filesDir
+        val photo = thumbFile(files, feta.id)
+        val legacy = File(photo.path.removeSuffix(".webp") + ".jpg").apply { parentFile!!.mkdirs() }
+        legacy.outputStream().use { Bitmap.createBitmap(720, 1280, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 80, it) }
+        seed(feta)
+        launch()
+        rule.eventually { photo.exists() && !legacy.exists() }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(photo.path, it) }
+        assertEquals(720 to 720, bounds.outWidth to bounds.outHeight)
+    }
+
+    @Test fun startClearsPhotoScratch() {
+        val cache = RuntimeEnvironment.getApplication().cacheDir
+        val scratch = listOf(File(cache, "preview-1.webp"), File(cache, "pending.webp"), File(cache, "camera/shot.jpg"))
+        scratch.forEach { it.parentFile!!.mkdirs(); it.writeText("x") }
+        seed(feta)
+        launch()
+        rule.waitForText("Cremige Feta-Pasta")
+        rule.eventually { scratch.none { it.exists() } }
     }
 
     @Test fun backReturnsToLibrary() {

@@ -17,7 +17,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,7 +29,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,7 +57,11 @@ import app.snackable.SnackableViewModel
 import app.snackable.data.Recipe
 import app.snackable.data.display
 import app.snackable.extract.parseIngredientLine
+import androidx.compose.ui.unit.dp
+import app.snackable.ui.theme.Pill
 import app.snackable.ui.theme.Sizes
+import app.snackable.ui.theme.snack
+import app.snackable.ui.theme.tile
 import app.snackable.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
@@ -110,7 +120,7 @@ fun EditScreen(r: Recipe, isNew: Boolean, vm: SnackableViewModel) {
             TopAppBar(
                 title = { Text("Rezept bearbeiten") },
                 navigationIcon = { IconButton(onClick = { close() }) { Icon(Icons.Filled.Close, "Schließen") } },
-                actions = { TextButton(onClick = { save() }) { Text("Speichern") } },
+                actions = { Button(onClick = { save() }, Modifier.padding(end = Spacing.xs)) { Text("Speichern") } },
             )
         },
     ) { padding ->
@@ -120,52 +130,71 @@ fun EditScreen(r: Recipe, isNew: Boolean, vm: SnackableViewModel) {
             verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    val shown = when {
-                        photoPicked -> vm.pendingPhoto
-                        isNew && r.thumbnailUrl != null -> previewThumbFile(context.cacheDir, r.thumbnailUrl)
-                        else -> thumbFile(context.filesDir, r.id)
-                    }
-                    Thumb(shown, r.thumbnailUrl.takeIf { !photoPicked }, Modifier.size(Sizes.listThumb).clip(MaterialTheme.shapes.medium))
-                    TextButton(onClick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                        Text("Foto ändern")
+                // Same pastel + sticker as everywhere else, so the photo looks here like it will in the library.
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.snack.tile(r.id)) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(Spacing.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                    ) {
+                        val shown = when {
+                            photoPicked -> vm.pendingPhoto
+                            isNew && r.thumbnailUrl != null -> previewThumbFile(context.cacheDir, r.thumbnailUrl)
+                            else -> thumbFile(context.filesDir, r.id)
+                        }
+                        PhotoSticker(shown, r.thumbnailUrl.takeIf { !photoPicked }, Sizes.editSticker)
+                        FilledTonalButton(
+                            onClick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        ) {
+                            Icon(Icons.Filled.Edit, contentDescription = null, Modifier.size(20.dp))
+                            Text("Foto ändern", Modifier.padding(start = Spacing.xs))
+                        }
                     }
                 }
                 if (photoError) Text("Das Foto konnte nicht gelesen werden.", color = MaterialTheme.colorScheme.error)
             }
             item {
-                TextField(
+                OutlinedTextField(
                     value = title,
                     onValueChange = { title = it; dirty = true; titleError = false },
                     label = { Text("Titel") },
                     isError = titleError,
                     supportingText = if (titleError) ({ Text("Gib dem Rezept einen Namen.") }) else null,
                     modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = Pill,
+                    colors = snackFieldColors(),
                 )
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     val numbers = KeyboardOptions(keyboardType = KeyboardType.Number)
-                    TextField(
+                    OutlinedTextField(
                         minutes, { minutes = it.filter(Char::isDigit); dirty = true },
                         Modifier.weight(1f), label = { Text("Zeit (Min)") }, keyboardOptions = numbers, singleLine = true,
+                        shape = Pill, colors = snackFieldColors(),
                     )
-                    TextField(
+                    OutlinedTextField(
                         servings, { servings = it.filter(Char::isDigit); dirty = true },
                         Modifier.weight(1f), label = { Text("Portionen") }, keyboardOptions = numbers, singleLine = true,
+                        shape = Pill, colors = snackFieldColors(),
                     )
                 }
             }
             item { Heading("Zutaten") }
             itemsIndexed(names) { i, _ ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    TextField(
+                    OutlinedTextField(
                         amounts[i], { amounts[i] = it; dirty = true },
                         Modifier.width(Sizes.amountColumnMin + Spacing.lg)
                             .then(if (focusIndex == (true to i)) Modifier.focusRequester(focusNew) else Modifier),
-                        label = { Text("Menge") }, singleLine = true,
+                        label = { Text("Menge") }, singleLine = true, shape = Pill, colors = snackFieldColors(),
                     )
-                    TextField(names[i], { names[i] = it; dirty = true }, Modifier.weight(1f), label = { Text("Zutat") })
+                    OutlinedTextField(
+                        names[i], { names[i] = it; dirty = true }, Modifier.weight(1f),
+                        label = { Text("Zutat") }, singleLine = true, shape = Pill, colors = snackFieldColors(),
+                    )
                     IconButton(onClick = { amounts.removeAt(i); names.removeAt(i); sourceLines.removeAt(i); dirty = true }) {
                         Icon(Icons.Filled.Delete, "Zutat entfernen")
                     }
@@ -175,15 +204,19 @@ fun EditScreen(r: Recipe, isNew: Boolean, vm: SnackableViewModel) {
                 TextButton(onClick = {
                     amounts += ""; names += ""; sourceLines += ""; dirty = true
                     focusIndex = true to names.lastIndex; focusTick++
-                }) { Text("+ Zutat hinzufügen") }
+                }) {
+                    Icon(Icons.Filled.Add, contentDescription = null, Modifier.size(20.dp))
+                    Text("Zutat hinzufügen", Modifier.padding(start = Spacing.xs))
+                }
             }
             item { Heading("Schritte") }
             itemsIndexed(steps) { i, step ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    TextField(
+                    // Steps run over several lines: content shape (24 dp), not a pill.
+                    OutlinedTextField(
                         step, { steps[i] = it; dirty = true },
                         Modifier.weight(1f).then(if (focusIndex == (false to i)) Modifier.focusRequester(focusNew) else Modifier),
-                        label = { Text("Schritt ${i + 1}") },
+                        label = { Text("Schritt ${i + 1}") }, shape = MaterialTheme.shapes.large, colors = snackFieldColors(),
                     )
                     IconButton(onClick = { steps.removeAt(i); dirty = true }) { Icon(Icons.Filled.Delete, "Schritt entfernen") }
                 }
@@ -192,7 +225,10 @@ fun EditScreen(r: Recipe, isNew: Boolean, vm: SnackableViewModel) {
                 TextButton(onClick = {
                     steps += ""; dirty = true
                     focusIndex = false to steps.lastIndex; focusTick++
-                }) { Text("+ Schritt hinzufügen") }
+                }) {
+                    Icon(Icons.Filled.Add, contentDescription = null, Modifier.size(20.dp))
+                    Text("Schritt hinzufügen", Modifier.padding(start = Spacing.xs))
+                }
             }
         }
     }

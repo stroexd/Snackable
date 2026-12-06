@@ -22,6 +22,7 @@ import app.snackable.extract.parseRecipe
 import app.snackable.ui.downloadThumb
 import app.snackable.ui.previewThumbFile
 import app.snackable.ui.saveThumb
+import app.snackable.ui.clearPhotoScratch
 import app.snackable.ui.thumbChanged
 import app.snackable.ui.thumbFile
 import kotlinx.coroutines.CancellationException
@@ -60,7 +61,7 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
     private val file = File(app.filesDir, "recipes.json")
     private val filesDir = app.filesDir
     /** A photo picked in Edit waits here until "Speichern" (a discarded edit leaves the recipe's photo alone). */
-    val pendingPhoto = File(app.cacheDir, "pending.jpg")
+    val pendingPhoto = File(app.cacheDir, "pending.webp")
     private val writeLock = Mutex() // fair lock: file writes happen in call order
 
     private val _recipes = MutableStateFlow<List<Recipe>?>(null) // null = still loading
@@ -77,6 +78,7 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
 
     private val loadJob = viewModelScope.launch {
         val list = withContext(Dispatchers.IO) {
+            clearPhotoScratch(app.cacheDir) // nothing in there survives a restart anyway (all of it is screen state)
             app.deleteSharedPreferences("settings") // API key from the AI-era builds: no longer used, do not keep a secret around
             try {
                 loadRecipes(file)
@@ -151,11 +153,18 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
         }.getOrDefault(false)
     }
 
+    /** End of cooking: the user's own photo becomes the recipe's picture right away (no edit to confirm). */
+    suspend fun setOwnPhoto(id: Long, uri: Uri): Boolean {
+        if (!pickPhoto(uri)) return false
+        withContext(Dispatchers.IO) { usePendingPhoto(thumbFile(filesDir, id)) }
+        return true
+    }
+
     fun toggleFavorite(id: Long) = update { list -> list.map { if (it.id == id) it.copy(favorite = !it.favorite) else it } }
     fun delete(id: Long) {
         stack = stack.filterNot { it is Screen.Detail && it.id == id || it is Screen.Cook && it.id == id }
         update { list -> list.filterNot { it.id == id } }
-        viewModelScope.launch(Dispatchers.IO) { thumbFile(filesDir, id).delete() }
+        viewModelScope.launch(Dispatchers.IO) { thumbFile(filesDir, id).let { it.delete(); File(it.path.removeSuffix(".webp") + ".jpg").delete() } }
     }
 
     // ---------- add flow ----------

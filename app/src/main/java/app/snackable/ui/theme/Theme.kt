@@ -233,7 +233,7 @@ object Sizes {
     val minTouch = 48.dp           // every tappable element, no exceptions
     val cookButtonHeight = 72.dp   // cook-mode Zurück/Weiter
     val amountColumnMin = 72.dp    // ingredient amount column (min width, grows with font scale)
-    val listThumb = 56.dp          // thumbnail in the edit form
+    val editSticker = 72.dp        // photo sticker in the edit form
     val heroHeight = 300.dp        // recipe detail: pastel hero with the photo sticker
     val heroSticker = 232.dp       // photo sticker in the hero
     val tileSticker = 136.dp       // photo sticker on a library tile

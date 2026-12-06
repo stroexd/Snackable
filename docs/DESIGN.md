@@ -136,11 +136,11 @@ Vollbild auf Kochmodus-Grund (`snack.cook`, warmes Gelb / tiefes Oliv), `FLAG_KE
 2. **Die Ziffer ist der Fortschritt:** „2“ in `cookStepNumber` (96 sp, primary) + „von 7“ (`titleLarge onSurfaceVariant`); für TalkBack zusammen „Schritt 2 von 7“. Kein Fortschrittsbalken.
 3. Mitte (scrollbar): Schritttext `cookStep` (30 sp, 600).
 4. Fuß (fest): zwei Pillen, je halbe Breite, 72 dp hoch, Abstand 12: weiß „Zurück“ (auf Schritt 1 **ausgeblendet**, Platz bleibt leer) · **Primär** „Weiter“ → letzter Schritt „Fertig“.
-Wischen horizontal = `HorizontalPager`. „Fertig“ → zurück zum Detail, Snackbar „Guten Appetit!“.
+Wischen horizontal = `HorizontalPager`. „Fertig“ → **Abschluss-Seite** (gleicher Grund, Ziffer weg): gestrichelter Kreis mit Kamera (200 dp, quer 120 dp neben dem Text), „Guten Appetit!“ (`headlineMedium`), „Wie ist es geworden? Ein Foto von deinem Teller wird das Bild dieses Rezepts.“, Text-Button „Aus der Galerie wählen“. Fuß wie oben: weiß „Fertig“ · **Primär** „Foto machen“ (System-Kamera per `TakePicture`, keine Kamera-Berechtigung; ohne Kamera-App → Galerie). Das Foto wird sofort das Rezeptbild (kein Speichern nötig) und erscheint als Sticker; danach weiß „Neues Foto“ · **Primär** „Fertig“. Warum hier: das Essen steht gerade auf dem Tisch, also ist das der natürliche Moment für ein eigenes Foto statt des Video-Bilds.
 
 ### 4.5 Bearbeiten
-Vollbild-Dialog-Muster: Top-App-Bar mit Schließen-Icon, Titel „Rezept bearbeiten“, **Primär:** Text-Button „Speichern“ in der Bar (rechts). Inhalt (gefüllte Felder, surfaceContainerHighest):
-0. Zeile: Foto 56 dp (Ecke 24, sonst Platzhalter) + Text-Button „Foto ändern“ → System-Photo-Picker (`PickVisualMedia`, nur Bilder, keine Berechtigung). Das Bild wird auf 480 px verkleinert und erst mit „Speichern“ übernommen; unlesbar → Fehlertext „Das Foto konnte nicht gelesen werden.“
+Vollbild-Dialog-Muster: Top-App-Bar mit Schließen-Icon, Titel „Rezept bearbeiten“, **Primär:** Pillen-Button „Speichern“ in der Bar (rechts). Inhalt: Outlined-Felder auf Weiß (`snackFieldColors`), einzeilige als Pille, Schritte mit Ecke 24 (Formregeln 2.4):
+0. Pastellfläche des Rezepts (Ecke 24) mit Foto-Sticker 72 dp + Tonal-Pille „Foto ändern“ → System-Photo-Picker (`PickVisualMedia`, nur Bilder, keine Berechtigung). Das Bild wird als mittiges Quadrat (max. 720 px, WebP) gespeichert und erst mit „Speichern“ übernommen; unlesbar → Fehlertext „Das Foto konnte nicht gelesen werden.“
 1. „Titel“ · Zeile mit „Zeit (Min)“ und „Portionen“ (Zahlentastatur, je halbe Breite).
 2. „Zutaten“ (`titleLarge`): pro Zeile Feld „Menge“ (96 dp) + Feld „Zutat“ + Icon-Button „Zutat entfernen“. Darunter Text-Button „+ Zutat hinzufügen“ (Fokus springt ins neue Feld).
 3. „Schritte“: nummerierte mehrzeilige Felder + „Entfernen“; Text-Button „+ Schritt hinzufügen“.

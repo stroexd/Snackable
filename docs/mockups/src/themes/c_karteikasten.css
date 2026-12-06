@@ -1,0 +1,38 @@
+/* C "Karteikasten": Rezeptkarte, streng. Rote Kopflinie + Reiter. */
+body{--font:"Atkinson Hyperlegible Next",sans-serif;--disp:"Newsreader",serif;--mono:"Atkinson Hyperlegible Mono",monospace;
+ --m:16px;--gap:16px;--appbar-l:16px;--r:3px;--r-btn:6px;--r-box:3px;
+ --t-display:600 32px/1.15 var(--disp);--t-title:600 22px/1.2 var(--disp);--t-head:600 22px/1.2 var(--disp);
+ --t-name:600 19px/1.25 var(--disp);--t-body:400 16px/1.5 var(--font);--t-meta:400 14px/1.4 var(--font);
+ --t-btn:600 16px/1 var(--font);--t-cook:500 30px/1.35 var(--font);--t-src:400 14px/1.6 var(--mono);--fab-shadow:0 2px 6px #0002}
+body.light{--bg:#F7F3EA;--card:#FFFDF7;--ink:#22201C;--ink2:#5A554C;--line:#E2DDD1;--field:#EFEADF;--tonal:#E9E4D9;
+ --primary:#2F5D8A;--on-primary:#FFFFFF;--rule:#C0392B;--blue:#9DB7D3}
+body.dark{--bg:#181614;--card:#221F1C;--ink:#EDE8DE;--ink2:#C2BBAE;--line:#3A3632;--field:#2A2724;--tonal:#34302C;
+ --primary:#9EC3EA;--on-primary:#0B2E4F;--rule:#F08A7E;--blue:#3E5770}
+
+/* Kopflinie: 2 dp + 1 dp rot */
+.appbar .t-title,.t-display,.sect .t-head,.emptystate .t-head{padding-bottom:6px;border-bottom:2px solid var(--rule);box-shadow:0 3px 0 -2px var(--bg),0 4px 0 -2px var(--rule)}
+.appbar .t-title{padding-bottom:4px}
+.card .t-name{padding-bottom:4px;border-bottom:2px solid var(--rule);margin-bottom:6px;display:inline-block}
+/* Karte mit Reiter */
+.list{gap:24px;padding-top:12px}
+.card{background:var(--card);border-radius:3px;padding:12px;border:1px solid var(--line);align-items:flex-start}
+.card .tab{display:block;position:absolute;top:-17px;right:14px;height:18px;padding:0 10px;font:600 12px/18px var(--mono);
+ background:var(--card);border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;color:var(--ink2)}
+.card .thumb{width:72px;height:72px}
+.thumb.quote{background:var(--card) repeating-linear-gradient(transparent 0 15px,var(--blue) 15px 16px);border:1px solid var(--line)}
+.source,.orig,.elines{background:var(--card) repeating-linear-gradient(transparent 0 21.4px,var(--line) 21.4px 22.4px);border:1px solid var(--line)}
+.source{border-top:3px solid var(--rule)}
+.sig{font-family:var(--mono);font-weight:600}
+.brand .sig{font:inherit}
+.ing .q{font-family:var(--mono)}
+.steps .num{font-family:var(--disp);color:var(--primary);font-size:20px}
+.iconbtn.disc{border-radius:6px;background:var(--card)}
+.chip{border-radius:6px}
+.chip.on{background:var(--primary);color:var(--on-primary)}
+.field{border-radius:3px;background:var(--card);border:1px solid var(--line)}
+.bar i,.segs i.on{background:var(--rule)}
+.cooknum{display:block;font:600 56px/1 var(--disp);color:var(--primary)}
+.cookstep{margin-top:24px;gap:22px;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--rule);padding:20px;margin-left:16px;margin-right:16px}
+.emptystate .source{transform:rotate(-1.5deg)}
+.fab .ic,.btn .ic{color:currentColor}
+.bottom{border-top:1px solid var(--line)}

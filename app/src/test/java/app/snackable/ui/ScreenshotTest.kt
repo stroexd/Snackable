@@ -1,7 +1,9 @@
 package app.snackable.ui
 
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -26,9 +28,10 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenshotTest {
     @get:Rule val rule = createEmptyComposeRule()
 
-    private fun shoot(name: String, vararg recipes: Recipe, photos: List<Long> = emptyList(), navigate: () -> Unit = {}) {
+    private fun shoot(name: String, vararg recipes: Recipe, photos: List<Long> = emptyList(), land: Boolean = false, navigate: () -> Unit = {}) {
         for (mode in listOf("light", "dark")) {
-            RuntimeEnvironment.setQualifiers(if (mode == "dark") "+night" else "+notnight")
+            // Orientation before night mode (resource qualifier order); Robolectric swaps width and height for "land".
+            RuntimeEnvironment.setQualifiers((if (land) "+land" else "+port") + (if (mode == "dark") "-night" else "-notnight"))
             clearStore()
             seed(*recipes)
             photos.forEach(::seedPhoto)
@@ -40,7 +43,7 @@ class ScreenshotTest {
                 rule.eventually { System.currentTimeMillis() > until }
             }
             rule.waitForIdle()
-            rule.onRoot().captureRoboImage("${roborazziSystemPropertyOutputDirectory()}/${name}_$mode.png")
+            rule.onRoot().captureRoboImage("${roborazziSystemPropertyOutputDirectory()}/${name}${if (land) "_land" else ""}_$mode.png")
             closeAll()
         }
     }
@@ -49,6 +52,10 @@ class ScreenshotTest {
         rule.onNodeWithText(feta.title).performClick()
         rule.waitForText("Zutaten")
     }
+
+    // Landscape: a phone turned sideways is only ~411 dp tall. Catches layouts that assume portrait height.
+    @Test fun libraryLandscape() = shoot("library", feta, dal, nudeln, photos = listOf(dal.id), land = true)
+    @Test fun recipeLandscape() = shoot("recipe_photo", feta, dal, nudeln, photos = listOf(feta.id), land = true) { openFeta() }
 
     @Test fun libraryEmpty() = shoot("library_empty")
     @Test fun libraryFilled() = shoot("library", feta, dal, nudeln, photos = listOf(dal.id))
@@ -74,6 +81,29 @@ class ScreenshotTest {
         openFeta()
         rule.onNodeWithContentDescription("Kochen").performClick()
         rule.eventually { rule.onAllNodesWithContentDescription("Schritt 1 von 3").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun cookLandscape() = shoot("cook", feta, dal, nudeln, land = true) {
+        openFeta()
+        // Short screen: "Kochen" sits in the top bar as a plain button instead of the FAB.
+        rule.onNode(hasText("Kochen") and hasClickAction()).performClick()
+        rule.eventually { rule.onAllNodesWithContentDescription("Schritt 1 von 3").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun cookDone() = shoot("cook_done", feta, dal, nudeln) {
+        openFeta()
+        rule.onNodeWithContentDescription("Kochen").performClick()
+        repeat(2) { rule.onNodeWithText("Weiter").performClick() }
+        rule.onNodeWithText("Fertig").performClick()
+        rule.waitForText("Guten Appetit!")
+    }
+
+    @Test fun cookDoneLandscape() = shoot("cook_done", feta, dal, nudeln, land = true) {
+        openFeta()
+        rule.onNode(hasText("Kochen") and hasClickAction()).performClick()
+        repeat(2) { rule.onNodeWithText("Weiter").performClick() }
+        rule.onNodeWithText("Fertig").performClick()
+        rule.waitForText("Guten Appetit!")
     }
 
     @Test fun edit() = shoot("edit", feta, dal, nudeln) {

@@ -30,7 +30,14 @@ android {
     }
 
     buildTypes {
+        // Debug installs next to the real app (own id, own label): testing never replaces it or its recipes.
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            manifestPlaceholders["appLabel"] = "Snackable Debug"
+        }
         release {
+            manifestPlaceholders["appLabel"] = "Snackable"
             signingConfig = releaseKey
             isMinifyEnabled = true
             isShrinkResources = true

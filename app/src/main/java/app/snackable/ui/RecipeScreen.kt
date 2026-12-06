@@ -133,48 +133,8 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
         // Landscape: keep everything off the side navigation bar and the camera cutout.
         Box(Modifier.fillMaxSize().padding(padding).windowInsetsPadding(SafeBars.only(WindowInsetsSides.Horizontal))) {
             LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
-                item {
-                    // Pastel hero in the recipe's own colour; the photo sits on it as a sticker, the proof sticker overlaps its edge.
-                    Box {
-                        val withPhoto = hasThumb(photo, r.thumbnailUrl)
-                        // In landscape the full hero would fill the screen: cap it at about half the height.
-                        val heroBody = minOf(Sizes.heroHeight - Spacing.lg, screenHeight() / 2)
-                        val sticker = minOf(Sizes.heroSticker, heroBody - Spacing.xxl)
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(bottomStart = Spacing.lg, bottomEnd = Spacing.lg))
-                                .background(MaterialTheme.snack.tile(r.id))
-                                .statusBarsPadding()
-                                .height(if (withPhoto) heroBody else Spacing.xxxl + Spacing.md),
-                            contentAlignment = Alignment.BottomCenter,
-                        ) {
-                            if (withPhoto) PhotoSticker(photo, r.thumbnailUrl, sticker, Modifier.padding(bottom = Spacing.md), tilt = -6f)
-                        }
-                        if (proven > 0) ProofSticker(Modifier.align(Alignment.BottomEnd).padding(end = Spacing.md).offset(y = Spacing.sm))
-                    }
-                }
-                item {
-                    Column(Modifier.padding(start = Spacing.md, end = Spacing.md, top = Spacing.lg + Spacing.xxs)) {
-                        Text(r.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-                        Text(
-                            listOfNotNull(
-                                r.platform.label,
-                                r.totalMinutes?.let { "$it Min" },
-                                if (proven > 0) "$proven von ${r.ingredients.size} Zutaten belegt" else null,
-                            ).joinToString(" · "),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (r.tags.isNotEmpty()) {
-                            Text(
-                                r.tags.joinToString(" ") { "#$it" },
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
+                item { RecipeHero(r, photo, proven) }
+                item { RecipeHeader(r, proven) }
                 item {
                     Row(
                         Modifier.fillMaxWidth().padding(start = Spacing.md, end = Spacing.md, top = Spacing.lg, bottom = Spacing.xs),
@@ -182,28 +142,11 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
                     ) {
                         SectionTitle("Zutaten", Modifier.weight(1f))
                         if (r.servings != null && r.servings > 0) {
-                            // Stepper: one pill holding two round buttons.
-                            val step = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            ServingsStepper(
+                                servings,
+                                onMinus = { lastServings = servings; servings-- },
+                                onPlus = { lastServings = servings; servings++ },
                             )
-                            Surface(shape = Pill, color = MaterialTheme.colorScheme.secondaryContainer) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    FilledTonalIconButton(
-                                        onClick = { lastServings = servings; servings-- },
-                                        enabled = servings > 1,
-                                        colors = step,
-                                    ) { Text("−", Modifier.semantics { contentDescription = "Eine Portion weniger" }, style = MaterialTheme.typography.titleMedium) }
-                                    Text(
-                                        "$servings Portionen",
-                                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                        style = MaterialTheme.typography.titleSmall,
-                                    )
-                                    FilledTonalIconButton(onClick = { lastServings = servings; servings++ }, colors = step) {
-                                        Text("+", Modifier.semantics { contentDescription = "Eine Portion mehr" }, style = MaterialTheme.typography.titleMedium)
-                                    }
-                                }
-                            }
                         }
                     }
                     if (r.servings != null && servings != r.servings) {
@@ -213,75 +156,16 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
                     }
                 }
                 itemsIndexed(r.ingredients) { i, ing ->
-                    val isChecked = i in checked
-                    val fade by animateFloatAsState(if (isChecked) 0.5f else 1f, tween(Durations.SHORT), label = "check")
-                    val color = MaterialTheme.colorScheme.onSurface.copy(alpha = fade)
-                    val verbatim = ing.sourceLine.isNotBlank()
-                    val deco = if (isChecked) TextDecoration.LineThrough else null
-                    Column {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = Sizes.minTouch)
-                                .toggleable(isChecked, role = Role.Checkbox) { if (it) checked += i else checked -= i }
-                                .padding(horizontal = Spacing.md),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(checked = isChecked, onCheckedChange = null)
-                            AnimatedContent(
-                                targetState = ing.scaled(factor).display(),
-                                transitionSpec = {
-                                    val up = servings > lastServings
-                                    (slideInVertically(tween(Durations.MEDIUM)) { if (up) it else -it }) togetherWith
-                                        (slideOutVertically(tween(Durations.MEDIUM)) { if (up) -it else it })
-                                },
-                                label = "amount",
-                            ) { amount ->
-                                Box(Modifier.widthIn(min = Sizes.amountColumnMin).padding(start = Spacing.xs)) {
-                                    when {
-                                        amount.isBlank() -> {}
-                                        verbatim -> AmountSticker(amount, alpha = fade)
-                                        else -> Text(
-                                            amount,
-                                            Modifier.padding(start = Spacing.xs),
-                                            style = MaterialTheme.typography.ingredientAmount,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = fade),
-                                        )
-                                    }
-                                }
-                            }
-                            Row(Modifier.padding(start = Spacing.sm, top = Spacing.xxs, bottom = Spacing.xxs), verticalAlignment = Alignment.CenterVertically) {
-                                Text(ing.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, color = color, textDecoration = deco)
-                                // Only meaningful once the recipe carries source lines at all (older recipes have none).
-                                if (!verbatim && proven > 0) {
-                                    Text(
-                                        "von Hand ergänzt",
-                                        Modifier.padding(start = Spacing.xs),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-                        // The original line sits under the row, aligned with the name (gutter + checkbox + amount column + gap).
-                        if (showSource && verbatim) {
-                            Surface(
-                                Modifier.padding(start = Spacing.md + Spacing.lg + Sizes.amountColumnMin + Spacing.sm, end = Spacing.md, bottom = Spacing.xs),
-                                shape = MaterialTheme.shapes.medium,
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            ) {
-                                Column(Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)) {
-                                    Text("„${ing.sourceLine}“", style = MaterialTheme.typography.sourceQuote)
-                                    Text(
-                                        "Originalzeile aus ${r.platform.label}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    IngredientRow(
+                        ing,
+                        amount = ing.scaled(factor).display(),
+                        growing = servings > lastServings,
+                        checked = i in checked,
+                        onCheck = { if (it) checked += i else checked -= i },
+                        markHandAdded = proven > 0,
+                        showSource = showSource,
+                        platform = r.platform,
+                    )
                 }
                 if (r.ingredients.any { it.sourceLine.isNotBlank() }) {
                     item {

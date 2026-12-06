@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -90,12 +91,12 @@ fun PhotoSticker(file: File, url: String?, size: Dp, modifier: Modifier = Modifi
 
 /** An amount that stands word for word in the original: a small tilted sticker. Hand-typed amounts stay plain. */
 @Composable
-fun AmountSticker(text: String, modifier: Modifier = Modifier, alpha: Float = 1f) {
+fun AmountSticker(text: String, modifier: Modifier = Modifier) {
     Surface(
         modifier.rotate(-2f),
         shape = Pill,
-        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = alpha),
-        contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = 1.dp,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
@@ -117,6 +118,15 @@ fun ProofSticker(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** Input fields: white (dark: card brown) with a fine edge, like the search pill. Shape is set per field (2.4). */
+@Composable
+fun snackFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    errorContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+)
 
 /** The wordmark: "snackable" with the accent dot. */
 @Composable
