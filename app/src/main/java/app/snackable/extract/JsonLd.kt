@@ -18,6 +18,11 @@ private val SOCIAL = Regex(
 )
 private val RECIPE_HINT = Regex("""rezept|recipe|blog""", RegexOption.IGNORE_CASE)
 
+/** Blocking: "Rezept im Bio" first (the creator's own page is exact), else the caption heuristic. */
+fun recipeFrom(source: Source): Recipe = recipeLinks(source.description).firstNotNullOfOrNull { link ->
+    runCatching { http(link).let { parseJsonLdRecipe(it.body, source, it.url) } }.getOrNull()
+} ?: parseRecipe(source)
+
 /** Up to [max] non-social links from a caption; links on a line that says "Rezept"/"recipe" first. */
 fun recipeLinks(text: String, max: Int = 2): List<String> = text.lines()
     .flatMap { line -> LINK.findAll(line).map { it.value.trimEnd('.', ',', '!', '?', ';', ':') to RECIPE_HINT.containsMatchIn(line) } }

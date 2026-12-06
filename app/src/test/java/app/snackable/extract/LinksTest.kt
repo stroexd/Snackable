@@ -39,4 +39,10 @@ class LinksTest {
         assertEquals("https://youtu.be/abc123XYZ_-", firstUrl("Lecker: https://youtu.be/abc123XYZ_-. Und https://x.y"))
         assertNull(firstUrl("Kein Link hier"))
     }
+
+    @Test fun instagramOpensAsPost() {
+        assertEquals("https://www.instagram.com/reel/DgDFu_OiLXn/", instagramOpenUrl("https://www.instagram.com/p/DgDFu_OiLXn/?knvt=abc"))
+        assertEquals("https://www.instagram.com/reel/C1abc/", instagramOpenUrl("https://instagram.com/koch/reel/C1abc/?igsh=x"))
+        assertEquals("https://vm.tiktok.com/ZMabc/", instagramOpenUrl("https://vm.tiktok.com/ZMabc/"))
+    }
 }

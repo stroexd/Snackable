@@ -14,11 +14,10 @@ import app.snackable.data.loadRecipes
 import app.snackable.data.saveRecipes
 import app.snackable.extract.NeedsManualText
 import app.snackable.extract.detectPlatform
-import app.snackable.extract.http
-import app.snackable.extract.parseJsonLdRecipe
-import app.snackable.extract.recipeLinks
 import app.snackable.extract.fetchSource
-import app.snackable.extract.parseRecipe
+import app.snackable.extract.recipeFrom
+import app.snackable.extract.instagramOpenUrl
+import app.snackable.extract.instagramSource
 import app.snackable.ui.downloadThumb
 import app.snackable.ui.previewThumbFile
 import app.snackable.ui.saveThumb
@@ -176,8 +175,12 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
         startAdd(url)
     }
 
+    /** "Rezept hinzufügen" starts fresh: an empty link field, unless a load is still running in the background. */
     fun openAdd() {
-        if (addState !is AddState.Loading) addState = AddState.Input
+        if (addState !is AddState.Loading) {
+            addState = AddState.Input
+            addUrl = ""
+        }
         open(Screen.Add)
     }
 
@@ -198,7 +201,8 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
             addState = AddState.Loading(1)
             extract(source)
         } catch (_: NeedsManualText) {
-            addState = AddState.Manual(url, "Instagram hat den Text nicht freigegeben. Bitte Beschreibung kopieren und hier einfügen.", "")
+            val viaBrowser = instagramViaBrowser(url)
+            if (viaBrowser != null) extract(viaBrowser) else addState = AddState.Manual(url, "Instagram hat die Beschreibung nicht herausgegeben. Öffne den Beitrag, kopiere die Beschreibung und füge sie hier ein.", "")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -212,6 +216,15 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
                 )
             }
         }
+    }
+
+    /** Instagram: plain requests only get the login wall; a real (invisible) browser still gets the caption. */
+    private suspend fun instagramViaBrowser(url: String): Source? = try {
+        browserMeta(getApplication(), instagramOpenUrl(url))?.let { instagramSource(it.first, it.second, url) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null // no WebView on this device, or still no caption: the manual way stays
     }
 
     fun manualOpen(url: String, prefill: String) { addState = AddState.Manual(url, null, prefill) }
@@ -229,14 +242,8 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun extract(source: Source) {
         addState = AddState.Loading(2)
-        // "Rezept im Bio": the creator's own page (schema.org JSON-LD) is exact, so it wins over the caption heuristic.
-        val web = withContext(Dispatchers.IO) {
-            recipeLinks(source.description).firstNotNullOfOrNull { link ->
-                runCatching { http(link).let { parseJsonLdRecipe(it.body, source, it.url) } }.getOrNull()
-            }
-        }
-        val recipe = web ?: parseRecipe(source)
-        val note = web?.websiteUrl?.let { "Zutaten und Schritte von ${java.net.URI(it).host?.removePrefix("www.")} – so wie dort veröffentlicht." }
+        val recipe = withContext(Dispatchers.IO) { recipeFrom(source) }
+        val note = recipe.websiteUrl?.let { "Zutaten und Schritte von ${java.net.URI(it).host?.removePrefix("www.")} – so wie dort veröffentlicht." }
         addState = if (recipe.ingredients.isEmpty() && recipe.steps.isEmpty()) {
             AddState.Failed(
                 "In der Beschreibung steht kein Rezept.",

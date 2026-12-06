@@ -79,6 +79,16 @@ class FlowsTest {
         rule.onNodeWithText("Rezept laden").assertIsNotEnabled()
     }
 
+    @Test fun addStartsWithEmptyLinkField() {
+        seed(feta)
+        val s = launch()
+        rule.waitForText("Cremige Feta-Pasta")
+        s.onActivity { ViewModelProvider(it)[SnackableViewModel::class.java].addUrl = "https://www.instagram.com/p/alt/" }
+        rule.onNodeWithContentDescription("Rezept hinzufügen").performClick()
+        rule.onNodeWithText("Link zum Video").assertIsDisplayed()
+        rule.onNodeWithText("https://www.instagram.com/p/alt/").assertDoesNotExist()
+    }
+
     @Test fun offlineThenManualTextMakesRecipe() {
         offline()
         launch()

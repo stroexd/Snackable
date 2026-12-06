@@ -79,3 +79,26 @@
 **Ponytail-Check:** keine neue Abhängigkeit (FileProvider kommt aus androidx.core, das schon drin ist; Kamera-Icon als 3 Pfade statt des 10-MB-Icon-Pakets), keine Berechtigung. Eine neue Datei `RecipeParts.kt` (Retro-Maßnahme 9, `RecipeScreen.kt` war zu groß); die Abschluss-Seite stand zuerst in eigener Datei und ist zurück nach `CookScreen.kt` gewandert. Grenzfall: „Aus der Galerie wählen“ neben der Kamera. Bleibt, weil es zugleich der Weg ohne Kamera-App ist und Fotos oft schon mit der normalen Kamera gemacht wurden.
 **Bewusst nicht:** generierte Bilder in der App. Die Mockup-Fotos waren besser, aber Snackable erfindet nichts; das bessere Bild soll das eigene sein.
 **Offen:** Dunkelmodus auf dem Handy steht noch auf „an“ (Ausgangswert aus Sprint 1 unbekannt); Bild-im-Bild liegt im Querformat über Text der Abschluss-Seite, nicht über Knöpfen.
+
+## Sprint 3: Echte Links (06.12.2026, selbst geplant)
+
+**Planung:** Offene Punkte gesichtet (PROJECT.md „Offen“, Retro-Rest). Gewählt wurde T3, weil der Import der Kern der App ist und bisher nur gegen selbstgebaute Fixtures getestet war. Bewusst nicht: SDK-Update (eigenes Risiko), Link-Sammlungen (Out of Scope), neue Funktionen.
+
+| Kennzahl | Vorher | Nachher |
+|---|---|---|
+| TikTok mit Rezept | 0 von 6 | 6 von 6 |
+| YouTube mit Rezept | 10 von 10 verfügbaren | 10 von 10 (Schritte bei 2 Videos dazu) |
+| Tests | 79 | 83 (+ Live-Prüfung von Hand) |
+
+**Was gut lief:** Ein einziger Live-Lauf hat einen Totalausfall gezeigt, den 79 grüne Tests nicht sehen konnten. Die Fixtures waren aus der Erinnerung gebaut, nicht aus echten Antworten.
+**Was schlecht lief:** Der TikTok-Ausfall war vermutlich schon länger da und ist niemandem aufgefallen. Ein Zwischenstand der Heuristik hat zwei Rezepte verschlechtert (Zutaten wurden zu Schritten); erst der zweite Live-Lauf hat das gezeigt.
+**Maßnahmen:**
+| # | Maßnahme | Status |
+|---|---|---|
+| 1 | Nach jeder Änderung an `extract/` den Live-Lauf wiederholen und mit dem letzten Bericht vergleichen. | ab sofort |
+| 2 | Neue Fixtures nur nach echten Antworten bauen (Struktur nachbilden, keinen fremden Text kopieren). | ab sofort |
+| 3 | Instagram live prüfen, sobald öffentliche Reel-Links vorliegen. | erledigt: Login-Wand, nur manueller Weg (jetzt mit „Beitrag öffnen“ und „Einfügen“) |
+
+**Nachtrag nach dem Test durch den Nutzer:** Instagram ging nicht, und der alte Link stand beim nächsten „Rezept hinzufügen“ noch im Feld. Beides hätte ich finden können: Instagram stand als offen in der Liste, und das Linkfeld nach einem Import ist Teil des normalen Ablaufs. Lehre: Gerätecheck heißt auch, den Ablauf zweimal hintereinander zu machen, nicht nur einmal.
+
+**Nachtrag Instagram („muss in einem Guss funktionieren“, Teil der DoD):** Erst als unlösbar gemeldet (Login-Wand), dann nach Nachfrage doch gelöst: Ein echter Browser ohne Login bekommt die Beschreibung, nur nachgebaute Abrufe nicht. Die App nutzt dafür eine unsichtbare WebView. Lehre: Bevor ich „geht nicht“ sage, prüfe ich, was ein normaler Nutzer im Browser ohne Login sieht. Das war der Maßstab, nicht curl.

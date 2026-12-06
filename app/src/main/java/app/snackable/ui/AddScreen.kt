@@ -52,6 +52,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.snackable.AddState
@@ -60,6 +62,7 @@ import app.snackable.SnackableViewModel
 import app.snackable.data.display
 import app.snackable.extract.detectPlatform
 import app.snackable.extract.firstUrl
+import app.snackable.extract.instagramOpenUrl
 import app.snackable.ui.theme.Durations
 import app.snackable.ui.theme.Sizes
 import app.snackable.ui.theme.Spacing
@@ -238,7 +241,12 @@ private fun FailedState(state: AddState.Failed, vm: SnackableViewModel) {
 @Composable
 private fun ManualState(state: AddState.Manual, vm: SnackableViewModel) {
     var text by rememberSaveable(state) { mutableStateOf(state.prefill) }
+    val clipboard = LocalClipboard.current
+    val uri = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
     state.hint?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+    // The caption lives in the post: one tap there, one tap back to paste.
+    if (state.hint != null) OutlinedButton(onClick = { runCatching { uri.openUri(instagramOpenUrl(state.url)) } }, Modifier.fillMaxWidth()) { Text("Beitrag öffnen") }
     OutlinedTextField(
         value = text,
         onValueChange = { text = it },
@@ -249,8 +257,14 @@ private fun ManualState(state: AddState.Manual, vm: SnackableViewModel) {
         colors = snackFieldColors(),
         supportingText = { Text("Zutaten und Schritte reichen – Formatierung egal.") },
     )
-    Button(onClick = { vm.manualSubmit(state.url, text) }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth().height(Sizes.buttonHeight)) {
-        Text("Rezept erkennen")
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        FilledTonalButton(
+            onClick = { scope.launch { clipboard.getClipEntry()?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.let { text = it.toString() } } },
+            modifier = Modifier.height(Sizes.buttonHeight),
+        ) { Text("Einfügen") }
+        Button(onClick = { vm.manualSubmit(state.url, text) }, enabled = text.isNotBlank(), modifier = Modifier.weight(1f).height(Sizes.buttonHeight)) {
+            Text("Rezept erkennen")
+        }
     }
 }
 

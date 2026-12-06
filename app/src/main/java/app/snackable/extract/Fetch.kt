@@ -7,7 +7,6 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
 
 class HttpException(val code: Int) : IOException("HTTP $code")
 
@@ -31,7 +30,6 @@ fun http(
     headers: Map<String, String> = PAGE_HEADERS,
     body: String? = null,
     readTimeoutMs: Int = 15_000,
-    readBody: Boolean = true,
 ): HttpResponse {
     var current = url
     repeat(6) {
@@ -53,7 +51,7 @@ fun http(
                 return@repeat
             }
             if (code !in 200..299) throw HttpException(code)
-            return HttpResponse(current, if (readBody) c.inputStream.bufferedReader().use { it.readText() } else "")
+            return HttpResponse(current, c.inputStream.bufferedReader().use { it.readText() })
         } finally {
             c.disconnect()
         }
@@ -74,9 +72,7 @@ fun fetchSource(url: String): Source = when (detectPlatform(url)) {
         page.source.copy(transcript = transcript)
     }
     Platform.TIKTOK -> {
-        val full = http(url, readBody = false).url // resolves vm./vt. short links
-        val enc = URLEncoder.encode(full.substringBefore('?'), "UTF-8")
-        parseTiktokOembed(http("https://www.tiktok.com/oembed?url=$enc").body, url)
+        parseTiktokPage(http(url).body, url) // follows vm./vt. short links
     }
     Platform.INSTAGRAM -> {
         val html = try {
@@ -144,17 +140,28 @@ fun parseCaptionsJson3(json: String): String? {
         .joinToString("").replace(Regex("""\s+"""), " ").trim().ifBlank { null }
 }
 
-fun parseTiktokOembed(json: String, url: String): Source {
-    val o = JSONObject(json)
-    val caption = o.optString("title").trim()
+private val TIKTOK_DATA = Regex(
+    """<script[^>]*id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>""",
+    RegexOption.DOT_MATCHES_ALL,
+)
+
+/**
+ * TikTok video page → caption. Since 2026 the oEmbed API no longer returns the caption, but the page embeds it as JSON.
+ * The web caption has its line breaks flattened to spaces; the heuristic splits inline lists itself.
+ */
+fun parseTiktokPage(html: String, url: String): Source {
+    val data = TIKTOK_DATA.find(html)?.groupValues?.get(1) ?: throw IOException("no tiktok data")
+    val item = JSONObject(data).optJSONObject("__DEFAULT_SCOPE__")?.optJSONObject("webapp.video-detail")
+        ?.optJSONObject("itemInfo")?.optJSONObject("itemStruct") ?: throw IOException("video unavailable")
+    val caption = item.optString("desc").trim()
     return Source(
         platform = Platform.TIKTOK,
         url = url,
         title = caption.lineSequence().firstOrNull().orEmpty(),
         description = caption,
         transcript = null,
-        thumbnailUrl = o.optString("thumbnail_url").ifBlank { null },
-        author = o.optString("author_name").ifBlank { null },
+        thumbnailUrl = item.optJSONObject("video")?.optString("cover")?.ifBlank { null },
+        author = item.optJSONObject("author")?.optString("nickname")?.ifBlank { null },
     )
 }
 
@@ -169,9 +176,11 @@ fun metaTags(html: String): Map<String, String> = META_RE.findAll(html).mapNotNu
 }.toMap()
 
 /** Throws [NeedsManualText] when Instagram hides the caption (login wall). */
-fun parseInstagramMeta(html: String, url: String): Source {
-    val meta = metaTags(html)
-    val desc = meta["og:description"]?.takeIf { it.isNotBlank() } ?: throw NeedsManualText()
+fun parseInstagramMeta(html: String, url: String): Source = metaTags(html).let { instagramSource(it["og:description"], it["og:image"], url) }
+
+/** Instagram's preview tags → Source; the same tags come from plain HTML or from a page rendered in a WebView. */
+fun instagramSource(ogDescription: String?, ogImage: String?, url: String): Source {
+    val desc = ogDescription?.takeIf { it.isNotBlank() } ?: throw NeedsManualText()
     val caption = stripInstagramPrefix(desc)
     return Source(
         platform = Platform.INSTAGRAM,
@@ -179,7 +188,7 @@ fun parseInstagramMeta(html: String, url: String): Source {
         title = caption.lineSequence().firstOrNull().orEmpty(),
         description = caption,
         transcript = null,
-        thumbnailUrl = meta["og:image"],
+        thumbnailUrl = ogImage?.ifBlank { null },
         author = null,
     )
 }

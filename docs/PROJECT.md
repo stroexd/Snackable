@@ -4,8 +4,16 @@
 
 **Fertig:** US1–US9 implementiert; Offline-Parser (DE/EN) mit Originalzeile je Zutat; JSON-LD-Rezeptseiten aus der Beschreibung; YouTube-Untertitel; Fotos lokal (mittiges Quadrat, max. 720 px, WebP; YouTube Shorts aus dem Original-Hochformat) inkl. Migration und „Foto ändern“; KI, API-Key und Einstellungen entfernt. Unit-, Robolectric- und Roborazzi-Tests grün; CI (`.github/workflows/ci.yml`) baut, testet und lintet.
 
+**Sprint 3 (06.12.2026): Echte Links.** Ziel: Import mit echten Videos statt nur Fixtures prüfen und reparieren, was dabei bricht.
+- Live-Prüfung `LiveLinksTest` (nur von Hand, nicht in CI): `SNACK_LIVE=$PWD/docs/live-links.txt ./gradlew testDebugUnitTest --tests '*LiveLinksTest*'` → `app/build/live-report.md` (nicht versioniert, fremder Text).
+- Befund: TikTok lieferte bei 6 von 6 Links nichts, weil die oEmbed-API keine Beschreibung mehr hergibt. Jetzt aus dem JSON der Videoseite (`parseTiktokPage`).
+- Web-Beschreibungen von TikTok kommen ohne Zeilenumbrüche (Listen mit „ - “, „* “, „▫️“, doppelten Leerzeichen): `unflatten` setzt sie vor Aufzählungen und Abschnittsköpfen wieder ein. Lange Beschreibungszeilen als Titel werden auf die erste Phrase gekürzt; beginnt die Beschreibung mit „Zutaten:“, heißt das Rezept „Rezept von {Creator}“.
+- Weitere Funde: Dezimalkomma in Inline-Listen („1,5 kg“), „(Für 2 Portionen)“ kein Zutat, „Anleitungen“ als Kopf, Zubereitung als Fließtext direkt nach der Liste.
+- „Rezept hinzufügen“ startet mit leerem Linkfeld (vorher stand der letzte Link noch drin).
+- Ergebnis: YouTube 10/10 verfügbare Videos mit Rezept (3 Links sind gelöscht und zeigen die richtige Meldung), TikTok 6/6 (vorher 0/6).
+
 **Offen:**
-- T3: Live-Prüfung auf echtem Gerät/Emulator mit echten Links pro Plattform (bisher nur Fixtures).
+- Instagram: Einfache HTTP-Abrufe bekommen nur die Login-Seite, ein echter Browser ohne Login dagegen die vollständigen Vorschau-Tags (`og:description` mit der Beschreibung). Deshalb lädt die App den Beitrag bei Bedarf in einer unsichtbaren WebView (`BrowserMeta.kt`), liest nur `og:description`/`og:image` und löscht danach Cookies, Cache und Seitenspeicher. Kein Login, keine neue Abhängigkeit, ca. 2,5 s. Klappt auch das nicht, bleibt der manuelle Weg (US4) mit „Beitrag öffnen“ und „Einfügen“. Fremde Bot-Kennungen werden nicht vorgetäuscht.
 - linktr.ee-/Link-Sammlungen als Zwischenschritt zur Rezeptseite auflösen (derzeit bewusst ausgefiltert).
 - Instagram ohne Login liefert oft keinen Text → manuelles Einfügen bleibt der Weg.
 - Rezepte, die nur im Video gesprochen werden, fehlen ohne YouTube-Untertitel.
@@ -73,7 +81,7 @@ Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat,
 - Einkaufsliste, Wochenplaner, Nährwerte, Einheiten-Umrechnung (Cup → g), Übersetzung.
 - Mehrere Fotos, Kategorien/Ordner, Tag-Filter in der UI (Tags werden nur gespeichert/angezeigt), Bewertungen, Kommentare.
 - Persistenter Abhak-Status, Timer im Kochmodus, Sprachsteuerung.
-- Duplikaterkennung, Grid-Ansicht, Tablet-Layout, Widgets, Dark-Mode-Feintuning (M3-Standard reicht).
+- Duplikaterkennung, Tablet-Layout, Widgets.
 - Eigener Backend-Server; linktr.ee-artige Link-Sammlungen auflösen.
 - DI-Framework, Retrofit/OkHttp, Multi-Modul-Gradle, Repository-/UseCase-Schichten.
 

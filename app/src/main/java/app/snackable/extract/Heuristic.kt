@@ -1,6 +1,7 @@
 package app.snackable.extract
 
 import app.snackable.data.Ingredient
+import app.snackable.data.Platform
 import app.snackable.data.Recipe
 import app.snackable.data.Source
 
@@ -13,7 +14,7 @@ private val FOOTER = Regex(
     RegexOption.IGNORE_CASE,
 )
 private const val ING_WORDS = """zutaten|ingredients?|du brauchst|was du brauchst|ihr braucht|einkaufsliste"""
-private const val STEP_WORDS = """zubereitung|anleitung|so geht'?s|steps|instructions|method|directions|preparation"""
+private const val STEP_WORDS = """zubereitung|anleitungen?|so geht'?s|steps|instructions|method|directions|preparation"""
 private val HEADER = Regex("""^($ING_WORDS|$STEP_WORDS)\b([^:]{0,30}?)(?::\s*(.*))?$""", RegexOption.IGNORE_CASE)
 private val ING_HEADER = Regex("^($ING_WORDS)", RegexOption.IGNORE_CASE)
 
@@ -96,15 +97,40 @@ private fun stripDecoration(line: String): Pair<String, Boolean> {
     return line.substring(i).trim() to (i > 0)
 }
 
-fun cleanTitle(title: String): String {
-    val t = title.lineSequence().firstOrNull().orEmpty().replace(HASHTAG, "").replace(Regex("""\s+"""), " ")
-    return stripDecoration(t).first.trimEnd { isDecoration(it.code) && it != ')' && it != '!' }.take(100).ifBlank { "Rezept" }
+// Web captions (TikTok) arrive with their line breaks flattened to spaces: "Zutaten: - 400 g Pasta - 200 g Feta Zubereitung: - …".
+private val INLINE_BULLET = Regex("""\s+(?=[-–•*]\s|[▪▫◦]\uFE0F?)""")
+// A header mid-line: "Zutaten:", "Zutaten für den Teig:", or a bare "Anleitungen" right before a bullet.
+private val INLINE_HEADER = Regex(
+    """\s+(?=[^\s\p{L}\d]{0,4}(?:(?:$ING_WORDS|$STEP_WORDS)\b[^:\n]{0,30}:|(?:$ING_WORDS|$STEP_WORDS)\s+(?:[-–•*]\s|[▪▫◦])))""",
+    RegexOption.IGNORE_CASE,
+)
+private val WIDE_GAP = Regex("""\s{2,}""") // where the app had a line break, the web caption often keeps two spaces
+
+/** Puts the line breaks back before bullets and section headers, but only in long lines that clearly hold a flattened list. */
+fun unflatten(text: String): String = text.lines().joinToString("\n") { line ->
+    if (line.length < 100 || INLINE_BULLET.findAll(line).count() < 2 && !INLINE_HEADER.containsMatchIn(line) && WIDE_GAP.findAll(line).count() < 2) line
+    else line.replace(WIDE_GAP, "\n").replace(INLINE_HEADER, "\n").replace(INLINE_BULLET, "\n").lines().joinToString("\n") { it.trim() }
+}
+
+// TikTok/Instagram have no title: the caption's first line stands in, and a long one is a whole caption, not a name.
+// Then keep its first phrase ("Pasta Aglio e Olio 🍝 Schnell, …" → "Pasta Aglio e Olio"). YouTube titles are real titles.
+private const val TITLE_MAX = 60
+private const val YOUTUBE_TITLE_MAX = 100
+private val TITLE_END = Regex("""[.!?](?=\s)|\s*[^\s\p{L}\d(),&'’-]{1,}\s""")
+
+fun cleanTitle(title: String, max: Int = TITLE_MAX): String {
+    val t = stripDecoration(title.lineSequence().firstOrNull().orEmpty().replace(HASHTAG, "").replace(Regex("""\s+"""), " ")).first
+    val short = if (t.length <= max) t else {
+        val phrase = TITLE_END.find(t)?.takeIf { t.substring(0, it.range.first).trim().contains(' ') }?.let { t.substring(0, it.range.first + (if (it.value.first() in ".!?") 1 else 0)) }
+        phrase?.takeIf { it.length <= max } ?: t.take(max + 1).substringBeforeLast(' ')
+    }
+    return short.trimEnd { isDecoration(it.code) && it != ')' && it != '!' }.ifBlank { "Rezept" }
 }
 
 fun hashtags(text: String) = HASHTAG.findAll(text).map { it.groupValues[1] }.distinct().toList()
 
 fun parseRecipe(source: Source): Recipe {
-    val text = source.description
+    val text = unflatten(source.description)
     val ingredients = mutableListOf<Ingredient>()
     val steps = mutableListOf<String>()
     val kept = mutableListOf<String>() // lines without links/footer, for the prose fallback
@@ -147,12 +173,20 @@ fun parseRecipe(source: Source): Recipe {
                 lastNumberedIngredient = 0
                 val inline = header.groupValues[3].trim()
                 if (inline.isNotEmpty()) {
-                    if (isIng) inline.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }.forEach { ingredients += ingredient(it) }
+                    // Split on list commas, not decimal ones ("1,5 kg"); "(Für 2 Portionen)" is a note, not an ingredient.
+                    if (isIng) inline.split(Regex("""(?<!\d),|,(?!\d)|;""")).map { it.trim() }
+                        .filter { it.isNotEmpty() && !(it.startsWith('(') && it.endsWith(')')) }.forEach { ingredients += ingredient(it) }
                     else steps += inline
                 }
             }
             line.endsWith(':') -> Unit // sub-heading like "Für die Soße:"
             mode == Mode.STEPS -> steps += line
+            // Instructions written as prose right after the list, without a "Zubereitung" header: a sentence, not a list entry.
+            mode == Mode.INGREDIENTS && line.split(' ').size > 6 && line.trimEnd().last() in ".!" &&
+                COOK_VERB.containsMatchIn(line) && !AMOUNT.containsMatchIn(line.replace(APPROX, "")) -> {
+                steps += line
+                mode = Mode.STEPS
+            }
             mode == Mode.INGREDIENTS -> if (line.length <= 80) ingredients += ingredient(line)
             else -> {
                 // Outside any section only clear ingredient lines (amount first) count, so intro prose is ignored.
@@ -166,7 +200,9 @@ fun parseRecipe(source: Source): Recipe {
 
     val all = source.title + "\n" + text
     return Recipe(
-        title = cleanTitle(source.title),
+        // A caption that opens with "Zutaten:" has no name in it; then say whose recipe it is rather than guess one.
+        title = cleanTitle(unflatten(source.title), if (source.platform == Platform.YOUTUBE) YOUTUBE_TITLE_MAX else TITLE_MAX).takeUnless { HEADER.containsMatchIn(it) }
+            ?: source.author?.let { "Rezept von $it" } ?: "Rezept",
         servings = SERVINGS.firstNotNullOfOrNull { it.find(all) }?.groupValues?.get(1)?.toInt()?.takeIf { it > 0 },
         totalMinutes = TOTAL_TIME.find(all)?.groupValues?.get(1)?.toInt(),
         ingredients = ingredients,

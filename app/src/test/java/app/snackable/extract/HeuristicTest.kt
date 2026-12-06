@@ -72,7 +72,37 @@ class HeuristicTest {
     @Test fun titleCleanup() {
         assertEquals("Feta-Pasta", cleanTitle("🍅✨ Feta-Pasta #pasta #viral"))
         assertEquals("Rezept", cleanTitle("#nur #tags"))
+        // A whole flattened caption as "title": keep the first phrase.
+        assertEquals("Pasta Aglio e Olio", cleanTitle("Pasta Aglio e Olio 🍝 Schnell, günstig, lecker! Rezept: Zutaten Spaghetti Knoblauch Olivenöl"))
+        assertEquals("Ofen-Feta mit Tomaten", cleanTitle("Ofen-Feta mit Tomaten. Heute zeige ich euch mein liebstes Rezept für den Feierabend"))
+        assertEquals("Das perfekte vegane Weihnachtsessen!", cleanTitle("Das perfekte vegane Weihnachtsessen!"))
     }
+
+    @Test fun flattenedWebCaption() {
+        // TikTok on the web: line breaks become one or two spaces.
+        val caption = "Kartoffelpuffer 🥔 Zutaten: (Für 2 Portionen) ▫️1,5 kg Kartoffeln ▫️2 Eier ▫️Salz Zubereitung: Kartoffeln reiben und ausbacken. #puffer"
+        val r = parseRecipe(source(caption))
+        assertEquals("Kartoffelpuffer", r.title)
+        assertEquals(listOf(ing(1.5, "kg", "Kartoffeln"), ing(2.0, "", "Eier"), ing(null, "", "Salz")), r.ings)
+        assertEquals(listOf("Kartoffeln reiben und ausbacken."), r.steps)
+        assertEquals(2, r.servings)
+
+        val gaps = parseRecipe(source("Hackpfanne mit Ei und viel Gemüse für zwei hungrige Leute Zutaten: 3 Peperoni  1 große Zwiebel  2 Zehen Knoblauch  3 Eier"))
+        assertEquals(listOf(3.0, 1.0, 2.0, 3.0), gaps.ingredients.map { it.amount })
+
+        val bareHeader = parseRecipe(source("Blätterteig-Snack Zutaten: * 1 Rolle Blätterteig * 125 g Creme fraîche Anleitungen * Ofen vorheizen * 20 Minuten backen"))
+        assertEquals(2, bareHeader.ingredients.size)
+        assertEquals(listOf("Ofen vorheizen", "20 Minuten backen"), bareHeader.steps)
+    }
+
+    @Test fun proseStepsAfterListWithoutHeader() {
+        val r = parseRecipe(source("Nudeln\nZutaten:\n- 100 g Nudeln\n- 2 TL Chili\n\nZuerst kochen wir die Nudeln und erhitzen das Öl.\nDann alles mischen und servieren."))
+        assertEquals(2, r.ingredients.size)
+        assertEquals(listOf("Zuerst kochen wir die Nudeln und erhitzen das Öl.", "Dann alles mischen und servieren."), r.steps)
+    }
+
+    @Test fun decimalCommaInInlineList() =
+        assertEquals(listOf(1.5, 2.0), parseRecipe(source("Brot\nZutaten: 1,5 kg Mehl, 2 Eier")).ingredients.map { it.amount })
 
     private fun parse(name: String) = parseRecipe(source(fixture(name)))
     /** Ingredients without their source line, to compare the parsed values. */

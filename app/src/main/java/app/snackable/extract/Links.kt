@@ -38,3 +38,11 @@ fun detectPlatform(url: String): Platform? {
         else -> null
     }
 }
+
+private val IG_POST = Regex("""^https?://(?:www\.)?instagram\.com/(?:[\w.]+/)?(?:p|reels?)/([\w-]+)""", RegexOption.IGNORE_CASE)
+
+/**
+ * Link for "Beitrag öffnen". The Instagram app opens `/p/…` links only as an entry in the home feed, `/reel/…` as the
+ * post itself with its caption (also for photo posts). Tracking parameters are dropped.
+ */
+fun instagramOpenUrl(url: String): String = IG_POST.find(url.trim())?.let { "https://www.instagram.com/reel/${it.groupValues[1]}/" } ?: url

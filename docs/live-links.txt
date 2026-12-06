@@ -1,0 +1,26 @@
+# Echte Links für die Live-Prüfung (LiveLinksTest), Stand 06.12.2026. Gelöschte Videos bleiben drin: sie prüfen die Fehlermeldung.
+# YouTube Shorts DE
+https://www.youtube.com/shorts/ZYIttKC0eog
+https://www.youtube.com/shorts/zPDMjD8owyI
+https://www.youtube.com/watch?v=Hn-_4ociVuU
+https://www.youtube.com/shorts/walEhhPKlgA
+https://www.youtube.com/shorts/jGzNHDrq4-o
+https://www.youtube.com/shorts/pQCS0S_78Ps
+https://www.youtube.com/shorts/QMKh1OZ7T0s
+https://www.youtube.com/shorts/RMFGYuKG3U0
+https://youtube.com/shorts/BRcogc-Erls
+# YouTube Shorts EN
+https://m.youtube.com/shorts/GFZumMviwQ8
+https://www.youtube.com/shorts/LAYFxuyVo4Q
+https://www.youtube.com/watch?v=OOocF6UwyIA
+https://www.youtube.com/shorts/zb7uy9Uf8C4
+# TikTok
+https://www.tiktok.com/@brot.mit.ei/video/7624195144006290721
+https://www.tiktok.com/@meinerezepte_aynur/video/7468635112456965398
+https://www.tiktok.com/@alina.lambrecht/video/7427215257371692321
+https://www.tiktok.com/@kochen_mit_k/video/7418278759603686689
+https://www.tiktok.com/@trickytine/video/7419337436171423009
+https://www.tiktok.com/@brot.mit.ei/video/7444596780072717590?lang=de-DE
+# Instagram geht nur über die WebView (Gerät), nicht im JVM-Live-Lauf; von Hand per Teilen prüfen:
+# https://www.instagram.com/reel/DghBQPpsxc9/  (Rezept in der Beschreibung)
+# https://www.instagram.com/p/Dgm_0UxiMk4/     (Rezept nur auf dem Blog → „kein Rezept“ ist richtig)

@@ -4,6 +4,7 @@ import app.snackable.data.Platform
 import app.snackable.fixture
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class FetchParseTest {
@@ -33,12 +34,21 @@ class FetchParseTest {
         assertNull(parseCaptionsJson3("""{"events":[]}"""))
     }
 
-    @Test fun tiktok() {
-        val s = parseTiktokOembed(fixture("tiktok_oembed.json"), "https://vm.tiktok.com/ZMabc/")
-        assertEquals("Feta-Pasta 🍅 für 4 Personen", s.title)
+    @Test fun tiktokPage() {
+        val s = parseTiktokPage(fixture("tiktok_page.html"), "https://vm.tiktok.com/ZMabc/")
         assertEquals("https://p16-sign.tiktokcdn.com/thumb.jpeg", s.thumbnailUrl)
         assertEquals("Koch", s.author)
-        assertEquals(listOf(400.0, 200.0), parseRecipe(s).ingredients.map { it.amount })
+        // The web caption comes without line breaks: the inline list still has to come apart.
+        val r = parseRecipe(s)
+        assertEquals("Feta-Pasta 🍅 für 4 Personen", r.title)
+        assertEquals(listOf(400.0, 200.0, 1.0), r.ingredients.map { it.amount })
+        assertEquals(listOf("Feta in die Form", "20 Min. backen"), r.steps)
+    }
+
+    @Test fun tiktokRemovedVideo() {
+        assertThrows(java.io.IOException::class.java) {
+            parseTiktokPage("""<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">{"__DEFAULT_SCOPE__":{}}</script>""", "u")
+        }
     }
 
     @Test fun instagramReel() {
