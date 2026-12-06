@@ -28,20 +28,28 @@
 
 Ergebnis: C1–C4, T1, T2 erledigt; 115 Tests grün, Lint ohne Befund, CI grün, Release-APK 1 371 038 Byte (+16 KB). Details in RETRO.md.
 
-**Backlog (aus Sprint-4-Prüfung):**
+**Backlog (aus Sprint-4-Prüfung, ergänzt in Sprint 5):**
 - F1: Versehentliches Zurück im Kochmodus → nächstes „Kochen“ startet wieder bei Schritt 1 (`MainActivity.kt` BackHandler, `CookScreen.kt` Pager-State).
 - F2: Prozesstod (z. B. beim Wechsel zum Originalvideo) → Kochmodus und Schritt weg; Navigationsstapel im ViewModel ist nicht gesichert (`SnackableViewModel.kt`).
 - Zutatenliste im Kochmodus abrufbar (nur als Liste, keine geratene Zuordnung zum Schritt).
 - Hinweis, dass Mengen im Schritttext für die Original-Portionen gelten (Kochmodus kennt den Portionsregler nicht).
 - Timer aus Zeitangaben im Text: nur auf Nutzerwunsch (Benachrichtigung, Alarm-Berechtigung – Scope-Frage, derzeit Out of Scope).
+- Tests: `createEmptyComposeRule` veraltet → v2-API mit StandardTestDispatcher (ändert Test-Timing, eigener Schritt).
 
-**Sprint 5 (geplant): Plattform auf Stand.** targetSdk 36, Gradle 9, AGP 9 (Kotlin eingebaut), Kotlin 2.5, Compose-BOM/activity/lifecycle aktuell; für den Nutzer ändert sich nichts, APK ≤ 1,4 MB, CI grün. Plan der PM-Rolle: Wrapper/AGP → SDK 36 + Bibliotheken + Robolectric `@Config(sdk)` + CI-Plattform → Doku; jeder Schritt erst nach grüner CI.
+**Sprint 5 (06.12.2026): Plattform auf Stand.** Ziel: aktuelle Plattform und Bibliotheken, Abläufe unverändert, CI grün. Drei Schritte, jeder erst nach grüner CI.
+- Versionen: Gradle 8.14.3 → 9.9.3, AGP 8.13.2 → 9.5.3 (Kotlin eingebaut, Plugin `org.jetbrains.kotlin.android` entfällt; das Compose-Plugin hebt den Kotlin-Gradle-Plugin auf 2.5.0), Kotlin 2.2.21 → 2.5.0, targetSdk 35 → 36, compileSdk 35 → 37.2, Compose-BOM 2025.06.01 → 2026.12.00 (ui 1.13.1, material3 1.5.0), activity-compose 1.10.1 → 1.13.0, lifecycle 2.9.1 → 2.11.1. Robolectric 4.18.1 und Roborazzi 1.81.0 waren schon aktuell; Robolectric-Tests laufen mit `@Config(sdk = [36])`.
+- compileSdk 37.2 statt 36: Compose ab 1.12, material3 1.5, lifecycle 2.11 und core 1.19 verlangen in ihren AAR-Metadaten compileSdk 37 (Compose 1.13.1 sogar 37.1). targetSdk bleibt bei 36 (Laufzeitverhalten), CI installiert Platform 37.2 und Build-Tools 37.
+- `material-icons-core` steht jetzt ausdrücklich in den Abhängigkeiten: Seit material3 1.4 kommt es nicht mehr transitiv mit. Gleiche Bibliothek (1.7.8) wie vorher.
+- Release-APK 1 371 038 → 1 534 204 Byte (+163 KB, fast nur Compose runtime/foundation/ui im Dex). Nutzerentscheidung: alle Bibliotheken aktuell, Budget neu ≤ 1,55 MB.
+- Optik durch material3 1.5 (Nutzerentscheidung, übernommen): Rahmen des nicht gewählten Filter-Chips heller (`outlineVariant` statt `outline`), Outlined-Felder ~1 dp höher (im Bearbeiten-Screen summiert ~6 dp). Alle anderen Screenshots optisch gleich.
+- Kotlin-2.5-Warnungen „Unused return value of runCatching“ behoben (Ergebnis bewusst mit `val _ =` verworfen).
+- Ergebnis: 115 Tests grün, Lint ohne Befund, CI grün.
 
 **Offen:**
 - Instagram-Weg über die WebView mit mehreren echten Reels auf dem Gerät nachmessen (Trefferquote, Dauer); der Live-Lauf `LiveLinksTest` kann ihn nicht prüfen, weil er ohne Android läuft.
 - linktr.ee-/Link-Sammlungen als Zwischenschritt zur Rezeptseite auflösen (derzeit bewusst ausgefiltert, siehe Out of Scope).
 - Rezepte, die nur im Video gesprochen werden, fehlen ohne YouTube-Untertitel.
-- SDK-/Library-Updates (targetSdk 36, AGP 9): Sprint 5.
+- Kontrast des nicht gewählten Filter-Chips (seit material3 1.5): Rahmen gegen surface 1,24:1 hell / 1,39:1 dunkel, unter „Controls ≥ 3:1“ (DESIGN.md §2.1; vorher 4,1 / 4,7). Entscheidung DESIGN/Nutzer offen.
 
 ## 1. Vision & Zielgruppe
 
@@ -117,8 +125,8 @@ Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat,
 - **Navigation:** versiegelte `Screen`-Klasse + Back-Stack-Liste im ViewModel, `BackHandler`. Kein navigation-compose.
 - **Speicher:** alle Rezepte als eine Datei `filesDir/recipes.json` (platform `org.json`), beim Start einmal auf `Dispatchers.IO` geladen → `StateFlow<List<Recipe>?>` (null = lädt). Jede Änderung schreibt die ganze Datei atomar (Temp-Datei + `rename`) auf IO, per Mutex in Aufrufreihenfolge. Unlesbare Datei wird beiseitegelegt (`recipes.json.broken-…`), nie überschrieben. `shortcut: whole-file rewrite, fine up to a few thousand recipes; move to SQLite beyond that`.
 - **Bilder:** eigener Mini-Store (`ui/Thumb.kt`): `LruCache` (1/8 Heap) → `filesDir/thumbs/<id>.webp` (beim Speichern einmal geladen, `inSampleSize`, EXIF-Drehung, mittiges Quadrat auf max. 720 px, WebP q80; alle Fotos erscheinen nur als runde Sticker, mehr wird nicht gebraucht. Alte `.jpg` werden beim ersten Anzeigen umgewandelt) → Netz nur, wenn die Datei fehlt (Migration). Der Pfad ergibt sich aus der Rezept-ID und wird nicht gespeichert. Add-Vorschau: `cacheDir/preview-<hash>.webp`, wird beim Speichern verschoben. „Foto ändern“ schreibt nach `cacheDir/pending.webp`, erst „Speichern“ übernimmt. Kamera-Originale (`cacheDir/camera/`, mehrere MB, mit Standort) werden direkt nach dem Verkleinern gelöscht; beim App-Start räumt `clearPhotoScratch` Vorschauen, Pending und Kamera-Reste weg.
-- Abhängigkeiten (komplett): Compose BOM (ui, foundation, material3, ui-tooling-preview; ui-tooling nur debug), activity-compose, lifecycle-viewmodel-compose. Icons nur aus material-icons-core (kommt transitiv mit material3). Tests: JUnit4, `org.json:json` (JVM-Ersatz für die Android-Stubs), Robolectric, Compose-UI-Test, Roborazzi (Screenshots nach `docs/screenshots/`). Nichts weiter.
-- Release: R8 (`isMinifyEnabled`, `isShrinkResources`, `proguard-android-optimize.txt`), ein adaptives Vektor-Icon, nur `INTERNET`, `allowBackup="false"`. Release-APK (unsigniert) ≈ 1,35 MB (Dezember 2026; davon ≈ 270 KB Schriften).
+- Abhängigkeiten (komplett): Compose BOM (ui, foundation, material3, ui-tooling-preview; ui-tooling nur debug), activity-compose, lifecycle-viewmodel-compose. Icons aus material-icons-core (seit material3 1.4 nicht mehr transitiv, daher ausdrücklich; nicht mehr gepflegt, Ersatz durch eigene Vektoren wäre der nächste Schritt). Tests: JUnit4, `org.json:json` (JVM-Ersatz für die Android-Stubs), Robolectric, Compose-UI-Test, Roborazzi (Screenshots nach `docs/screenshots/`). Nichts weiter.
+- Release: R8 (`isMinifyEnabled`, `isShrinkResources`, `proguard-android-optimize.txt`), ein adaptives Vektor-Icon, nur `INTERNET`, `allowBackup="false"`. Release-APK (unsigniert) ≈ 1,53 MB, Budget ≤ 1,55 MB (Sprint 5; davon ≈ 270 KB Schriften).
 - HTTP: `HttpURLConnection` auf `Dispatchers.IO`, Timeouts 15 s, Desktop-Chrome-User-Agent + `Accept-Language: de-DE` für HTML-Seiten. Redirects manuell folgen (max. 5).
 - Kein API-Key mehr: ein evtl. aus früheren Builds gespeicherter Schlüssel (`SharedPreferences` „settings“) wird beim Start gelöscht.
 - **Trennung für Testbarkeit:** `extract/` und `data/` sind reines Kotlin/JVM (kein `android.*`), Parse-Funktionen nehmen Strings (HTML/JSON) und sind vom Netzwerk getrennt.

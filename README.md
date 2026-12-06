@@ -21,7 +21,7 @@ Android-App, die aus Koch-Kurzvideos (YouTube Shorts, TikTok, Instagram) ein ges
 
 ## Bauen
 
-Voraussetzungen: JDK 17+ (CI nutzt 21), Android SDK mit Platform 35 (`local.properties` → `sdk.dir=…` oder `ANDROID_HOME`).
+Voraussetzungen: JDK 17+ (CI nutzt 21), Android SDK mit Platform 37.2 zum Kompilieren (targetSdk 36; `local.properties` → `sdk.dir=…` oder `ANDROID_HOME`).
 
 ```sh
 ./gradlew testDebugUnitTest      # Unit-, Robolectric- und GUI-Tests
@@ -30,7 +30,7 @@ Voraussetzungen: JDK 17+ (CI nutzt 21), Android SDK mit Platform 35 (`local.prop
 ./gradlew assembleRelease        # app/build/outputs/apk/release/app-release.apk (signiert, wenn ein Key gesetzt ist)
 ```
 
-Release-APK (R8): **≈ 1,35 MB** (davon ≈ 270 KB gebündelte Schriften). CI: `.github/workflows/ci.yml` (Tests, Release-Build, Lint, APK als Artefakt).
+Release-APK (R8): **≈ 1,53 MB** (davon ≈ 270 KB gebündelte Schriften). CI: `.github/workflows/ci.yml` (Tests, Release-Build, Lint, APK als Artefakt).
 
 ## Release signieren
 
