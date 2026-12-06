@@ -24,7 +24,7 @@ import org.robolectric.annotation.GraphicsMode
 /** `./gradlew recordRoborazziDebug` writes docs/screenshots/<screen>_<light|dark>.png; plain test runs only exercise the flows. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w411dp-h891dp-xhdpi")
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-xhdpi")
 class ScreenshotTest {
     @get:Rule val rule = createEmptyComposeRule()
 

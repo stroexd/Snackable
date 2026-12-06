@@ -246,7 +246,7 @@ private fun ManualState(state: AddState.Manual, vm: SnackableViewModel) {
     val scope = rememberCoroutineScope()
     state.hint?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
     // The caption lives in the post: one tap there, one tap back to paste.
-    if (state.hint != null) OutlinedButton(onClick = { runCatching { uri.openUri(instagramOpenUrl(state.url)) } }, Modifier.fillMaxWidth()) { Text("Beitrag öffnen") }
+    if (state.hint != null) OutlinedButton(onClick = { val _ = runCatching { uri.openUri(instagramOpenUrl(state.url)) } }, Modifier.fillMaxWidth()) { Text("Beitrag öffnen") }
     OutlinedTextField(
         value = text,
         onValueChange = { text = it },

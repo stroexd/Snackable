@@ -197,8 +197,8 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
                 item {
                     // Text buttons follow the last step directly: their own 48-dp touch area is the gap (no extra spacer).
                     Column(Modifier.padding(start = Spacing.xs, end = Spacing.xs, top = Spacing.xs).navigationBarsPadding()) {
-                        TextButton(onClick = { runCatching { uri.openUri(r.sourceUrl) } }) { Text("Originalvideo öffnen") }
-                        r.websiteUrl?.let { site -> TextButton(onClick = { runCatching { uri.openUri(site) } }) { Text("Rezeptseite öffnen") } }
+                        TextButton(onClick = { val _ = runCatching { uri.openUri(r.sourceUrl) } }) { Text("Originalvideo öffnen") }
+                        r.websiteUrl?.let { site -> TextButton(onClick = { val _ = runCatching { uri.openUri(site) } }) { Text("Rezeptseite öffnen") } }
                         TextButton(onClick = { showRaw = !showRaw }) { Text(if (showRaw) "Originaltext ausblenden" else "Originaltext") }
                         if (showRaw) {
                             Text(

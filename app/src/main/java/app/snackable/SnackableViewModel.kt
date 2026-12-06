@@ -124,7 +124,7 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
                 when {
                     photoPicked -> usePendingPhoto(target)
                     preview?.exists() == true -> preview.renameTo(target).also { thumbChanged(target) }
-                    recipe.thumbnailUrl != null -> runCatching { downloadThumb(recipe.thumbnailUrl, target) } // else lazily on first display
+                    recipe.thumbnailUrl != null -> { val _ = runCatching { downloadThumb(recipe.thumbnailUrl, target) } } // else lazily on first display
                 }
             }
             stack = listOf(Screen.Library, Screen.Detail(id)) + if (edit) listOf(Screen.Edit(id)) else emptyList()

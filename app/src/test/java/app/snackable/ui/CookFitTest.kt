@@ -91,7 +91,7 @@ private val SemanticsNode.text get() = config[SemanticsProperties.Text].joinToSt
 
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measurement
-@Config(sdk = [35])
+@Config(sdk = [36])
 class CookFitTest(private val name: String, private val qualifiers: String, private val fontScale: Float) {
     companion object {
         private val screens = listOf(
@@ -148,7 +148,7 @@ class CookFitTest(private val name: String, private val qualifiers: String, priv
             val text = rule.visibleStepText(window.width.toInt())
             assertEquals(LiveRegionMode.Polite, text.config[SemanticsProperties.LiveRegion])
             val layout = mutableListOf<TextLayoutResult>()
-            text.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layout)
+            val _ = text.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layout)
             assertFalse("$name page $pages ($progress): text overflows, ${layout.single().lineCount} lines in ${text.size}", layout.single().hasVisualOverflow)
             seen[step].append(' ').append(text.text)
 
@@ -170,7 +170,7 @@ class CookFitTest(private val name: String, private val qualifiers: String, priv
 /** §4.4.7: turning the phone re-splits the pages, but the reader stays in the same step, on the page with the same first sentence. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w412dp-h915dp-port-xxhdpi", fontScale = 1.3f)
+@Config(sdk = [36], qualifiers = "w412dp-h915dp-port-xxhdpi", fontScale = 1.3f)
 class CookTurnTest {
     @get:Rule val rule = createEmptyComposeRule()
     @Before fun setUp() = clearStore()

@@ -47,7 +47,7 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measurement
-@Config(sdk = [35], qualifiers = "w411dp-h891dp-xhdpi")
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-xhdpi")
 class FlowsTest {
     @get:Rule val rule = createEmptyComposeRule()
 

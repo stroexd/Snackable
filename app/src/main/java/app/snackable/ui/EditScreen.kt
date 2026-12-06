@@ -234,7 +234,7 @@ fun EditScreen(r: Recipe, isNew: Boolean, vm: SnackableViewModel) {
     }
     LaunchedEffect(focusTick) {
         // The new row may still be off-screen in the lazy list; then focus simply stays where it was.
-        if (focusTick > 0) runCatching { focusNew.requestFocus() }
+        if (focusTick > 0) { val _ = runCatching { focusNew.requestFocus() } }
     }
 
     if (confirmDiscard) {
