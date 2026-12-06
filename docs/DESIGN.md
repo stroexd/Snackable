@@ -57,7 +57,7 @@ Zwei Familien, beide **OFL, im APK gebündelt** (`res/font`, statische Schnitte,
 | Stil | Familie | Größe/Zeile | Gewicht | Einsatz |
 |---|---|---|---|---|
 | displayLarge | Unbounded | 96 / 96 | 800 | Kochmodus-Ziffer (`cookStepNumber`, tnum) |
-| displaySmall | Instrument Sans | 30 / 40 | 600 | Kochmodus-Schritttext (`cookStep`) |
+| displaySmall | Instrument Sans | 30 / 40 | 600 | Kochmodus-Schritttext (`cookStep`: 30 → min. 24 sp, Zeilenhöhe 1,333 em, §4.4) |
 | headlineMedium | Unbounded | 26 / 30 | 800 | Rezepttitel, Leerzustand |
 | headlineSmall | Unbounded | 24 / 28 | 800 | Wortmarke „snackable.“ |
 | titleLarge | Unbounded | 18 / 24 | 700 | Top-App-Bar, Abschnittstitel, Vorschau-Titel |
