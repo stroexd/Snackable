@@ -96,7 +96,7 @@ Je Screen genau **eine** primäre Aktion (Filled Button oder FAB). Alles andere 
 ### 4.1 Bibliothek
 Oben → unten:
 1. Wortmarke „snackable.“ (Punkt in primary), darunter Suchfeld als Pille (weiß, 1-dp-Rand `outlineVariant`), Platzhalter „Rezepte und Zutaten durchsuchen“, darunter Filter-Pillen „Alle {n}“ / „Favoriten“ (nur mit Rezepten). Das Feld bekommt **beim Start keinen Fokus** (auch nicht bei Tastatur-/D-Pad-Start: der erste Fensterfokus liegt auf dem Inhaltsrahmen), die Tastatur erscheint erst auf Tipp.
-2. Raster, 2 Spalten (1 Spalte bei < 360 dp Breite oder fontScale ≥ 1.5), Abstand 12. Kachel = Ecke 24: oben 156 dp Pastellfläche des Rezepts mit rundem Foto-Sticker (136 dp, −4°), Favorit als Herz auf weißer Scheibe oben rechts; darunter weiß, Padding 12: Name `titleMedium` (max. 2 Zeilen, Ellipse; Umbruch `LineBreak.Heading` + `Hyphens.Auto`, also nur zwischen Wörtern, nach Bindestrichen oder an Silbengrenzen mit Trennstrich – nie mitten im Wort ohne Trennstrich), Meta `bodySmall onSurfaceVariant`: „TikTok · 25 Min“. Ganze Kachel klickbar.
+2. Raster, Kacheln mindestens 160 dp breit (`Sizes.tileMinWidth`): hochkant 2 Spalten, quer und auf Tablets mehr; 1 Spalte bei < 360 dp Breite oder fontScale ≥ 1.5. Abstand 12. Kachel = Ecke 24: oben 156 dp Pastellfläche des Rezepts mit rundem Foto-Sticker (136 dp, −4°), Favorit als Herz auf weißer Scheibe oben rechts; darunter weiß, Padding 12: Name `titleMedium` (max. 2 Zeilen, Ellipse; Umbruch `LineBreak.Heading` + `Hyphens.Auto`, also nur zwischen Wörtern, nach Bindestrichen oder an Silbengrenzen mit Trennstrich – nie mitten im Wort ohne Trennstrich), Meta `bodySmall onSurfaceVariant`: „TikTok · 25 Min“. Ganze Kachel klickbar.
 3. Sortierung: zuletzt hinzugefügt zuerst.
 
 **Primär:** Extended FAB „Rezept hinzufügen“ (Icon Plus), `primary`/`onPrimary` wie alle FABs (2.1). Kollabiert beim Scrollen zum normalen FAB.
@@ -115,7 +115,9 @@ Top-App-Bar „Rezept hinzufügen“ (im Ergebnis „Rezept gefunden“), Schlie
   - Kein Rezept gefunden: „In der Beschreibung steht kein Rezept.“ / „Manchmal steht es nur im Video oder in einem Kommentar. Kopiere den Text und füge ihn hier ein.“
   - Nicht erreichbar/privat: „Das Video konnte nicht geladen werden.“ / „Es ist vielleicht privat oder gelöscht. Prüfe den Link oder füge die Beschreibung selbst ein.“
   - Offline: „Keine Internetverbindung.“ / „Verbinde dich und versuche es erneut.“
-- **Manuell:** Mehrzeiliges Feld „Rezepttext“ (min. 8 Zeilen), Hilfe „Zutaten und Schritte reichen – Formatierung egal.“ **Primär:** „Rezept erkennen“ → Ergebnis.
+  - Kein Rezept, aber Text da: zusätzlich Text-Button „Kein Rezept erkannt – trotzdem speichern und bearbeiten“ (→ Bearbeiten).
+- **Manuell:** Mehrzeiliges Feld „Rezepttext“ (min. 8 Zeilen), Hilfe „Zutaten und Schritte reichen – Formatierung egal.“, darunter Tonal-Pille „Einfügen“ + **Primär** „Rezept erkennen“ → Ergebnis.
+  - Instagram (auch die unsichtbare WebView bekam keinen Text): direkt dieser Zustand, oben der Hinweis „Instagram hat die Beschreibung nicht herausgegeben. Öffne den Beitrag, kopiere die Beschreibung und füge sie hier ein.“ und eine Outlined-Pille „Beitrag öffnen“ (öffnet den Beitrag in der Instagram-App bzw. im Browser). Ein Tipp hin, ein Tipp zurück zum Einfügen.
 
 ### 4.3 Rezept
 1. Hero: Pastellfläche des Rezepts (276 dp + Statusleiste, unten 24 dp Ecken) mit großem Foto-Sticker (232 dp, −6°). Haben Zutaten Originalzeilen, klebt unten rechts über der Kante der Beleg-Sticker „Steht so im Original“ (Pille, primary, −3°). Darüber Zurück, Favorit (Herz) und Mehr-Menü auf weißen Scheiben (48 dp). Beim Scrollen wird die Bar `surface` und zeigt den Titel.

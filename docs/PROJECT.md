@@ -10,12 +10,12 @@
 - Web-Beschreibungen von TikTok kommen ohne Zeilenumbrüche (Listen mit „ - “, „* “, „▫️“, doppelten Leerzeichen): `unflatten` setzt sie vor Aufzählungen und Abschnittsköpfen wieder ein. Lange Beschreibungszeilen als Titel werden auf die erste Phrase gekürzt; beginnt die Beschreibung mit „Zutaten:“, heißt das Rezept „Rezept von {Creator}“.
 - Weitere Funde: Dezimalkomma in Inline-Listen („1,5 kg“), „(Für 2 Portionen)“ kein Zutat, „Anleitungen“ als Kopf, Zubereitung als Fließtext direkt nach der Liste.
 - „Rezept hinzufügen“ startet mit leerem Linkfeld (vorher stand der letzte Link noch drin).
+- Instagram: Einfache HTTP-Abrufe bekommen nur die Login-Seite, ein echter Browser ohne Login dagegen die vollständigen Vorschau-Tags (`og:description` mit der Beschreibung). Deshalb lädt die App den Beitrag bei Bedarf in einer unsichtbaren WebView (`BrowserMeta.kt`), liest nur `og:description`/`og:image` und löscht danach Cookies, Cache und Seitenspeicher. Kein Login, keine neue Abhängigkeit, meist ca. 2,5 s (Abbruch nach 15 s). Klappt auch das nicht, bleibt der manuelle Weg (US4) mit „Beitrag öffnen“ und „Einfügen“. Fremde Bot-Kennungen werden nicht vorgetäuscht.
 - Ergebnis: YouTube 10/10 verfügbare Videos mit Rezept (3 Links sind gelöscht und zeigen die richtige Meldung), TikTok 6/6 (vorher 0/6).
 
 **Offen:**
-- Instagram: Einfache HTTP-Abrufe bekommen nur die Login-Seite, ein echter Browser ohne Login dagegen die vollständigen Vorschau-Tags (`og:description` mit der Beschreibung). Deshalb lädt die App den Beitrag bei Bedarf in einer unsichtbaren WebView (`BrowserMeta.kt`), liest nur `og:description`/`og:image` und löscht danach Cookies, Cache und Seitenspeicher. Kein Login, keine neue Abhängigkeit, ca. 2,5 s. Klappt auch das nicht, bleibt der manuelle Weg (US4) mit „Beitrag öffnen“ und „Einfügen“. Fremde Bot-Kennungen werden nicht vorgetäuscht.
-- linktr.ee-/Link-Sammlungen als Zwischenschritt zur Rezeptseite auflösen (derzeit bewusst ausgefiltert).
-- Instagram ohne Login liefert oft keinen Text → manuelles Einfügen bleibt der Weg.
+- Instagram-Weg über die WebView mit mehreren echten Reels auf dem Gerät nachmessen (Trefferquote, Dauer); der Live-Lauf `LiveLinksTest` kann ihn nicht prüfen, weil er ohne Android läuft.
+- linktr.ee-/Link-Sammlungen als Zwischenschritt zur Rezeptseite auflösen (derzeit bewusst ausgefiltert, siehe Out of Scope).
 - Rezepte, die nur im Video gesprochen werden, fehlen ohne YouTube-Untertitel.
 - SDK-/Library-Updates (targetSdk 36, AGP 9) als eigener Schritt.
 
@@ -46,7 +46,7 @@ Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat,
 - **Original-Stelle:** Jede erkannte Zutat behält die exakte Quellzeile (`sourceLine`). Im Detail blendet „Originalzeilen zeigen“ unter jeder Zutat ihre Originalzeile ein.
 
 **US4 – Instagram blockiert.**
-- Given Instagram liefert keine `og:description` (Login-Wall, 429), When ich lade, Then erscheint "Instagram hat den Text nicht freigegeben. Bitte Beschreibung kopieren und hier einfügen." mit Textfeld; nach Einfügen läuft die Extraktion normal weiter (Link bleibt als Quelle gespeichert).
+- Given Instagram liefert keine `og:description` (Login-Wall, 429), When ich lade, Then lädt die App den Beitrag einmal unsichtbar wie ein Browser ohne Login (Sprint 3) und liest dort die Beschreibung. Liefert auch das nichts, erscheint „Instagram hat die Beschreibung nicht herausgegeben. Öffne den Beitrag, kopiere die Beschreibung und füge sie hier ein.“ mit „Beitrag öffnen“, Textfeld und „Einfügen“; nach Einfügen läuft die Extraktion normal weiter (Link bleibt als Quelle gespeichert).
 
 **US5 – Bibliothek.**
 - Given gespeicherte Rezepte, When ich die App öffne, Then sehe ich eine Liste (Thumbnail, Titel, Plattform-Label), neueste zuerst, Favoriten-Stern sichtbar.
@@ -92,7 +92,7 @@ Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat,
 - Kotlin, Jetpack Compose, Material 3 (feste Palette, siehe DESIGN.md), eine `MainActivity`, Coroutines, **ein** `SnackableViewModel` (AndroidViewModel: Rezeptliste, Add-Flow, Back-Stack).
 - **Navigation:** versiegelte `Screen`-Klasse + Back-Stack-Liste im ViewModel, `BackHandler`. Kein navigation-compose.
 - **Speicher:** alle Rezepte als eine Datei `filesDir/recipes.json` (platform `org.json`), beim Start einmal auf `Dispatchers.IO` geladen → `StateFlow<List<Recipe>?>` (null = lädt). Jede Änderung schreibt die ganze Datei atomar (Temp-Datei + `rename`) auf IO, per Mutex in Aufrufreihenfolge. Unlesbare Datei wird beiseitegelegt (`recipes.json.broken-…`), nie überschrieben. `shortcut: whole-file rewrite, fine up to a few thousand recipes; move to SQLite beyond that`.
-- **Bilder:** eigener Mini-Store (`ui/Thumb.kt`): `LruCache` (1/8 Heap) → `filesDir/thumbs/<id>.webp` (beim Speichern einmal geladen, `inSampleSize`, EXIF-Drehung, mittiges Quadrat auf max. 720 px, WebP q80; alle Fotos erscheinen nur als runde Sticker, mehr wird nicht gebraucht. Alte `.jpg` werden beim ersten Anzeigen umgewandelt) → Netz nur, wenn die Datei fehlt (Migration). Der Pfad ergibt sich aus der Rezept-ID und wird nicht gespeichert. Add-Vorschau: `cacheDir/preview-<hash>.jpg`, wird beim Speichern verschoben. „Foto ändern“ schreibt nach `cacheDir/pending.webp`, erst „Speichern“ übernimmt. Kamera-Originale (`cacheDir/camera/`, mehrere MB, mit Standort) werden direkt nach dem Verkleinern gelöscht; beim App-Start räumt `clearPhotoScratch` Vorschauen, Pending und Kamera-Reste weg.
+- **Bilder:** eigener Mini-Store (`ui/Thumb.kt`): `LruCache` (1/8 Heap) → `filesDir/thumbs/<id>.webp` (beim Speichern einmal geladen, `inSampleSize`, EXIF-Drehung, mittiges Quadrat auf max. 720 px, WebP q80; alle Fotos erscheinen nur als runde Sticker, mehr wird nicht gebraucht. Alte `.jpg` werden beim ersten Anzeigen umgewandelt) → Netz nur, wenn die Datei fehlt (Migration). Der Pfad ergibt sich aus der Rezept-ID und wird nicht gespeichert. Add-Vorschau: `cacheDir/preview-<hash>.webp`, wird beim Speichern verschoben. „Foto ändern“ schreibt nach `cacheDir/pending.webp`, erst „Speichern“ übernimmt. Kamera-Originale (`cacheDir/camera/`, mehrere MB, mit Standort) werden direkt nach dem Verkleinern gelöscht; beim App-Start räumt `clearPhotoScratch` Vorschauen, Pending und Kamera-Reste weg.
 - Abhängigkeiten (komplett): Compose BOM (ui, foundation, material3, ui-tooling-preview; ui-tooling nur debug), activity-compose, lifecycle-viewmodel-compose. Icons nur aus material-icons-core (kommt transitiv mit material3). Tests: JUnit4, `org.json:json` (JVM-Ersatz für die Android-Stubs), Robolectric, Compose-UI-Test, Roborazzi (Screenshots nach `docs/screenshots/`). Nichts weiter.
 - Release: R8 (`isMinifyEnabled`, `isShrinkResources`, `proguard-android-optimize.txt`), ein adaptives Vektor-Icon, nur `INTERNET`, `allowBackup="false"`. Release-APK (unsigniert) ≈ 1,1 MB.
 - HTTP: `HttpURLConnection` auf `Dispatchers.IO`, Timeouts 15 s, Desktop-Chrome-User-Agent + `Accept-Language: de-DE` für HTML-Seiten. Redirects manuell folgen (max. 5).
@@ -104,14 +104,19 @@ Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat,
 ```
 app/src/main/java/app/snackable/
   MainActivity.kt          Share-Intent (ACTION_SEND) lesen, Theme, Screen-Umschaltung, Snackbar
+  BrowserMeta.kt           Instagram: Beitrag in unsichtbarer WebView laden, og:description/og:image lesen, Spuren löschen
   SnackableViewModel.kt    Screen/Back-Stack, Add-Flow (fetch -> Rezeptseite/Heuristik -> preview -> save), CRUD, Fotos
   data/Recipe.kt           Platform, Ingredient, Recipe, Source; org.json (de)serialisierung; loadRecipes/saveRecipes; formatAmount, scaled
-  extract/Links.kt         firstUrl, detectPlatform, youtubeId
-  extract/Fetch.kt         http, fetchSource; parseYoutubePage, parseCaptionsJson3, parseTiktokOembed, parseInstagramMeta, metaTags, stripInstagramPrefix, decodeHtmlEntities
-  extract/Heuristic.kt     parseRecipe(source), parseIngredientLine(line), cleanTitle, hashtags; Fließtext-Fallback
-  extract/JsonLd.kt        recipeLinks(text), parseJsonLdRecipe(html, source, pageUrl), minutes(iso)
-  ui/Thumb.kt  ui/LibraryScreen.kt  ui/AddScreen.kt  ui/RecipeScreen.kt  ui/CookScreen.kt  ui/EditScreen.kt
-app/src/test/java/app/snackable/extract/   Unit-Tests
+  extract/Links.kt         firstUrl, detectPlatform, youtubeId, instagramOpenUrl
+  extract/Fetch.kt         http, fetchSource; parseYoutubePage, parseCaptionsJson3, parseTiktokPage, parseInstagramMeta, instagramSource, metaTags, stripInstagramPrefix, decodeHtmlEntities
+  extract/Heuristic.kt     parseRecipe(source), parseIngredientLine(line), unflatten, cleanTitle, hashtags; Fließtext-Fallback
+  extract/JsonLd.kt        recipeFrom(source), recipeLinks(text), parseJsonLdRecipe(html, source, pageUrl), minutes(iso)
+  ui/theme/Theme.kt        Farben, Schriften, Formen, Spacing/Sizes/Durations (DESIGN.md §2)
+  ui/Kit.kt                gemeinsame Bausteine: Sticker, Wortmarke, BottomButtons, Feldfarben, Insets
+  ui/Thumb.kt              Foto-Store (siehe „Bilder“)
+  ui/LibraryScreen.kt  ui/AddScreen.kt  ui/RecipeScreen.kt (+ RecipeParts.kt)  ui/CookScreen.kt  ui/EditScreen.kt
+app/src/test/java/app/snackable/extract/   Unit-Tests der Parser (+ live/LiveLinksTest, nur von Hand)
+app/src/test/java/app/snackable/ui/        Robolectric-Abläufe, Roborazzi-Screenshots, Foto-Mathematik
 ```
 
 ### Datenmodell (eine JSON-Datei)
@@ -134,7 +139,7 @@ Neue Felder sind optional im JSON (alte Dateien laden unverändert). Suche: in-m
 
 ### Quellen
 - **YouTube:** `/shorts/ID`, `youtu.be/ID`, `watch?v=ID` → `https://www.youtube.com/watch?v=ID`. Cookie `CONSENT=YES+1` mitsenden (EU-Consent-Seite). `ytInitialPlayerResponse = {...};` per Klammerzählung (String-/Escape-bewusst) ausschneiden → `videoDetails.title`, `videoDetails.shortDescription`, `videoDetails.thumbnail.thumbnails.last().url`. Transkript: erste `captions...captionTracks[]` (bevorzugt `de`, sonst `en`, sonst erste) → `baseUrl&fmt=json3` → `events[].segs[].utf8` verketten; Fehler hier sind still (Transkript = null).
-- **TikTok:** Kurzlinks (`vm.`/`vt.`) per Redirect auflösen, dann `https://www.tiktok.com/oembed?url=<urlencoded>` → `title` (= Caption), `thumbnail_url`, `author_name`.
+- **TikTok:** Kurzlinks (`vm.`/`vt.`) per Redirect auflösen, Videoseite laden, JSON aus `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">` → `__DEFAULT_SCOPE__.webapp.video-detail.itemInfo.itemStruct`: `desc` (= Caption, Zeilenumbrüche fehlen, `unflatten` setzt sie wieder), `video.cover`, `author.nickname`. Die oEmbed-API liefert seit 2026 keine Beschreibung mehr (Sprint 3).
 - **Instagram:** `/reel/`, `/reels/`, `/p/` Seite laden, `og:title`, `og:description`, `og:image` lesen, HTML-Entities dekodieren, Präfix `"123 likes, 4 comments - user on Date: "` bzw. deutsches Pendant entfernen und umschließende Anführungszeichen strippen. Fehlt `og:description` → `NeedsManualText` → US4.
 
 ### Extraktion
@@ -198,7 +203,7 @@ Alles JVM-Unit-Tests (`app/src/test`), keine Netzwerkzugriffe, Fixtures in `src/
 **FetchParseTest – Quellen-Parser**
 - `youtube_watch.html` (gekürzte echte Seite mit `ytInitialPlayerResponse`, Beschreibung enthält `}` und `\"` in Strings) → Titel, Beschreibung mit Zeilenumbrüchen, größtes Thumbnail, captionTrack-URL.
 - `youtube_captions.json3` → zusammengefügtes Transkript.
-- `tiktok_oembed.json` → title/thumbnail/author.
+- `tiktok_page.html` (Struktur einer echten Videoseite, eigener Text) → Caption, Cover, Creator; fehlendes JSON/gelöschtes Video → Fehler.
 - `instagram_reel.html` mit `og:description` = `1,234 likes, 56 comments - koch on May 1, 2026: &quot;Cremige Pasta 🍝 ...&quot;` → Caption ohne Präfix, Entities (`&quot;`, `&amp;`, `&#x1F35D;`, `&#39;`) dekodiert.
 - `instagram_login.html` (keine og:description) → `NeedsManualText`.
 
@@ -215,6 +220,6 @@ Alles JVM-Unit-Tests (`app/src/test`), keine Netzwerkzugriffe, Fixtures in `src/
 - `website_recipe_plain.html` (Top-Level-Array, Instructions als String mit `<br>`, prep+cook, Bild-Array); `website_no_recipe.html` (kein Recipe, kaputtes JSON) → `null`.
 - `recipeLinks`: Social/Amazon/linktr.ee raus, „Rezept“-Zeile zuerst, max. 2; `minutes` ISO-8601.
 
-**GUI (Robolectric, `ui/FlowsTest.kt`) und Screenshots (Roborazzi → `docs/screenshots/`)** – u. a. keine Einstellungen, Suchfeld ohne Startfokus (auch im Nicht-Touch-Modus), Originalzeilen ein-/ausblenden, „Foto ändern“ startet den Photo-Picker, Thumbnail-Migration auf 480 px, Löschen entfernt das Foto.
+**GUI (Robolectric, `ui/FlowsTest.kt`) und Screenshots (Roborazzi → `docs/screenshots/`)** – u. a. keine Einstellungen, Suchfeld ohne Startfokus (auch im Nicht-Touch-Modus), Originalzeilen ein-/ausblenden, „Foto ändern“ startet den Photo-Picker, Thumbnail-Migration und alte JPEGs → mittiges 720-px-Quadrat als WebP, Start räumt Foto-Reste weg, Teilen öffnet den Hinzufügen-Screen, Touch-Ziele ≥ 48 dp, Löschen entfernt das Foto.
 
-**RecipeJsonTest:** `saveRecipes`/`loadRecipes`-Roundtrip inkl. `amount = null`, Umlauten, `sourceLine`, `websiteUrl`; altes JSON ohne die neuen Felder lädt.
+**RecipeTest:** Mengenformat („1 ½“, „0,4“), Skalierung, `saveRecipes`/`loadRecipes`-Roundtrip (atomar) inkl. `amount = null`, Umlauten, `sourceLine`, `websiteUrl`; altes JSON ohne die neuen Felder lädt.

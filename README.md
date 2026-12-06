@@ -11,6 +11,7 @@ Android-App, die aus Koch-Kurzvideos (YouTube Shorts, TikTok, Instagram) ein ges
 ## Was die App macht
 
 - **Link teilen oder einfügen** – aus dem Share-Sheet von YouTube, TikTok, Instagram oder per Zwischenablage.
+- **Fertig kochen, Foto machen** – am Ende des Kochmodus wird ein Foto vom eigenen Teller das Rezeptbild.
 - **Rezeptseite folgen** – verlinkt die Beschreibung eine Webseite („Rezept auf meinem Blog“), übernimmt Snackable deren schema.org-`Recipe` (JSON-LD) exakt.
 - **Offline-Parser** – sonst werden Zutaten und Schritte aus Titel, Beschreibung und ggf. YouTube-Untertiteln erkannt (DE/EN). Nur was wörtlich dasteht.
 - **Originalzeilen** – zu jeder Zutat lässt sich die Quellzeile einblenden; der komplette Originaltext bleibt gespeichert.
@@ -56,12 +57,13 @@ CI: unter *Settings → Secrets and variables → Actions* die Secrets `SNACKABL
 ```
 app/src/main/java/app/snackable/
   MainActivity.kt         Share-Intent, Theme, Screen-Umschaltung
+  BrowserMeta.kt          Instagram-Beschreibung über eine unsichtbare WebView
   SnackableViewModel.kt   Navigation, Add-Flow, Speichern, Fotos
   data/Recipe.kt          Modell + JSON-Datei-Store (org.json)
   extract/                Links, HTTP + Plattform-Parser, Heuristik, JSON-LD
-  ui/                     Compose-Screens, Thumbnail-Store, Theme
-app/src/test/             JVM-Tests + Fixtures, Robolectric/Roborazzi
-docs/                     Plan, Design, Recherche, Screenshots
+  ui/                     Compose-Screens, gemeinsame Bausteine (Kit.kt), Foto-Store, Theme
+app/src/test/             JVM-Tests + Fixtures, Robolectric/Roborazzi, Live-Prüfung (von Hand)
+docs/                     Plan, Design, Recherche, Retros, Screenshots, Mockup-Generator
 ```
 
 Abhängigkeiten: nur Compose (BOM), activity-compose, lifecycle-viewmodel-compose. Versionen in `gradle/libs.versions.toml`.
@@ -74,7 +76,7 @@ Kein Konto, kein Tracking, keine Analytics. Rezepte und Fotos liegen nur auf dem
 
 - Rezepte, die nur im Video gesprochen oder eingeblendet werden, fehlen – außer YouTube liefert Untertitel.
 - Scraping kann brechen, wenn Plattformen ihr Markup ändern (Parser sind gegen Fixtures getestet, Fix ist meist klein).
-- Instagram gibt den Text ohne Login oft nicht frei → Beschreibung manuell einfügen.
+- Instagram gibt den Text nur echten Browsern frei: Snackable lädt den Beitrag dafür kurz unsichtbar (ohne Login, ohne bleibende Cookies). Klappt das nicht, Beitrag öffnen und die Beschreibung einfügen.
 - Link-Sammlungen (linktr.ee u. ä.) werden nicht aufgelöst.
 
 ## Mehr
@@ -82,3 +84,14 @@ Kein Konto, kein Tracking, keine Analytics. Rezepte und Fotos liegen nur auf dem
 - [docs/PROJECT.md](docs/PROJECT.md) – Stand, User Stories, Architektur, Testplan
 - [docs/DESIGN.md](docs/DESIGN.md) – Gestaltung, Screens, Barrierefreiheit
 - [docs/RESEARCH.md](docs/RESEARCH.md) – Markt und Wettbewerb
+- [docs/RETRO.md](docs/RETRO.md) – Retros und Maßnahmen je Sprint
+
+## Live-Prüfung mit echten Links
+
+Nur von Hand, nicht in CI (fremde Inhalte, Netz):
+
+```sh
+SNACK_LIVE=$PWD/docs/live-links.txt ./gradlew testDebugUnitTest --tests '*LiveLinksTest*'
+```
+
+Bericht: `app/build/live-report.md`. Nach jeder Änderung in `extract/` wiederholen und mit dem letzten Bericht vergleichen.
