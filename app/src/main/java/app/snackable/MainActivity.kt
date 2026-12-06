@@ -1,9 +1,12 @@
 package app.snackable
 
 import android.content.Intent
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -42,8 +45,12 @@ class MainActivity : ComponentActivity() {
     private val vm: SnackableViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // Navigation bar fully transparent, also with 3-button navigation: every screen paints its own colour behind it
+        // (cream, pastel hero, cook-mode yellow …) instead of Android's grey scrim. Icons follow light/dark.
+        val clear = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = clear, navigationBarStyle = clear)
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         if (savedInstanceState == null) handleShare(intent)
         setContent { SnackableTheme { App(vm) } }
         // Keyboard/D-pad launch (non-touch mode): the window's first focus would land in the search field and open the IME.

@@ -154,16 +154,16 @@ class FlowsTest {
 
     @Test fun cookModeSteps() {
         openFeta()
-        rule.onNodeWithContentDescription("Kochmodus").performClick()
-        rule.onNodeWithText("Schritt 1 von 3").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Kochen").performClick()
+        rule.onNodeWithContentDescription("Schritt 1 von 3").assertIsDisplayed()
         rule.onNodeWithText("Zurück").assertDoesNotExist() // hidden on step 1, not a low-contrast disabled button
         rule.onNodeWithText("Weiter").performClick()
-        rule.onNodeWithText("Schritt 2 von 3").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Schritt 2 von 3").assertIsDisplayed()
         rule.onNodeWithText("Zurück").performClick()
-        rule.onNodeWithText("Schritt 1 von 3").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Schritt 1 von 3").assertIsDisplayed()
         rule.onNodeWithText("Weiter").performClick()
         rule.onNodeWithText("Weiter").performClick()
-        rule.onNodeWithText("Schritt 3 von 3").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Schritt 3 von 3").assertIsDisplayed()
         rule.mainClock.autoAdvance = false // otherwise the virtual clock runs the 4 s snackbar out instantly
         rule.onNodeWithText("Fertig").performClick()
         rule.eventually {
@@ -220,7 +220,7 @@ class FlowsTest {
         rule.onNodeWithText("Cremige Feta-Pasta").performClick()
         rule.waitForText("Zutaten")
         s.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        rule.onNodeWithText("Rezepte durchsuchen").assertIsDisplayed()
+        rule.onNodeWithText("Rezepte und Zutaten durchsuchen").assertIsDisplayed()
         rule.onNodeWithText("Cremige Feta-Pasta").assertIsDisplayed()
     }
 

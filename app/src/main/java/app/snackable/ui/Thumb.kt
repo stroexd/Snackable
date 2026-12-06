@@ -5,11 +5,9 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.util.LruCache
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,13 +16,10 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import app.snackable.ui.theme.Spacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -97,7 +92,7 @@ private suspend fun loadThumb(file: File, url: String?): ImageBitmap? = memory.g
     }.getOrNull()
 }
 
-/** Center-cropped stored thumbnail; the ruled-paper placeholder shows while loading, without photo or on error. */
+/** Center-cropped stored thumbnail; the placeholder shows while loading, without photo or on error. */
 @Composable
 fun Thumb(file: File, url: String?, modifier: Modifier = Modifier) {
     val v = version
@@ -112,20 +107,10 @@ fun Thumb(file: File, url: String?, modifier: Modifier = Modifier) {
     }
 }
 
-/** "Küchenzettel": a calm ruled card in surface tones – no letter, no emoji, no icon. */
+/** Loading / no photo: a calm surface tone – no letter, no emoji, no icon. */
 @Composable
 fun Placeholder(modifier: Modifier = Modifier) {
-    val line = MaterialTheme.colorScheme.outlineVariant
-    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
-        Canvas(Modifier.fillMaxSize()) {
-            val gap = Spacing.lg.toPx()
-            var y = gap
-            while (y < size.height) {
-                drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
-                y += gap
-            }
-        }
-    }
+    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest))
 }
 
 /** Does [file] or [url] promise a photo? (The hero then gets full height.) */

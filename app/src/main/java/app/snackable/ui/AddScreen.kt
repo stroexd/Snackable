@@ -6,7 +6,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,8 +53,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.snackable.AddState
 import app.snackable.Screen
@@ -58,7 +63,9 @@ import app.snackable.extract.firstUrl
 import app.snackable.ui.theme.Durations
 import app.snackable.ui.theme.Sizes
 import app.snackable.ui.theme.Spacing
+import app.snackable.ui.theme.Pill
 import app.snackable.ui.theme.ingredientAmount
+import app.snackable.ui.theme.snack
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,9 +74,24 @@ fun AddScreen(vm: SnackableViewModel) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Rezept hinzufügen") },
+                title = { Text(if (vm.addState is AddState.Result) "Rezept gefunden" else "Rezept hinzufügen") },
                 navigationIcon = { IconButton(onClick = vm::closeAdd) { Icon(Icons.Filled.Close, "Schließen") } },
             )
+        },
+        bottomBar = {
+            // Decision screen: the two actions sit fixed at the bottom, side by side.
+            (vm.addState as? AddState.Result)?.let { state ->
+                BottomButtons {
+                    FilledTonalButton(
+                        onClick = { vm.open(Screen.Edit(null)) },
+                        modifier = Modifier.height(Sizes.buttonHeight),
+                    ) {
+                        Icon(Icons.Filled.Edit, contentDescription = null, Modifier.size(20.dp))
+                        Text("Bearbeiten", Modifier.padding(start = Spacing.xs))
+                    }
+                    Button(onClick = { vm.saveNew(state.recipe) }, modifier = Modifier.weight(1f).height(Sizes.buttonHeight)) { Text("Speichern") }
+                }
+            }
         },
     ) { padding ->
         Crossfade(vm.addState, Modifier.padding(padding).imePadding(), tween(Durations.MEDIUM), label = "add") { state ->
@@ -80,7 +102,7 @@ fun AddScreen(vm: SnackableViewModel) {
                 when (state) {
                     AddState.Input -> InputState(vm)
                     is AddState.Loading -> LoadingState(state.step, vm::cancelAdd)
-                    is AddState.Result -> ResultState(state, vm)
+                    is AddState.Result -> ResultState(state)
                     is AddState.Failed -> FailedState(state, vm)
                     is AddState.Manual -> ManualState(state, vm)
                 }
@@ -102,6 +124,7 @@ private fun InputState(vm: SnackableViewModel) {
         modifier = Modifier.fillMaxWidth(),
         label = { Text("Link zum Video") },
         singleLine = true,
+        shape = Pill,
         isError = showError,
         supportingText = {
             Text(if (showError) "Das ist kein Link von TikTok, Instagram oder YouTube." else "TikTok, Instagram Reels oder YouTube Shorts")
@@ -116,7 +139,7 @@ private fun InputState(vm: SnackableViewModel) {
             }) { Text("Einfügen") }
         },
     )
-    Button(onClick = { vm.startAdd(url) }, enabled = valid, modifier = Modifier.fillMaxWidth()) { Text("Rezept laden") }
+    Button(onClick = { vm.startAdd(url) }, enabled = valid, modifier = Modifier.fillMaxWidth().height(Sizes.buttonHeight)) { Text("Rezept laden") }
 }
 
 @Composable
@@ -147,31 +170,49 @@ private fun LoadingState(step: Int, onCancel: () -> Unit) {
 }
 
 @Composable
-private fun ResultState(state: AddState.Result, vm: SnackableViewModel) {
+private fun ResultState(state: AddState.Result) {
     val r = state.recipe
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        val cacheDir = LocalContext.current.cacheDir
-        Thumb(previewThumbFile(cacheDir, r.thumbnailUrl.orEmpty()), r.thumbnailUrl, Modifier.size(Sizes.listThumb).clip(MaterialTheme.shapes.medium))
-        Column {
-            Text(r.title, style = MaterialTheme.typography.titleLarge)
-            Text(
-                "${r.ingredients.size} Zutaten · ${r.steps.size} Schritte",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    val cacheDir = LocalContext.current.cacheDir
+    val thumb = previewThumbFile(cacheDir, r.thumbnailUrl.orEmpty())
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            if (r.thumbnailUrl != null) {
+                Box(
+                    Modifier.width(120.dp).fillMaxHeight().heightIn(min = 140.dp).background(MaterialTheme.snack.tiles.first()),
+                    contentAlignment = Alignment.Center,
+                ) { PhotoSticker(thumb, r.thumbnailUrl, 100.dp) }
+            }
+            Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                Text(r.title, style = MaterialTheme.typography.titleLarge)
+                Text(r.platform.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "${r.ingredients.size} Zutaten · ${r.steps.size} Schritte",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-        r.ingredients.take(3).forEach { AmountRow(it.display(), it.name) }
+    val verbatim = r.ingredients.any { it.sourceLine.isNotBlank() }
+    if (verbatim) {
+        Text(
+            "Mit Sticker markiert ist, was wörtlich in der Beschreibung steht.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        r.ingredients.take(4).forEach { AmountRow(it.display(), it.name, sticker = it.sourceLine.isNotBlank()) }
+        if (r.ingredients.size > 4) {
+            Text("und ${r.ingredients.size - 4} weitere", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
     state.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-    Button(onClick = { vm.saveNew(r) }, modifier = Modifier.fillMaxWidth()) { Text("Speichern") }
-    FilledTonalButton(onClick = { vm.open(Screen.Edit(null)) }, modifier = Modifier.fillMaxWidth()) { Text("Bearbeiten") }
 }
 
 @Composable
 private fun FailedState(state: AddState.Failed, vm: SnackableViewModel) {
-    Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
+    Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.large) {
         Row(Modifier.fillMaxWidth().padding(Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Icon(Icons.Filled.Warning, contentDescription = null)
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
@@ -182,7 +223,7 @@ private fun FailedState(state: AddState.Failed, vm: SnackableViewModel) {
     }
     // Primary + its text-button alternatives form one group: no extra gap on top of the buttons' own 48-dp height.
     Column {
-        Button(onClick = { vm.manualOpen(state.url, state.prefill) }, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { vm.manualOpen(state.url, state.prefill) }, modifier = Modifier.fillMaxWidth().height(Sizes.buttonHeight)) {
             Text("Beschreibung manuell einfügen")
         }
         TextButton(onClick = { vm.startAdd(state.url) }) { Text("Erneut versuchen") }
@@ -202,24 +243,30 @@ private fun ManualState(state: AddState.Manual, vm: SnackableViewModel) {
         modifier = Modifier.fillMaxWidth(),
         label = { Text("Rezepttext") },
         minLines = 8,
+        shape = MaterialTheme.shapes.large,
         supportingText = { Text("Zutaten und Schritte reichen – Formatierung egal.") },
     )
-    Button(onClick = { vm.manualSubmit(state.url, text) }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+    Button(onClick = { vm.manualSubmit(state.url, text) }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth().height(Sizes.buttonHeight)) {
         Text("Rezept erkennen")
     }
 }
 
-/** The signature amount column: right-aligned tabular amount, then the name. */
+/** Amount column, then the name. Amounts that stand verbatim in the original are stickers, typed ones stay plain. */
 @Composable
-fun AmountRow(amount: String, name: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface) {
+fun AmountRow(amount: String, name: String, modifier: Modifier = Modifier, sticker: Boolean = false) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            amount,
-            style = MaterialTheme.typography.ingredientAmount,
-            color = color,
-            textAlign = TextAlign.End,
-            modifier = Modifier.widthIn(min = Sizes.amountColumnMin),
-        )
-        Text(name, style = MaterialTheme.typography.bodyLarge, color = color, modifier = Modifier.padding(start = Spacing.sm))
+        Box(Modifier.widthIn(min = Sizes.amountColumnMin)) {
+            when {
+                amount.isBlank() -> {}
+                sticker -> AmountSticker(amount)
+                else -> Text(
+                    amount,
+                    Modifier.padding(start = Spacing.xs),
+                    style = MaterialTheme.typography.ingredientAmount,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = Spacing.sm))
     }
 }

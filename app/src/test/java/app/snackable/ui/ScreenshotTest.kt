@@ -1,5 +1,6 @@
 package app.snackable.ui
 
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -71,8 +72,8 @@ class ScreenshotTest {
 
     @Test fun cook() = shoot("cook", feta, dal, nudeln) {
         openFeta()
-        rule.onNodeWithContentDescription("Kochmodus").performClick()
-        rule.waitForText("Schritt 1 von 3")
+        rule.onNodeWithContentDescription("Kochen").performClick()
+        rule.eventually { rule.onAllNodesWithContentDescription("Schritt 1 von 3").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun edit() = shoot("edit", feta, dal, nudeln) {

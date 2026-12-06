@@ -1,6 +1,10 @@
 package app.snackable.ui
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,11 +20,11 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -41,7 +45,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -54,7 +61,11 @@ import androidx.compose.ui.unit.dp
 import app.snackable.Screen
 import app.snackable.SnackableViewModel
 import app.snackable.data.Recipe
+import app.snackable.ui.theme.Pill
+import app.snackable.ui.theme.Sizes
 import app.snackable.ui.theme.Spacing
+import app.snackable.ui.theme.snack
+import app.snackable.ui.theme.tile
 
 @Composable
 fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
@@ -79,6 +90,7 @@ fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 expanded = expanded,
                 onClick = vm::openAdd,
+                shape = Pill,
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 // M3 clears the label's semantics inside ExtendedFAB; without this TalkBack only says "Button".
@@ -95,30 +107,42 @@ fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(Modifier.padding(top = Spacing.xs)) {
+                Column {
+                    Wordmark(Modifier.padding(start = Spacing.xxs, top = Spacing.md, bottom = Spacing.md).semantics { heading() })
                     TextField(
                         value = query,
                         onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Rezepte durchsuchen") },
+                        modifier = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, Pill),
+                        placeholder = { Text("Rezepte und Zutaten durchsuchen") },
                         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                         singleLine = true,
-                        shape = CircleShape,
+                        shape = Pill,
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
                         ),
                     )
                     if (!recipes.isNullOrEmpty()) {
-                        FilterChip(
-                            selected = favoritesOnly,
-                            onClick = { favoritesOnly = !favoritesOnly },
-                            label = { Text("Favoriten") },
-                            leadingIcon = { Icon(Icons.Filled.Star, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
-                            modifier = Modifier.padding(top = Spacing.xs),
-                        )
+                        Row(Modifier.padding(top = Spacing.xxs), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                            FilterChip(
+                                selected = !favoritesOnly,
+                                onClick = { favoritesOnly = false },
+                                label = { Text("Alle ${recipes.size}") },
+                                leadingIcon = if (!favoritesOnly) {
+                                    { Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
+                                } else null,
+                            )
+                            FilterChip(
+                                selected = favoritesOnly,
+                                onClick = { favoritesOnly = true },
+                                label = { Text("Favoriten") },
+                                leadingIcon = if (favoritesOnly) {
+                                    { Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
+                                } else null,
+                            )
+                        }
                     }
                 }
             }
@@ -142,31 +166,39 @@ fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
 
 @Composable
 private fun RecipeCard(r: Recipe, onClick: () -> Unit) {
+    val photo = thumbFile(filesDir(), r.id)
     Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column {
-            Box {
-                Thumb(thumbFile(filesDir(), r.id), r.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(4f / 5f))
+            Box(
+                Modifier.fillMaxWidth().height(Sizes.tileArt).background(MaterialTheme.snack.tile(r.id)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (hasThumb(photo, r.thumbnailUrl)) {
+                    PhotoSticker(photo, r.thumbnailUrl, Sizes.tileSticker)
+                } else {
+                    Text("Kein Vorschaubild", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 if (r.favorite) {
                     Surface(
                         Modifier.align(Alignment.TopEnd).padding(Spacing.xs),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = Pill,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
                     ) {
-                        Icon(Icons.Filled.Star, "Favorit", Modifier.padding(Spacing.xxs), tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Filled.Favorite, "Favorit", Modifier.padding(6.dp).size(18.dp), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
-            Column(Modifier.padding(Spacing.sm)) {
+            Column(Modifier.padding(start = Spacing.sm, end = Spacing.sm, top = 10.dp, bottom = 14.dp)) {
                 // Heading breaks + hyphenation at syllables/hyphens instead of cutting a word at an arbitrary letter.
                 Text(
                     r.title,
-                    style = MaterialTheme.typography.titleLarge.copy(lineBreak = LineBreak.Heading, hyphens = Hyphens.Auto),
+                    style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading, hyphens = Hyphens.Auto),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    listOfNotNull(r.totalMinutes?.let { "$it Min" }, r.platform.label).joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
+                    listOfNotNull(r.platform.label, r.totalMinutes?.let { "$it Min" }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -177,21 +209,26 @@ private fun RecipeCard(r: Recipe, onClick: () -> Unit) {
 @Composable
 private fun SkeletonCard() {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Spacer(Modifier.fillMaxWidth().aspectRatio(4f / 6f))
+        Spacer(Modifier.fillMaxWidth().aspectRatio(4f / 5f))
     }
 }
 
+/** Two empty sticker slots waiting to be filled, then the one sentence that explains the app. */
 @Composable
 private fun EmptyLibrary() {
-    Column(Modifier.padding(top = Spacing.xxl), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Text("Noch keine Rezepte", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-        Text(
-            "Teile ein Kochvideo aus TikTok, Instagram oder YouTube mit Snackable – oder füge den Link hier ein.",
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Spacer(Modifier.height(Spacing.xs))
-        listOf("1. Im Video auf Teilen tippen", "2. Snackable wählen", "3. Rezept prüfen und speichern").forEach {
-            Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val slot = MaterialTheme.colorScheme.outlineVariant
+    Column(Modifier.padding(top = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Canvas(Modifier.fillMaxWidth().height(180.dp)) {
+            val dash = Stroke(width = 2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 8.dp.toPx())))
+            drawCircle(slot, radius = 64.dp.toPx(), center = Offset(size.width * 0.3f, size.height * 0.55f), style = dash)
+            drawCircle(slot, radius = 48.dp.toPx(), center = Offset(size.width * 0.75f, size.height * 0.35f), style = dash)
         }
+        Text("Noch keine Rezepte", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Text(
+            "Teile ein Kochvideo aus TikTok, Instagram oder YouTube mit Snackable oder füge den Link hier ein. " +
+                "Übernommen wird nur, was in der Beschreibung steht.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
