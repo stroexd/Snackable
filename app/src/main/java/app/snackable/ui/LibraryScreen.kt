@@ -75,7 +75,8 @@ fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
     val expanded by remember { derivedStateOf { grid.firstVisibleItemIndex == 0 } }
     val density = LocalDensity.current
     val narrow = with(density) { LocalWindowInfo.current.containerSize.width.toDp() } < 360.dp || density.fontScale >= 1.5f
-    val cols = if (narrow) 1 else 2
+    // Tiles keep their size: 2 columns on a phone, more in landscape or on tablets; 1 when narrow or with huge text.
+    val cols = if (narrow) GridCells.Fixed(1) else GridCells.Adaptive(Sizes.tileMinWidth)
 
     val shown = recipes?.filter { r ->
         (!favoritesOnly || r.favorite) && (query.isBlank() ||
@@ -84,6 +85,7 @@ fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
     }?.sortedByDescending { it.createdAt }
 
     Scaffold(
+        contentWindowInsets = SafeBars,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 text = { Text("Rezept hinzufügen") },
@@ -94,12 +96,12 @@ fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 // M3 clears the label's semantics inside ExtendedFAB; without this TalkBack only says "Button".
-                modifier = Modifier.semantics { contentDescription = "Rezept hinzufügen" },
+                modifier = Modifier.clearSides().semantics { contentDescription = "Rezept hinzufügen" },
             )
         },
     ) { padding ->
         LazyVerticalGrid(
-            columns = GridCells.Fixed(cols),
+            columns = cols,
             state = grid,
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, bottom = Spacing.xxxl * 2),

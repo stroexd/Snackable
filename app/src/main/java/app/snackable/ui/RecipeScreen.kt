@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +30,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,6 +44,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -102,11 +107,13 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
     val photo = thumbFile(filesDir(), r.id)
     val factor = if (r.servings != null && r.servings > 0) servings.toDouble() / r.servings else 1.0
     val uri = LocalUriHandler.current
+    // Landscape phone (~320 dp tall): a floating "Kochen" would sit on the servings stepper, so it moves into the top bar.
+    val shortScreen = isShortScreen()
     val proven = r.ingredients.count { it.sourceLine.isNotBlank() }
 
     Scaffold(
         floatingActionButton = {
-            if (r.steps.isNotEmpty()) {
+            if (r.steps.isNotEmpty() && !shortScreen) {
                 ExtendedFloatingActionButton(
                     text = { Text("Kochen") },
                     icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
@@ -116,28 +123,33 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     // M3 clears the label's semantics inside ExtendedFAB; without this TalkBack only says "Button".
                     // contentWindowInsets is 0 (hero runs under the status bar), so the FAB must clear the navigation bar itself.
-                    modifier = Modifier.navigationBarsPadding().semantics { contentDescription = "Kochen" },
+                    modifier = Modifier.windowInsetsPadding(SafeBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                        .semantics { contentDescription = "Kochen" },
                 )
             }
         },
         contentWindowInsets = WindowInsets(0),
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        // Landscape: keep everything off the side navigation bar and the camera cutout.
+        Box(Modifier.fillMaxSize().padding(padding).windowInsetsPadding(SafeBars.only(WindowInsetsSides.Horizontal))) {
             LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
                 item {
                     // Pastel hero in the recipe's own colour; the photo sits on it as a sticker, the proof sticker overlaps its edge.
                     Box {
                         val withPhoto = hasThumb(photo, r.thumbnailUrl)
+                        // In landscape the full hero would fill the screen: cap it at about half the height.
+                        val heroBody = minOf(Sizes.heroHeight - Spacing.lg, screenHeight() / 2)
+                        val sticker = minOf(Sizes.heroSticker, heroBody - Spacing.xxl)
                         Box(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(bottomStart = Spacing.lg, bottomEnd = Spacing.lg))
                                 .background(MaterialTheme.snack.tile(r.id))
                                 .statusBarsPadding()
-                                .height(if (withPhoto) Sizes.heroHeight - Spacing.lg else Spacing.xxxl + Spacing.md),
+                                .height(if (withPhoto) heroBody else Spacing.xxxl + Spacing.md),
                             contentAlignment = Alignment.BottomCenter,
                         ) {
-                            if (withPhoto) PhotoSticker(photo, r.thumbnailUrl, Sizes.heroSticker, Modifier.padding(bottom = Spacing.md), tilt = -6f)
+                            if (withPhoto) PhotoSticker(photo, r.thumbnailUrl, sticker, Modifier.padding(bottom = Spacing.md), tilt = -6f)
                         }
                         if (proven > 0) ProofSticker(Modifier.align(Alignment.BottomEnd).padding(end = Spacing.md).offset(y = Spacing.sm))
                     }
@@ -316,7 +328,7 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
                     }
                 }
             }
-            TopBar(r, scrolled, vm)
+            TopBar(r, scrolled, vm, cookInBar = shortScreen && r.steps.isNotEmpty())
             // The list scrolls under the navigation bar: give the bar the page colour so text never runs behind its buttons.
             Spacer(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -332,7 +344,7 @@ private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TopBar(r: Recipe, scrolled: Boolean, vm: SnackableViewModel) {
+private fun TopBar(r: Recipe, scrolled: Boolean, vm: SnackableViewModel, cookInBar: Boolean) {
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -348,6 +360,13 @@ private fun TopBar(r: Recipe, scrolled: Boolean, vm: SnackableViewModel) {
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
             FilledTonalIconButton(onClick = vm::back, colors = disc) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") }
+            // Left, next to Back: the top-right corner is where picture-in-picture players usually park.
+            if (cookInBar) {
+                Button(onClick = { vm.open(Screen.Cook(r.id)) }) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, Modifier.size(20.dp))
+                    Text("Kochen", Modifier.padding(start = Spacing.xs))
+                }
+            }
             Text(
                 if (scrolled) r.title else "",
                 Modifier.weight(1f),

@@ -105,6 +105,7 @@ fun EditScreen(r: Recipe, isNew: Boolean, vm: SnackableViewModel) {
     BackHandler { close() }
 
     Scaffold(
+        contentWindowInsets = SafeBars,
         topBar = {
             TopAppBar(
                 title = { Text("Rezept bearbeiten") },

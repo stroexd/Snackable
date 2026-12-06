@@ -7,7 +7,13 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -30,11 +36,33 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import app.snackable.ui.theme.Pill
+import app.snackable.ui.theme.Sizes
 import app.snackable.ui.theme.Spacing
 import app.snackable.ui.theme.ingredientAmount
 import app.snackable.ui.theme.snack
 import java.io.File
+
+/**
+ * System bars plus the camera cutout. In landscape the navigation bar sits at a side and the cutout at the other:
+ * content, FABs and bars must stay clear of both (M3 Scaffold places its FAB ignoring side insets).
+ */
+val SafeBars: WindowInsets
+    @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+/** Keeps a floating button off the side navigation bar and the cutout in landscape. */
+@Composable
+fun Modifier.clearSides(): Modifier = windowInsetsPadding(SafeBars.only(WindowInsetsSides.Horizontal))
+
+/** Landscape phone or split screen: well under a portrait phone's height. Screens trade size for room here. */
+@Composable
+fun isShortScreen(): Boolean = screenHeight() < Sizes.shortScreen
+
+/** Usable window height in dp. */
+@Composable
+fun screenHeight(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
 
 // "Snack-Sticker" building blocks. Screens use these instead of re-styling M3 parts one by one.
 
@@ -108,7 +136,8 @@ fun Wordmark(modifier: Modifier = Modifier) {
 @Composable
 fun BottomButtons(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Spacing.md, vertical = Spacing.sm),
+        modifier.fillMaxWidth().windowInsetsPadding(SafeBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         content = content,
     )

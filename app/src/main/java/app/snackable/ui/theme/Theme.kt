@@ -196,6 +196,10 @@ val Typography.cookStep: TextStyle
 val Typography.cookStepNumber: TextStyle
     get() = displayLarge.copy(fontFeatureSettings = "tnum")
 
+/** Cook mode on a short screen (landscape): one size down so the step text keeps its room. */
+val Typography.cookStepNumberCompact: TextStyle
+    get() = displayMedium.copy(fontFeatureSettings = "tnum")
+
 // ---------- Shape ----------
 // Rule 1: everything tappable is a pill (buttons, chips, FAB, steppers – use [Pill]).
 // Rule 2: everything that holds content has 24-dp corners (cards, tiles, quotes, menus).
@@ -234,6 +238,8 @@ object Sizes {
     val heroSticker = 232.dp       // photo sticker in the hero
     val tileSticker = 136.dp       // photo sticker on a library tile
     val tileArt = 156.dp           // pastel area of a library tile
+    val tileMinWidth = 160.dp      // library grid: adaptive columns, never narrower tiles
+    val shortScreen = 480.dp       // below this height (landscape phone) screens switch to their compact layout
     val buttonHeight = 56.dp       // bottom button groups, extended FAB
     val contentMaxWidth = 640.dp   // reading measure on tablets / landscape
 }

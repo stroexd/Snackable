@@ -72,6 +72,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun AddScreen(vm: SnackableViewModel) {
     Scaffold(
+        contentWindowInsets = SafeBars,
         topBar = {
             TopAppBar(
                 title = { Text(if (vm.addState is AddState.Result) "Rezept gefunden" else "Rezept hinzufügen") },

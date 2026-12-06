@@ -8,9 +8,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -39,6 +38,7 @@ import app.snackable.ui.theme.Sizes
 import app.snackable.ui.theme.Spacing
 import app.snackable.ui.theme.cookStep
 import app.snackable.ui.theme.cookStepNumber
+import app.snackable.ui.theme.cookStepNumberCompact
 import app.snackable.ui.theme.snack
 import kotlinx.coroutines.launch
 
@@ -53,7 +53,9 @@ fun CookScreen(r: Recipe, vm: SnackableViewModel) {
     val scope = rememberCoroutineScope()
     val last = pager.currentPage == r.steps.lastIndex
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.snack.cook).statusBarsPadding().navigationBarsPadding()) {
+    // Landscape: a phone is only ~320 dp tall, so the numeral steps down a size to leave room for the step text.
+    val compact = isShortScreen()
+    Column(Modifier.fillMaxSize().background(MaterialTheme.snack.cook).windowInsetsPadding(SafeBars)) {
         Row(Modifier.fillMaxWidth().padding(end = Spacing.lg), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = vm::back, Modifier.padding(start = Spacing.xxs)) { Icon(Icons.Filled.Close, "Schließen") }
             Text(r.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -65,7 +67,9 @@ fun CookScreen(r: Recipe, vm: SnackableViewModel) {
                 .clearAndSetSemantics { contentDescription = "Schritt ${pager.currentPage + 1} von ${r.steps.size}" },
             verticalAlignment = Alignment.Bottom,
         ) {
-            Text("${pager.currentPage + 1}", style = MaterialTheme.typography.cookStepNumber, color = MaterialTheme.colorScheme.primary)
+            Text(
+                "${pager.currentPage + 1}",
+                style = if (compact) MaterialTheme.typography.cookStepNumberCompact else MaterialTheme.typography.cookStepNumber, color = MaterialTheme.colorScheme.primary)
             Text(
                 " von ${r.steps.size}",
                 Modifier.padding(bottom = Spacing.sm),
