@@ -10,9 +10,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performScrollToNode
+import app.snackable.data.Platform
 import app.snackable.data.Recipe
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.roborazziSystemPropertyOutputDirectory
+import org.junit.After
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,6 +33,12 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36], qualifiers = "w411dp-h891dp-xhdpi")
 class ScreenshotTest {
     @get:Rule val rule = createEmptyComposeRule()
+
+    // A failed shot must not leave its activity open: the next test would talk to it ("Unknown activity").
+    @After fun tearDown() {
+        rule.mainClock.autoAdvance = true
+        closeAll()
+    }
 
     private fun shoot(
         name: String, vararg recipes: Recipe, photos: List<Long> = emptyList(), land: Boolean = false,
@@ -48,6 +60,7 @@ class ScreenshotTest {
             }
             rule.waitForIdle()
             rule.onRoot().captureRoboImage("${roborazziSystemPropertyOutputDirectory()}/${name}${if (land) "_land" else ""}_$mode.png")
+            rule.mainClock.autoAdvance = true // fillDone holds the clock to catch the snackbar
             closeAll()
         }
     }
@@ -137,5 +150,137 @@ class ScreenshotTest {
         rule.onNodeWithContentDescription("Weitere Optionen").performClick()
         rule.onNodeWithText("Bearbeiten").performClick()
         rule.waitForText("Rezept bearbeiten")
+    }
+
+    // ---------- Sprint 6: "Rezepttext einfügen" (DESIGN.md §4.2a, §4.3) ----------
+
+    private val erdnuss = Recipe(
+        4, "Scharfe Erdnuss-Nudeln", null, null, emptyList(), emptyList(), emptyList(), "https://www.instagram.com/reel/abc/",
+        Platform.INSTAGRAM, null, "Scharfe Erdnuss-Nudeln 🥜 Rezept im Video!", createdAt = 4,
+    )
+    private val erdnussText = """
+        Für 2 Portionen, fertig in 15 Minuten.
+        Zutaten:
+        250 g Mie-Nudeln
+        3 EL Erdnussbutter
+        2 EL Sojasoße
+        1 EL Chiliöl
+        1 Zehe Knoblauch
+        2 Frühlingszwiebeln
+        1 TL Ahornsirup
+        1 Limette
+        Zubereitung:
+        1. Nudeln nach Packungsanweisung kochen.
+        2. Erdnussbutter, Sojasoße, Chiliöl und Ahornsirup verrühren.
+        3. Knoblauch fein hacken und unterrühren.
+        4. Nudeln abgießen und mit der Soße mischen.
+        5. Frühlingszwiebeln in Ringe schneiden und darüber streuen.
+        6. Mit Limette servieren.
+    """.trimIndent()
+    private val noRecipeText = "Sooo lecker!! Das Rezept kommt morgen in die Story, folgt mir, damit ihr es nicht verpasst #pasta #foodtok #einfach"
+    private val fetaNoSteps = feta.copy(steps = emptyList())
+    private val fetaNoIngredients = feta.copy(ingredients = emptyList())
+    private val fetaSteps = """
+        Zubereitung:
+        1. Feta und Kirschtomaten in eine Auflaufform geben und mit Olivenöl beträufeln.
+        2. Bei 200 °C etwa 25 Minuten im Ofen backen.
+        3. In der Zeit die Pasta in Salzwasser bissfest kochen.
+        4. Feta und Tomaten zerdrücken und verrühren.
+        5. Die Pasta untermischen.
+        6. Mit Basilikum servieren.
+    """.trimIndent()
+
+    private fun openTitle(title: String) {
+        rule.onNodeWithText(title).performClick()
+        rule.eventually { rule.onAllNodesWithContentDescription("Weitere Optionen").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun openFill(title: String) {
+        openTitle(title)
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Rezepttext einfügen") and hasClickAction())
+        rule.onNode(hasText("Rezepttext einfügen") and hasClickAction()).performClick()
+        rule.waitForText("Rezept erkennen")
+    }
+
+    private fun pasteAndRecognise(text: String) {
+        rule.onNode(hasSetTextAction()).performTextInput(text)
+        rule.onNodeWithText("Rezept erkennen").performClick()
+    }
+
+    @Test fun recipeEmpty() = shoot("recipe_empty", erdnuss, feta, photos = listOf(erdnuss.id)) { openTitle(erdnuss.title) }
+    @Test fun recipeEmptyLandscape() = shoot("recipe_empty", erdnuss, feta, photos = listOf(erdnuss.id), land = true) { openTitle(erdnuss.title) }
+
+    @Test fun recipeNoSteps() = shoot("recipe_no_steps", fetaNoSteps) {
+        openTitle(feta.title)
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Schritte selbst eintragen"))
+    }
+    @Test fun recipeNoStepsLandscape() = shoot("recipe_no_steps", fetaNoSteps, land = true, modes = listOf("light")) {
+        openTitle(feta.title)
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Schritte selbst eintragen"))
+    }
+
+    @Test fun recipeNoIngredients() = shoot("recipe_no_ingredients", fetaNoIngredients) { openTitle(feta.title) }
+
+    @Test fun fillInput() = shoot("fill_input", erdnuss, photos = listOf(erdnuss.id)) { openFill(erdnuss.title) }
+    @Test fun fillInputLandscape() = shoot("fill_input", erdnuss, land = true) { openFill(erdnuss.title) }
+
+    @Test fun fillError() = shoot("fill_error", erdnuss) {
+        offline()
+        openFill(erdnuss.title)
+        pasteAndRecognise(noRecipeText)
+        rule.waitForText("Im Text steht kein Rezept.")
+    }
+    @Test fun fillErrorLandscape() = shoot("fill_error", erdnuss, land = true, modes = listOf("light")) {
+        offline()
+        openFill(erdnuss.title)
+        pasteAndRecognise(noRecipeText)
+        rule.waitForText("Im Text steht kein Rezept.")
+    }
+
+    @Test fun fillPreviewBoth() = shoot("fill_preview_both", erdnuss, photos = listOf(erdnuss.id)) {
+        offline()
+        openFill(erdnuss.title)
+        pasteAndRecognise(erdnussText)
+        rule.waitForText("Das wird ergänzt")
+    }
+    @Test fun fillPreviewBothLandscape() = shoot("fill_preview_both", erdnuss, photos = listOf(erdnuss.id), land = true) {
+        offline()
+        openFill(erdnuss.title)
+        pasteAndRecognise(erdnussText)
+        rule.waitForText("Das wird ergänzt")
+    }
+
+    @Test fun fillPreviewSteps() = shoot("fill_preview_steps", fetaNoSteps) {
+        offline()
+        openFill(feta.title)
+        pasteAndRecognise(fetaSteps)
+        rule.waitForText("Das wird ergänzt")
+    }
+
+    // After "Übernehmen": the snackbar above the "Kochen" FAB. Robolectric's clock would run its 4 s at once, so hold it.
+    @Ignore("Snackbar disappears after a few frames (bug, see FillFlowsTest.snackbarStaysReadable); shoot once fixed")
+    @Test fun fillDone() = shoot("fill_done", erdnuss, photos = listOf(erdnuss.id)) {
+        offline()
+        openFill(erdnuss.title)
+        pasteAndRecognise(erdnussText)
+        rule.waitForText("Das wird ergänzt")
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Übernehmen").performClick()
+        var n = 0
+        while (rule.onAllNodesWithText("8 Zutaten und 6 Schritte ergänzt").fetchSemanticsNodes().isEmpty() && n++ < 200) rule.mainClock.advanceTimeBy(16)
+        check(n < 200) { "snackbar never shown" }
+        rule.mainClock.advanceTimeBy(400) // past the screen transition and the snackbar's fade-in, well before its 4 s
+        rule.onNodeWithText("8 Zutaten und 6 Schritte ergänzt").assertExists()
+    }
+
+    // Add → Manuell (Sprint 6): "Original öffnen" for every platform, buttons fixed at the bottom.
+    @Test fun addManual() = shoot("add_manual") {
+        offline()
+        rule.onNodeWithContentDescription("Rezept hinzufügen").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("https://vm.tiktok.com/ZMabc/")
+        rule.onNodeWithText("Rezept laden").performClick()
+        rule.waitForText("Keine Internetverbindung.")
+        rule.onNodeWithText("Beschreibung manuell einfügen").performClick()
+        rule.waitForText("Original öffnen")
     }
 }
