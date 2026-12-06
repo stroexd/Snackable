@@ -28,10 +28,14 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenshotTest {
     @get:Rule val rule = createEmptyComposeRule()
 
-    private fun shoot(name: String, vararg recipes: Recipe, photos: List<Long> = emptyList(), land: Boolean = false, navigate: () -> Unit = {}) {
-        for (mode in listOf("light", "dark")) {
+    private fun shoot(
+        name: String, vararg recipes: Recipe, photos: List<Long> = emptyList(), land: Boolean = false,
+        modes: List<String> = listOf("light", "dark"), fontScale: Float = 1f, navigate: () -> Unit = {},
+    ) {
+        for (mode in modes) {
             // Orientation before night mode (resource qualifier order); Robolectric swaps width and height for "land".
             RuntimeEnvironment.setQualifiers((if (land) "+land" else "+port") + (if (mode == "dark") "-night" else "-notnight"))
+            if (fontScale != 1f) RuntimeEnvironment.setFontScale(fontScale)
             clearStore()
             seed(*recipes)
             photos.forEach(::seedPhoto)
@@ -88,6 +92,28 @@ class ScreenshotTest {
         // Short screen: "Kochen" sits in the top bar as a plain button instead of the FAB.
         rule.onNode(hasText("Kochen") and hasClickAction()).performClick()
         rule.eventually { rule.onAllNodesWithContentDescription("Schritt 1 von 3").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    // A ~550 character step (DESIGN.md §4.4): no scrolling, split over pages with "Teil 1 von n".
+    private val longFeta = feta.copy(steps = listOf(deText(550)) + feta.steps.drop(1))
+
+    @Test fun cookLong() = shoot("cook_long", longFeta, dal, nudeln) {
+        openFeta()
+        rule.onNodeWithContentDescription("Kochen").performClick()
+        rule.eventually { rule.onAllNodesWithContentDescription("Schritt 1 von 3, Teil 1 von ", substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun cookLongLandscape() = shoot("cook_long", longFeta, dal, nudeln, land = true) {
+        openFeta()
+        rule.onNode(hasText("Kochen") and hasClickAction()).performClick()
+        rule.eventually { rule.onAllNodesWithContentDescription("Schritt 1 von 3, Teil 1 von ", substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    // 200 % font size: the largest the system offers; the text still never scrolls.
+    @Test fun cookLongFont200() = shoot("cook_long_font200", longFeta, dal, nudeln, modes = listOf("light"), fontScale = 2f) {
+        openFeta()
+        rule.onNodeWithContentDescription("Kochen").performClick()
+        rule.eventually { rule.onAllNodesWithContentDescription("Schritt 1 von 3, Teil 1 von ", substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun cookDone() = shoot("cook_done", feta, dal, nudeln) {
