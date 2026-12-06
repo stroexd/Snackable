@@ -174,3 +174,6 @@
 | 3 | Kontraste der DESIGN-Selbstprüfung (§2.1, §7) bei jedem UI- oder Bibliotheks-Update aus den Screenshots nachmessen. | ab sofort |
 | 4 | Gerätecheck Sprints 4 + 5 gesammelt mit Sprint 6 (Liste: Predictive Back, Edge-to-Edge/IME, Zeilenhöhe Kochmodus bei 200 %, Querformat, Teilen/Video/Instagram/Kamera, deaktivierter „Rezept laden“). | offen (Nutzer) |
 
+**Nachtrag CI-Absturz:** Der Retro-Commit (reine Doku) war in CI rot – derselbe Robolectric-Abbruch wie in Sprint 3 („JniConstants: Class not found: java/nio/FloatBuffer“), diesmal im Migrationstest. Ursache per gdb gemessen: Robolectrics native Grafik hat zwei einmalige Einrichtungen; Sprint 3 hatte nur die erste (erstes Bitmap) auf den Test-Thread vorgezogen. Die zweite (Klassensuche von `JniConstants`) startet erst beim ersten `BitmapFactory.decodeFile` – in der App auf `Dispatchers.IO` (`Thumb.kt`). Fix nur im Testcode (`UiKit.kt` `warmUpNativeGraphics()`, aus `clearStore()` und `launch()`), danach lokal 3× und in CI zweimal grün. Lehre: Der Sprint-3-Fix war eine Vermutung („Hintergrund-Thread fasst Bitmap an“), nicht gemessen; ein sporadischer Fehler gilt erst als behoben, wenn die Ursache belegt ist.
+| 5 | Sporadische CI-Fehler: Ursache messen (Debugger, Logs), nicht nur Symptom abfangen; Fix mehrfach laufen lassen. | ab sofort |
+
