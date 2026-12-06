@@ -141,3 +141,36 @@
 | 3 | CODE-Aufträge enthalten: „Weicht die Umsetzung von der Spec ab, stoppen und melden statt umsetzen.“ | ab sofort |
 | 4 | Backlog: Mindestfüllung pro Seite prüfen (z. B. kurze Restsätze mit der Nachbarseite zusammenlegen, wenn sie bei 24 sp passen), Entscheidung nach T3. | Backlog |
 
+## Sprint 5: Plattform auf Stand (06.12.2026)
+
+**Ziel:** aktuelle Werkzeuge und Bibliotheken, targetSdk 36, Abläufe unverändert, jeder Schritt erst nach grüner CI. Team: PM (Plan), CODE (drei Schritte), TEST (unabhängige Prüfung), Koordinator (Entscheidungen mit dem Nutzer, Merge).
+
+| Kennzahl | Vorher | Nachher |
+|---|---|---|
+| Gradle / AGP / Kotlin | 8.14.3 / 8.13.2 / 2.2.21 | 9.9.3 / 9.5.3 / 2.5.0 |
+| compileSdk / targetSdk | 35 / 35 | 37.2 / 36 |
+| Compose-BOM / activity / lifecycle | 2025.06.01 / 1.10.1 / 2.9.1 | 2026.12.00 / 1.13.0 / 2.11.1 |
+| Release-APK | 1 371 038 Byte | 1 534 204 Byte (+12 %, Budget per Nutzerentscheidung ≤ 1,55 MB) |
+| Tests / Lint / CI | 115 / 0 / grün | 115 / 0 / viermal grün |
+
+### Was gut lief
+- **Stoppen statt improvisieren** (Retro-Maßnahme S4-3) hat zweimal gegriffen: compileSdk 37 statt 36 und fehlende Icons; dann +166 KB APK und neue Optik. Beide Male hat der Nutzer entschieden, nicht der Code.
+- **Kleine Schritte mit CI dazwischen:** Schritt 1 (Werkzeuge) war für sich grün und sogar etwas kleiner; Probleme ließen sich klar Schritt 2 zuordnen.
+- **Eigene Regeln als Prüfstein:** Der neue Chip-Rahmen (1,24:1) wäre mit „neue Optik übernehmen“ durchgerutscht; die Kontrastregel aus DESIGN.md §2.1 hat ihn gestoppt.
+- **Unabhängige TEST-Prüfung** hat eine Änderung gefunden, die CODE nicht gemeldet hatte (deaktivierter Knopf), und eine falsche Selbstprüfung in DESIGN.md §7 aufgedeckt.
+
+### Was schlecht lief (und warum)
+1. **Plan auf Vermutung gebaut.** Der PM-Plan ging von „targetSdk 36 reicht für die Bibliotheken“ aus; tatsächlich verlangen sie compileSdk 37.1+. Ursache: Versionsanforderungen nicht vorab aus den AAR-Metadaten gelesen.
+2. **Sprintziel „für den Nutzer ändert sich nichts“ nicht haltbar.** Jedes Compose-Update ab Mitte 2026 kostet ~150 KB und ändert Details der Optik. Das Ziel war zu absolut formuliert.
+3. **DESIGN.md §7 war schon vorher falsch** („kein deaktivierter Button < 3:1“, real 2,30). Selbstprüfungen wurden einmal geschrieben und nie nachgemessen.
+4. **Gerätecheck fehlt weiter** (Sprint 4 und jetzt 5); targetSdk 36 bringt Verhalten, das Robolectric nicht sieht (Predictive Back, Edge-to-Edge-Pflicht, elegantTextHeight).
+5. **Umgebung:** Maven Central drosselt weiter (HTTP 429); Builds brauchen `--max-workers=1` und Wiederholungen.
+
+### Maßnahmen
+| # | Maßnahme | Status |
+|---|---|---|
+| 1 | Bibliotheks-Updates: vorher `minCompileSdk` und transitive Änderungen aus den AAR-/POM-Metadaten lesen, dann planen. | ab sofort |
+| 2 | Update-Sprints mit Budget statt „nichts ändert sich“: APK-Grenze und erlaubte Optik-Abweichungen vorher festlegen. | ab sofort |
+| 3 | Kontraste der DESIGN-Selbstprüfung (§2.1, §7) bei jedem UI- oder Bibliotheks-Update aus den Screenshots nachmessen. | ab sofort |
+| 4 | Gerätecheck Sprints 4 + 5 gesammelt mit Sprint 6 (Liste: Predictive Back, Edge-to-Edge/IME, Zeilenhöhe Kochmodus bei 200 %, Querformat, Teilen/Video/Instagram/Kamera, deaktivierter „Rezept laden“). | offen (Nutzer) |
+

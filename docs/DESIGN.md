@@ -195,7 +195,7 @@ Wenige, zustandsgebundene Bewegungen; 150–250 ms, M3-Easing (`EmphasizedDecele
 | Kein Kicker/Eyebrow, keine Karten-Raster aus Icon+Titel+Text | ✔ (gefixt: Leerzustand ohne Illustration, Anleitung als Text) |
 | Kein Emoji/Sparkle/Lila/Glas/Verlauf | ✔ (gefixt: Hero-Bar ohne Scrim-Verlauf, Tonal-Buttons stattdessen) |
 | Leer/Lade/Fehler-Zustände | ✔ je Screen; kein Foto = Pastellfläche ohne Sticker |
-| Disabled-Kontrast | ✔ kein deaktivierter Button mit < 3:1 sichtbar (Kochmodus „Zurück“ auf Schritt 1 ausgeblendet) |
+| Disabled-Kontrast | ✘ offen: „Rezept laden“ (deaktiviert) hat 1,72 hell / 2,20 dunkel (seit material3 1.5; vorher schon 2,30 hell) – Backlog in PROJECT.md. Kochmodus „Zurück“ auf der ersten Seite bleibt ausgeblendet. |
 | Eigene Display-Schrift? | Ja: Unbounded gebündelt (OFL, Latin-Subset, keine Abhängigkeit), nur für Namen/Titel (2.2) |
 
 ## 8. README-Hero (stageshow-Spezifikation, noch nicht bauen)

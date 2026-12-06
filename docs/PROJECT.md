@@ -35,6 +35,7 @@ Ergebnis: C1–C4, T1, T2 erledigt; 115 Tests grün, Lint ohne Befund, CI grün,
 - Hinweis, dass Mengen im Schritttext für die Original-Portionen gelten (Kochmodus kennt den Portionsregler nicht).
 - Timer aus Zeitangaben im Text: nur auf Nutzerwunsch (Benachrichtigung, Alarm-Berechtigung – Scope-Frage, derzeit Out of Scope).
 - Tests: `createEmptyComposeRule` veraltet → v2-API mit StandardTestDispatcher (ändert Test-Timing, eigener Schritt).
+- Deaktivierter Knopf „Rezept laden“ (Hinzufügen, leeres Feld): Textkontrast hell 1,72 / dunkel 2,20 (material3 1.5; vorher 2,30 / 3,05). WCAG nimmt deaktivierte Controls aus, DESIGN.md §7 verlangt aber ≥ 3:1 → `disabledContentColor` setzen oder Regel anpassen (DESIGN entscheidet).
 
 **Sprint 5 (06.12.2026): Plattform auf Stand.** Ziel: aktuelle Plattform und Bibliotheken, Abläufe unverändert, CI grün. Drei Schritte, jeder erst nach grüner CI.
 - Versionen: Gradle 8.14.3 → 9.9.3, AGP 8.13.2 → 9.5.3 (Kotlin eingebaut, Plugin `org.jetbrains.kotlin.android` entfällt; das Compose-Plugin hebt den Kotlin-Gradle-Plugin auf 2.5.0), Kotlin 2.2.21 → 2.5.0, targetSdk 35 → 36, compileSdk 35 → 37.2, Compose-BOM 2025.06.01 → 2026.12.00 (ui 1.13.1, material3 1.5.0), activity-compose 1.10.1 → 1.13.0, lifecycle 2.9.1 → 2.11.1. Robolectric 4.18.1 und Roborazzi 1.81.0 waren schon aktuell; Robolectric-Tests laufen mit `@Config(sdk = [36])`.
