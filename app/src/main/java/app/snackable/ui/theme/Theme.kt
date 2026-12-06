@@ -19,7 +19,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.snackable.R
 
@@ -188,17 +191,16 @@ val Typography.ingredientAmount: TextStyle
 val Typography.sourceQuote: TextStyle
     get() = bodyMedium.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp)
 
-/** Cook mode: the step instruction. */
+/**
+ * Cook mode: the step instruction. Set at [Sizes.cookStepMax] and shrunk down to [Sizes.cookStepMin] to fit;
+ * the line height is relative so it shrinks along. Hyphenation and paragraph breaking keep the right edge calm.
+ */
 val Typography.cookStep: TextStyle
-    get() = displaySmall
+    get() = displaySmall.copy(lineHeight = 1.333.em, hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph)
 
 /** Cook mode: the big step numeral ("3"). */
 val Typography.cookStepNumber: TextStyle
     get() = displayLarge.copy(fontFeatureSettings = "tnum")
-
-/** Cook mode on a short screen (landscape): one size down so the step text keeps its room. */
-val Typography.cookStepNumberCompact: TextStyle
-    get() = displayMedium.copy(fontFeatureSettings = "tnum")
 
 // ---------- Shape ----------
 // Rule 1: everything tappable is a pill (buttons, chips, FAB, steppers – use [Pill]).
@@ -242,6 +244,9 @@ object Sizes {
     val shortScreen = 480.dp       // below this height (landscape phone) screens switch to their compact layout
     val buttonHeight = 56.dp       // bottom button groups, extended FAB
     val contentMaxWidth = 640.dp   // reading measure on tablets / landscape
+    val cookRail = 176.dp          // cook mode in landscape: left column with close, numeral and progress
+    val cookStepMax = 30.sp        // cook-mode step text: largest size ...
+    val cookStepMin = 24.sp        // ... and smallest (x-height ~1.9 mm, readable from the stove); below this it splits
 }
 
 /** Motion durations (ms). Use with tween(); honour the system animator scale (Compose does by default). */

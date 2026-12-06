@@ -137,6 +137,7 @@ app/src/main/java/app/snackable/
   ui/Kit.kt                gemeinsame Bausteine: Sticker, Wortmarke, BottomButtons, Feldfarben, Insets
   ui/Thumb.kt              Foto-Store (siehe „Bilder“)
   ui/LibraryScreen.kt  ui/AddScreen.kt  ui/RecipeScreen.kt (+ RecipeParts.kt)  ui/CookScreen.kt  ui/EditScreen.kt
+  ui/StepPages.kt          Kochmodus: Schritt an Satzgrenzen auf Seiten teilen (reines Kotlin, Messung als Funktion übergeben)
 app/src/test/java/app/snackable/extract/   Unit-Tests der Parser (+ live/LiveLinksTest, nur von Hand)
 app/src/test/java/app/snackable/ui/        Robolectric-Abläufe, Roborazzi-Screenshots, Foto-Mathematik
 ```

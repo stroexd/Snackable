@@ -8,6 +8,21 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,7 +79,6 @@ import app.snackable.ui.theme.Sizes
 import app.snackable.ui.theme.Spacing
 import app.snackable.ui.theme.cookStep
 import app.snackable.ui.theme.cookStepNumber
-import app.snackable.ui.theme.cookStepNumberCompact
 import app.snackable.ui.theme.snack
 import java.io.File
 import kotlinx.coroutines.launch
@@ -76,68 +90,167 @@ fun CookScreen(r: Recipe, vm: SnackableViewModel) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
-    val pager = rememberPagerState { r.steps.size }
-    val scope = rememberCoroutineScope()
-    val last = pager.currentPage == r.steps.lastIndex
     var finished by rememberSaveable { mutableStateOf(false) }
-
-    // Landscape: a phone is only ~320 dp tall, so the numeral steps down a size to leave room for the step text.
+    // Landscape: a phone is only ~320 dp tall, so progress moves into a left column and the text gets the full height.
     val compact = isShortScreen()
     Column(Modifier.fillMaxSize().background(MaterialTheme.snack.cook).windowInsetsPadding(SafeBars)) {
-        Row(Modifier.fillMaxWidth().padding(end = Spacing.lg), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = vm::back, Modifier.padding(start = Spacing.xxs)) { Icon(Icons.Filled.Close, "Schließen") }
-            Text(r.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (finished || !compact) {
+            Row(Modifier.fillMaxWidth().padding(end = Spacing.lg), verticalAlignment = Alignment.CenterVertically) {
+                CloseButton(vm)
+                Text(r.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
-        if (finished) {
-            CookDone(r, vm, compact, Modifier.weight(1f))
-            return@Column
+        if (finished) CookDone(r, vm, compact, Modifier.weight(1f))
+        else CookSteps(r, vm, compact, onFinish = { finished = true }, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun CloseButton(vm: SnackableViewModel) =
+    IconButton(onClick = vm::back, Modifier.padding(start = Spacing.xxs)) { Icon(Icons.Filled.Close, "Schließen") }
+
+/** One pager page: a whole step or one part of it. [start] is where the part begins in the step. */
+private class CookPage(val step: Int, val part: Int, val parts: Int, val text: String, val start: Int)
+
+/** Steps that fit whole stay whole; the others are split (DESIGN.md §4.4.5). A split step loses the room of the "Teil" line. */
+private fun cookPages(steps: List<String>, fitsWhole: (String) -> Boolean, fitsPart: (String) -> Boolean): List<CookPage> =
+    steps.flatMapIndexed { i, step ->
+        val texts = if (fitsWhole(step.trim())) listOf(step.trim()) else stepPages(step, fitsPart)
+        var from = 0
+        texts.mapIndexed { k, text ->
+            val start = step.indexOf(text, from).coerceAtLeast(0).also { from = it + text.length }
+            CookPage(i, k + 1, texts.size, text, start)
         }
-        // The numeral is the progress: big enough to read from the stove.
-        Row(
-            Modifier
-                .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md)
-                .clearAndSetSemantics { contentDescription = "Schritt ${pager.currentPage + 1} von ${r.steps.size}" },
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Text(
-                "${pager.currentPage + 1}",
-                style = if (compact) MaterialTheme.typography.cookStepNumberCompact else MaterialTheme.typography.cookStepNumber, color = MaterialTheme.colorScheme.primary)
-            Text(
-                " von ${r.steps.size}",
-                Modifier.padding(bottom = Spacing.sm),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    }
+
+/**
+ * The step pages. The step text never scrolls: each page takes the largest size from 30 down to 24 sp that fits,
+ * and a step that does not fit at 24 sp is split over several pages. The split is measured against the room the text
+ * really gets, so everything with a height here is fixed (numeral row, buttons) and the pager takes the rest.
+ */
+@Composable
+private fun CookSteps(r: Recipe, vm: SnackableViewModel, compact: Boolean, onFinish: () -> Unit, modifier: Modifier) {
+    val scope = rememberCoroutineScope()
+    val measurer = rememberTextMeasurer()
+    val type = MaterialTheme.typography
+    val stepStyle = type.cookStep.copy(color = MaterialTheme.colorScheme.onSurface)
+    val numberStyle = type.cookStepNumber.copy(color = MaterialTheme.colorScheme.primary)
+    val progressStyle = type.titleLarge.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // Rotation or a new font size re-splits the steps; this keeps the reader on the part with the same first sentence.
+    var anchorStep by rememberSaveable { mutableIntStateOf(0) }
+    var anchorAt by rememberSaveable { mutableIntStateOf(0) }
+
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val density = LocalDensity.current
+        val progressLine = measurer.measure("Teil", progressStyle).size.height
+        val footer = with(density) { (Sizes.cookButtonHeight + Spacing.sm * 2 + Spacing.xs).roundToPx() }
+        val gutter = with(density) { Spacing.lg.roundToPx() }
+        val maxText = with(density) { Sizes.contentMaxWidth.roundToPx() }
+        // Portrait: numeral row on top, the "Teil" line sits at the top of the page. Landscape: both in the left column.
+        val numberRow = if (compact) 0 else with(density) { Spacing.md.roundToPx() } +
+            maxOf(measurer.measure("0", numberStyle).size.height, progressLine + with(density) { Spacing.sm.roundToPx() })
+        val textWidth: Int
+        val textHeight: Int
+        if (compact) {
+            textWidth = minOf(constraints.maxWidth - with(density) { Sizes.cookRail.roundToPx() } - gutter, maxText)
+            textHeight = constraints.maxHeight - footer - gutter
+        } else {
+            textWidth = minOf(constraints.maxWidth - 2 * gutter, maxText)
+            textHeight = constraints.maxHeight - numberRow - footer - 2 * gutter
+        }
+        val partLine = if (compact) 0 else progressLine
+        val pages = remember(r.steps, measurer, stepStyle, textWidth, textHeight, partLine) {
+            val smallest = stepStyle.copy(fontSize = Sizes.cookStepMin)
+            fun fits(height: Int) = { text: String ->
+                !measurer.measure(text, smallest, constraints = Constraints(maxWidth = textWidth.coerceAtLeast(0), maxHeight = height.coerceAtLeast(0))).hasVisualOverflow
+            }
+            cookPages(r.steps, fits(textHeight), fits(textHeight - partLine))
+        }
+        val pager = rememberPagerState { pages.size }
+        LaunchedEffect(pages) {
+            val target = pages.indexOfLast { it.step == anchorStep && it.start <= anchorAt }
+            if (target >= 0 && target != pager.currentPage) pager.scrollToPage(target)
+            snapshotFlow { pager.currentPage }.collect { i -> pages.getOrNull(i)?.let { anchorStep = it.step; anchorAt = it.start } }
+        }
+        if (pages.isEmpty()) return@BoxWithConstraints
+        // After a rotation the restored page can lie past the new, shorter list until the effect above has moved it.
+        val current = pages[pager.currentPage.coerceAtMost(pages.lastIndex)]
+        val stepNumber = "${current.step + 1}"
+        val ofSteps = "von ${r.steps.size}"
+        val partOf = if (current.parts > 1) "Teil ${current.part} von ${current.parts}" else null
+        // TalkBack reads progress and text again after Weiter/Zurück: "Schritt 3 von 7, Teil 1 von 2".
+        val progress = Modifier.clearAndSetSemantics {
+            contentDescription = "Schritt $stepNumber $ofSteps" + (partOf?.let { ", $it" } ?: "")
+            liveRegion = LiveRegionMode.Polite
+        }
+        // The numeral never wraps ("101 von 105" stays on one line); if it has to, it gets smaller.
+        val numeral = @Composable { m: Modifier ->
+            BasicText(stepNumber, m, style = numberStyle, maxLines = 1, autoSize = TextAutoSize.StepBased(maxFontSize = numberStyle.fontSize))
+        }
+        val stepText = @Composable { page: CookPage, m: Modifier ->
+            BasicText(
+                page.text,
+                m.widthIn(max = Sizes.contentMaxWidth).semantics { liveRegion = LiveRegionMode.Polite },
+                style = stepStyle,
+                autoSize = TextAutoSize.StepBased(Sizes.cookStepMin, Sizes.cookStepMax, 0.25.sp),
             )
         }
-        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.Top) { page ->
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.lg).widthIn(max = Sizes.contentMaxWidth),
-            ) {
-                Text(r.steps[page], style = MaterialTheme.typography.cookStep)
-            }
-        }
-        BottomButtons(Modifier.padding(bottom = Spacing.xs)) {
-            // On step 1 there is nothing to go back to: leave the slot empty instead of a low-contrast disabled button.
-            if (pager.currentPage > 0) {
-                Button(
-                    onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
-                    modifier = Modifier.weight(1f).height(Sizes.cookButtonHeight),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                ) { Text("Zurück", style = MaterialTheme.typography.titleMedium) }
-            } else {
-                Spacer(Modifier.weight(1f))
-            }
-            Button(
-                onClick = {
-                    if (last) finished = true else {
-                        scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+
+        Column(Modifier.fillMaxSize()) {
+            if (compact) {
+                Row(Modifier.weight(1f)) {
+                    Column(Modifier.width(Sizes.cookRail)) {
+                        CloseButton(vm)
+                        Column(Modifier.padding(horizontal = Spacing.lg).then(progress)) {
+                            numeral(Modifier)
+                            Text(ofSteps, style = progressStyle)
+                            if (partOf != null) Text(partOf, style = progressStyle)
+                        }
                     }
-                },
-                modifier = Modifier.weight(1f).height(Sizes.cookButtonHeight),
-            ) { Text(if (last) "Fertig" else "Weiter", style = MaterialTheme.typography.titleMedium) }
+                    HorizontalPager(pager, Modifier.weight(1f).fillMaxHeight(), verticalAlignment = Alignment.Top) { i ->
+                        stepText(pages[i], Modifier.padding(top = Spacing.lg, end = Spacing.lg))
+                    }
+                }
+            } else {
+                Row(
+                    Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md)
+                        .height(with(density) { (numberRow - Spacing.md.roundToPx()).toDp() }).then(progress),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    numeral(Modifier.weight(1f, fill = false))
+                    Text(" $ofSteps", Modifier.padding(bottom = Spacing.sm), style = progressStyle, maxLines = 1, softWrap = false)
+                }
+                HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.Top) { i ->
+                    val page = pages[i]
+                    Column(Modifier.fillMaxSize().padding(horizontal = Spacing.lg)) {
+                        // Directly under the numeral row; read out as part of the progress above.
+                        if (page.parts > 1) {
+                            Text("Teil ${page.part} von ${page.parts}", Modifier.clearAndSetSemantics {}, style = progressStyle, maxLines = 1, softWrap = false)
+                        }
+                        stepText(page, Modifier.padding(vertical = Spacing.lg))
+                    }
+                }
+            }
+            BottomButtons(Modifier.padding(bottom = Spacing.xs)) {
+                // On the very first page there is nothing to go back to: leave the slot empty instead of a low-contrast disabled button.
+                if (pager.currentPage > 0) {
+                    Button(
+                        onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
+                        modifier = Modifier.weight(1f).height(Sizes.cookButtonHeight),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                    ) { Text("Zurück", style = MaterialTheme.typography.titleMedium) }
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                val last = pager.currentPage >= pages.lastIndex
+                Button(
+                    onClick = { if (last) onFinish() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                    modifier = Modifier.weight(1f).height(Sizes.cookButtonHeight),
+                ) { Text(if (last) "Fertig" else "Weiter", style = MaterialTheme.typography.titleMedium) }
+            }
         }
     }
 }

@@ -6,9 +6,12 @@ import android.graphics.BitmapFactory
 import android.provider.MediaStore
 import android.view.View
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.performScrollTo
@@ -181,6 +184,39 @@ class FlowsTest {
         rule.onNodeWithText("Aus der Galerie wählen").assertIsDisplayed()
         rule.onNodeWithText("Fertig").performClick()
         rule.onNodeWithText("Zutaten").assertIsDisplayed()
+    }
+
+    @Test fun longStepIsSplitNeverScrolled() {
+        // ~800 characters of prose: more than fits at 24 sp, so it is spread over pages ("Teil 1 von n").
+        val long = "Den Backofen auf 200 °C Ober-/Unterhitze vorheizen und ein Blech mit Backpapier auslegen. " +
+            "Die Kartoffeln schälen, in ca. 2 cm große Würfel schneiden und in einer großen Schüssel mit 2 EL Olivenöl, " +
+            "Salz, Pfeffer und dem gehackten Rosmarin gründlich mischen. Auf dem Blech verteilen und ca. 25 Min. backen, " +
+            "dabei nach der Hälfte der Zeit einmal wenden, damit sie von allen Seiten knusprig werden. In der Zwischenzeit " +
+            "den Feta zerbröseln, die Frühlingszwiebeln in feine Ringe schneiden und z. B. mit etwas Zitronensaft, Honig " +
+            "und einer Prise Chili vermengen. Die Tomaten halbieren, mit Knoblauch und Basilikum mischen und kurz ziehen " +
+            "lassen. Sobald die Kartoffeln goldbraun sind, alles auf einer großen Platte anrichten, den Feta darüber " +
+            "streuen und mit dem restlichen Olivenöl beträufeln.\nSofort servieren, solange die Kartoffeln noch heiß sind."
+        seed(feta.copy(steps = listOf(long, "Guten Appetit.")))
+        launch()
+        rule.onNodeWithText(feta.title).performClick()
+        rule.onNodeWithContentDescription("Kochen").performClick()
+        val progress = rule.onNode(hasContentDescription("Schritt 1 von 2, Teil 1 von ", substring = true))
+        assertEquals(LiveRegionMode.Polite, progress.fetchSemanticsNode().config[SemanticsProperties.LiveRegion])
+        val parts = progress.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single().substringAfterLast(" ").toInt()
+        val stepText = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
+        val seen = mutableListOf<String>()
+        for (part in 1..parts) {
+            rule.onNodeWithContentDescription("Schritt 1 von 2, Teil $part von $parts").assertIsDisplayed()
+            rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).assertCountEquals(0)
+            seen += rule.onNode(stepText).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("") { it.text }
+            rule.onNodeWithText("Weiter").performClick()
+        }
+        // Nothing added or dropped: the parts give the step back, up to whitespace.
+        assertEquals(long.filterNot { it.isWhitespace() }, seen.joinToString("").filterNot { it.isWhitespace() })
+        rule.onNodeWithContentDescription("Schritt 2 von 2").assertIsDisplayed()
+        rule.onNodeWithText("Fertig").assertIsDisplayed()
+        rule.onNodeWithText("Zurück").performClick()
+        rule.onNodeWithContentDescription("Schritt 1 von 2, Teil $parts von $parts").assertIsDisplayed()
     }
 
     @Test fun editTitlePersists() {
