@@ -13,11 +13,33 @@
 - Instagram: Einfache HTTP-Abrufe bekommen nur die Login-Seite, ein echter Browser ohne Login dagegen die vollständigen Vorschau-Tags (`og:description` mit der Beschreibung). Deshalb lädt die App den Beitrag bei Bedarf in einer unsichtbaren WebView (`BrowserMeta.kt`), liest nur `og:description`/`og:image` und löscht danach Cookies, Cache und Seitenspeicher. Kein Login, keine neue Abhängigkeit, meist ca. 2,5 s (Abbruch nach 15 s). Klappt auch das nicht, bleibt der manuelle Weg (US4) mit „Beitrag öffnen“ und „Einfügen“. Fremde Bot-Kennungen werden nicht vorgetäuscht.
 - Ergebnis: YouTube 10/10 verfügbare Videos mit Rezept (3 Links sind gelöscht und zeigen die richtige Meldung), TikTok 6/6 (vorher 0/6).
 
+**Sprint 4 (06.12.2026): Kochmodus ohne Scrollen.** Ziel: „Ich will als Nutzer nicht in der Kochansicht scrollen müssen.“ Gemessen (TEST, Robolectric, ohne Systemleisten): ohne Scrollen passen hochkant ~290 Zeichen, quer ~150 (auf dem Gerät mit Leisten eher ~250 / ~100), bei 200 % Schrift quer nur 75; echte Prosa-Schritte haben bis 370+ Zeichen. Freigegebene Lösung (DESIGN, Mockups vom Nutzer freigegeben): Schrift 30 → min. 24 sp, dann Teilen an Satzgrenzen („Teil 1 von 2“), Querformat mit Seitenspalte (DESIGN.md §4.4).
+
+| ID | Rolle | Aufgabe | Akzeptanz |
+|---|---|---|---|
+| D1 | DESIGN | Spec §4.4/§6, Mockups hoch/quer, hell/dunkel, 100/200 % | erledigt, freigegeben |
+| C1 | CODE | Teilungslogik als reine Funktion (ohne `android.*`): Satzgrenzen, Abkürzungen, Wortgrenzen-Fallback, Wortlaut bleibt | Unit-Tests grün |
+| C2 | CODE | `CookScreen.kt`: Seiten aus Schritten, autoSize 30→24 sp, „Teil x von y“, Weiter/Zurück/Fertig über Seiten, Ziffernzeile einzeilig | kein vertikaler Scroll-Knoten mehr |
+| C3 | CODE | Querformat mit Seitenspalte 176 dp; Textbreite höchstens `contentMaxWidth` | Screenshot quer |
+| C4 | CODE | TalkBack: Fortschritt + Text als `liveRegion` | Semantik-Test |
+| T1 | TEST | `CookFitTest`: 550/800-Zeichen-Schritt hoch/quer × fs 1.0/1.3/2.0 und 360×640 → nie scrollen, Text vollständig, Buttons sichtbar; mit simulierten Systemleisten | grün |
+| T2 | TEST | Roborazzi `cook_long*` hoch/quer, hell/dunkel, 200 %; bestehende Kochmodus-Screenshots nur mit begründetem Diff | Bilder angesehen |
+| T3 | Nutzer | Gerätecheck nach UI-DoD (§5) mit einem langen Rezept | Rückmeldung |
+
+**Backlog (aus Sprint-4-Prüfung):**
+- F1: Versehentliches Zurück im Kochmodus → nächstes „Kochen“ startet wieder bei Schritt 1 (`MainActivity.kt` BackHandler, `CookScreen.kt` Pager-State).
+- F2: Prozesstod (z. B. beim Wechsel zum Originalvideo) → Kochmodus und Schritt weg; Navigationsstapel im ViewModel ist nicht gesichert (`SnackableViewModel.kt`).
+- Zutatenliste im Kochmodus abrufbar (nur als Liste, keine geratene Zuordnung zum Schritt).
+- Hinweis, dass Mengen im Schritttext für die Original-Portionen gelten (Kochmodus kennt den Portionsregler nicht).
+- Timer aus Zeitangaben im Text: nur auf Nutzerwunsch (Benachrichtigung, Alarm-Berechtigung – Scope-Frage, derzeit Out of Scope).
+
+**Sprint 5 (geplant): Plattform auf Stand.** targetSdk 36, Gradle 9, AGP 9 (Kotlin eingebaut), Kotlin 2.5, Compose-BOM/activity/lifecycle aktuell; für den Nutzer ändert sich nichts, APK ≤ 1,4 MB, CI grün. Plan der PM-Rolle: Wrapper/AGP → SDK 36 + Bibliotheken + Robolectric `@Config(sdk)` + CI-Plattform → Doku; jeder Schritt erst nach grüner CI.
+
 **Offen:**
 - Instagram-Weg über die WebView mit mehreren echten Reels auf dem Gerät nachmessen (Trefferquote, Dauer); der Live-Lauf `LiveLinksTest` kann ihn nicht prüfen, weil er ohne Android läuft.
 - linktr.ee-/Link-Sammlungen als Zwischenschritt zur Rezeptseite auflösen (derzeit bewusst ausgefiltert, siehe Out of Scope).
 - Rezepte, die nur im Video gesprochen werden, fehlen ohne YouTube-Untertitel.
-- SDK-/Library-Updates (targetSdk 36, AGP 9) als eigener Schritt.
+- SDK-/Library-Updates (targetSdk 36, AGP 9): Sprint 5.
 
 ## 1. Vision & Zielgruppe
 

@@ -134,11 +134,20 @@ Top-App-Bar „Rezept hinzufügen“ (im Ergebnis „Rezept gefunden“), Schlie
 
 ### 4.4 Kochmodus
 Vollbild auf Kochmodus-Grund (`snack.cook`, warmes Gelb / tiefes Oliv), `FLAG_KEEP_SCREEN_ON`, Systemleisten bleiben. Gutter 24.
+**Regel: Der Schritttext scrollt nie** – nicht hochkant, nicht quer, nicht bei 200 % Schrift (Sprint 4, Nutzerwunsch: beim Kochen hat man keine Hand zum Scrollen frei).
 1. Kopf: Schließen-Icon links, daneben der Rezeptname (`titleSmall`, einzeilig).
-2. **Die Ziffer ist der Fortschritt:** „2“ in `cookStepNumber` (96 sp, primary) + „von 7“ (`titleLarge onSurfaceVariant`); für TalkBack zusammen „Schritt 2 von 7“. Kein Fortschrittsbalken.
-3. Mitte (scrollbar): Schritttext `cookStep` (30 sp, 600).
-4. Fuß (fest): zwei Pillen, je halbe Breite, 72 dp hoch, Abstand 12: weiß „Zurück“ (auf Schritt 1 **ausgeblendet**, Platz bleibt leer) · **Primär** „Weiter“ → letzter Schritt „Fertig“.
-Wischen horizontal = `HorizontalPager`. „Fertig“ → **Abschluss-Seite** (gleicher Grund, Ziffer weg): gestrichelter Kreis mit Kamera (200 dp, quer 120 dp neben dem Text), „Guten Appetit!“ (`headlineMedium`), „Wie ist es geworden? Ein Foto von deinem Teller wird das Bild dieses Rezepts.“, Text-Button „Aus der Galerie wählen“. Fuß wie oben: weiß „Fertig“ · **Primär** „Foto machen“ (System-Kamera per `TakePicture`, keine Kamera-Berechtigung; ohne Kamera-App → Galerie). Das Foto wird sofort das Rezeptbild (kein Speichern nötig) und erscheint als Sticker; danach weiß „Neues Foto“ · **Primär** „Fertig“. Warum hier: das Essen steht gerade auf dem Tisch, also ist das der natürliche Moment für ein eigenes Foto statt des Video-Bilds.
+2. **Die Ziffer ist der Fortschritt:** „2“ in `cookStepNumber` (96 sp, primary) + „von 7“ (`titleLarge onSurfaceVariant`), die Ziffer bleibt die Schrittnummer des Rezepts. Ist der Schritt geteilt (5.), darunter eine zweite Zeile „Teil 1 von 2“ im selben Stil; ungeteilte Schritte haben keine. Die Ziffernzeile bricht nie um („101 von 105“ bleibt einzeilig, notfalls kleiner). TalkBack: „Schritt 3 von 7, Teil 1 von 2“. Kein Fortschrittsbalken.
+3. Mitte: Schritttext `cookStep` = Instrument Sans 600, **max. 30 sp, min. 24 sp** (`Sizes.cookStepMax/Min`), Zeilenhöhe 1,333 em (wächst mit der Größe mit), `Hyphens.Auto`, `LineBreak.Paragraph`, Farbe `onSurface`. Jede Seite nimmt die größte Größe, die passt (`BasicText` mit `TextAutoSize.StepBased(24.sp, 30.sp, 0.25.sp)`). Warum 24 sp: x-Höhe ≈ 1,9 mm, aus ~75 cm Kochabstand noch lesbar; kleiner wird geteilt, nicht geschrumpft.
+4. Fuß (fest): zwei Pillen, je halbe Breite, 72 dp hoch, Abstand 12: weiß „Zurück“ (nur auf der allerersten Seite **ausgeblendet**, Platz bleibt leer) · **Primär** „Weiter“ → nächste Seite; „Fertig“ erst auf der letzten Seite des letzten Schritts.
+5. **Teilen:** Passt ein Schritt auch mit 24 sp nicht ins Textfeld (gemessen mit `rememberTextMeasurer` im tatsächlichen Platz), wird er auf mehrere Pager-Seiten verteilt:
+   - Grenzen: Satzende (`.` `!` `?`, dann Leerraum und Großbuchstabe) oder Zeilenumbruch. Kein Satzende nach Abkürzungen (`ca.` `z. B.` `bzw.` `evtl.` `ggf.` `usw.` `Min.` `Std.` `EL.` `TL.` `Nr.`) oder nach Ziffer + Punkt.
+   - So wenige Seiten wie möglich, Sätze in Reihenfolge, die längste Seite möglichst kurz.
+   - Passt ein einzelner Satz nicht, Teilung an der letzten passenden Wortgrenze (bevorzugt nach Komma/Semikolon), nie im Wort.
+   - Kein Zeichen wird ergänzt oder gestrichen: die Seiten zusammen ergeben den Schritt (bis auf Leerraum). Snackable erfindet nichts.
+6. **Quer** (`isShortScreen`): links eine Spalte von 176 dp (`Sizes.cookRail`): oben Schließen, darunter Ziffer (96 sp) und „von 7“ / „Teil 1 von 2“ untereinander. Rechts der Text (oben und rechts 24 dp Rand, höchstens `contentMaxWidth` breit). Fuß über die ganze Breite wie hochkant. Quer kein Rezeptname. `cookStepNumberCompact` entfällt.
+7. Drehen oder Schriftgröße ändern: Seiten werden neu berechnet; man bleibt im selben Schritt, auf der Seite mit dem ersten Satz der vorherigen Seite.
+8. TalkBack: Fortschritt und Seitentext sind `liveRegion = Polite` und werden nach Weiter/Zurück vorgelesen.
+Wischen horizontal = `HorizontalPager` (über alle Seiten). „Fertig“ → **Abschluss-Seite** (gleicher Grund, Ziffer weg): gestrichelter Kreis mit Kamera (200 dp, quer 120 dp neben dem Text), „Guten Appetit!“ (`headlineMedium`), „Wie ist es geworden? Ein Foto von deinem Teller wird das Bild dieses Rezepts.“, Text-Button „Aus der Galerie wählen“. Fuß wie oben: weiß „Fertig“ · **Primär** „Foto machen“ (System-Kamera per `TakePicture`, keine Kamera-Berechtigung; ohne Kamera-App → Galerie). Das Foto wird sofort das Rezeptbild (kein Speichern nötig) und erscheint als Sticker; danach weiß „Neues Foto“ · **Primär** „Fertig“. Warum hier: das Essen steht gerade auf dem Tisch, also ist das der natürliche Moment für ein eigenes Foto statt des Video-Bilds.
 
 ### 4.5 Bearbeiten
 Vollbild-Dialog-Muster: Top-App-Bar mit Schließen-Icon, Titel „Rezept bearbeiten“, **Primär:** Pillen-Button „Speichern“ in der Bar (rechts). Inhalt: Outlined-Felder auf Weiß (`snackFieldColors`), einzeilige als Pille, Schritte mit Ecke 24 (Formregeln 2.4):
@@ -167,7 +176,7 @@ Wenige, zustandsgebundene Bewegungen; 150–250 ms, M3-Easing (`EmphasizedDecele
 - Content Descriptions (deutsch) für alle Icon-Buttons: „Zurück“, „Schließen“, „Weitere Optionen“, „Eine Portion weniger“, „Eine Portion mehr“, „Zutat entfernen“, „Schritt entfernen“. Thumbnails/Hero = dekorativ (`null`), weil der Titel daneben steht.
 - Zutatenzeile: `Modifier.toggleable(role = Role.Checkbox)` mit zusammengeführter Semantik → TalkBack liest „200 Gramm Feta, aktiviert“. Abschnittstitel `semantics { heading() }`.
 - Stepper meldet Änderung per `liveRegion`: „4 Portionen“.
-- Schrift bis 200 %: keine festen Höhen an Textcontainern; Mengenspalte nur `widthIn(min)`; ab fontScale ≥ 1.5 Bibliothek einspaltig und Zutatenmenge über dem Namen; Kochmodus scrollt den Schritttext, Buttons bleiben fix; Top-Bar-Titel einzeilig mit Ellipse. Mit 200 % testen (`adb shell settings put system font_scale 2.0`).
+- Schrift bis 200 %: keine festen Höhen an Textcontainern; Mengenspalte nur `widthIn(min)`; ab fontScale ≥ 1.5 Bibliothek einspaltig und Zutatenmenge über dem Namen; Kochmodus scrollt nie: verkleinert bis 24 sp, dann teilt er an Satzgrenzen (4.4), Buttons bleiben fix; Top-Bar-Titel einzeilig mit Ellipse. Mit 200 % testen (`adb shell settings put system font_scale 2.0`).
 - Farbe nie allein: abgehakt = Checkbox + Durchstreichung; Fehler = Icon + Text.
 - Dunkles Theme ist eigener Pass (Werte oben), kein Invertieren; beide Themes auf Emulator + Gerät prüfen.
 
