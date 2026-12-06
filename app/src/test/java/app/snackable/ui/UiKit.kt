@@ -39,6 +39,9 @@ fun seedPhoto(id: Long) {
 val launched = mutableListOf<ActivityScenario<MainActivity>>()
 
 fun launch(intent: Intent? = null): ActivityScenario<MainActivity> {
+    // Load Robolectric's native graphics on the test thread first: if a background thread (thumbnail I/O) is the first to
+    // touch it, the JNI setup aborts the whole test JVM on CI ("JniConstants: Class not found: java/nio/FloatBuffer").
+    android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888).recycle()
     // Robolectric makes a new Application per test, but lifecycle caches the first one in a static factory,
     // so later tests' ViewModels would read/write the first test's filesDir.
     ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
