@@ -94,17 +94,22 @@ private fun FillPreview(r: Recipe, state: FillState.Preview) {
     val takeIngredients = r.ingredients.isEmpty()
     val takeSteps = r.steps.isEmpty()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    // Portionen/Zeit are filled in every case when empty (fillFrom), so the preview names them in every case.
+    val filled = listOfNotNull(
+        p.servings.takeIf { r.servings == null }?.let { count(it, "Portion", "Portionen") },
+        p.totalMinutes.takeIf { r.totalMinutes == null }?.let { "$it Min" },
+    ).joinToString(" · ").ifEmpty { null }
     val lines = when {
-        takeIngredients && takeSteps -> listOfNotNull(
-            "${count(p.ingredients.size, "Zutat", "Zutaten")} · ${count(p.steps.size, "Schritt", "Schritte")}",
+        // Both were missing: name only what the text delivers (no "0 Schritte").
+        takeIngredients && takeSteps -> listOf(
             listOfNotNull(
-                p.servings.takeIf { r.servings == null }?.let { count(it, "Portion", "Portionen") },
-                p.totalMinutes.takeIf { r.totalMinutes == null }?.let { "$it Min" },
-            ).joinToString(" · ").ifEmpty { null },
+                count(p.ingredients.size, "Zutat", "Zutaten").takeIf { p.ingredients.isNotEmpty() },
+                count(p.steps.size, "Schritt", "Schritte").takeIf { p.steps.isNotEmpty() },
+            ).joinToString(" · "),
         )
         takeSteps -> listOf("${count(p.steps.size, "Schritt", "Schritte")} ${verb(p.steps.size)} ergänzt, Zutaten bleiben")
         else -> listOf("${count(p.ingredients.size, "Zutat", "Zutaten")} ${verb(p.ingredients.size)} ergänzt, Schritte bleiben")
-    }
+    } + listOfNotNull(filled)
     val photo = thumbFile(filesDir(), r.id)
     ResultCard(r.title, r.platform.label, lines, MaterialTheme.snack.tile(r.id), photo.takeIf { hasThumb(photo, r.thumbnailUrl) }, r.thumbnailUrl)
     if (takeIngredients) IngredientPreview(p.ingredients, "Mit Sticker markiert ist, was wörtlich in deinem Text steht.")
