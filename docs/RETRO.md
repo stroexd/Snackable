@@ -105,3 +105,39 @@
 **Maßnahme 4 (neu):** Nach jedem Push den CI-Lauf abwarten; rot heißt: zuerst reparieren, nichts anderes. Ab sofort.
 
 **Nachtrag Instagram („muss in einem Guss funktionieren“, Teil der DoD):** Erst als unlösbar gemeldet (Login-Wand), dann nach Nachfrage doch gelöst: Ein echter Browser ohne Login bekommt die Beschreibung, nur nachgebaute Abrufe nicht. Die App nutzt dafür eine unsichtbare WebView. Lehre: Bevor ich „geht nicht“ sage, prüfe ich, was ein normaler Nutzer im Browser ohne Login sieht. Das war der Maßstab, nicht curl.
+
+## Sprint 4: Kochmodus ohne Scrollen (06.12.2026)
+
+**Ziel (Nutzerwunsch):** „Ich will als Nutzer nicht in der Kochansicht scrollen müssen.“ Vom Nutzer vor das Plattform-Update gezogen (jetzt Sprint 5), weil es den Kern der App trifft und das Update keine Frist hat.
+**Arbeitsweise:** erstmals als Team mit Rollen-Agenten: PM (Sprintplan), DESIGN (Recherche anderer Apps, Spec, Mockups), TEST (Messung vorher, Fehlersuche, dauerhafte Tests), CODE (Umsetzung); der Koordinator führt zusammen, prüft und merged.
+
+| Kennzahl | Vorher | Nachher |
+|---|---|---|
+| Schritt ohne Scrollen, hochkant (Robolectric) | bis ~290 Zeichen | beliebig lang (verkleinern bis 24 sp, dann teilen) |
+| Querformat | ~150 Zeichen, Ziffer gestaucht | Seitenspalte, ~240–360 Zeichen pro Seite |
+| TalkBack nach „Weiter“ | sagt nichts | „Schritt 3 von 7, Teil 1 von 2“ + Text |
+| Tests | 85 | 115 |
+| Release-APK | 1 354 654 Byte | 1 371 038 Byte (+16 KB, keine neue Abhängigkeit) |
+
+### Was gut lief
+- **Erst messen, dann bauen.** Die eigene Schätzung („~280 Zeichen passen“) war zu optimistisch; TEST hat gemessen (quer real nur ~100) und dabei sieben Befunde gefunden, zwei davon echte Ablauffehler (F1, F2 – im Backlog).
+- **Recherche + Mockup vor Code** (Lehre aus Sprint 1): Der Nutzer hat eine Lösung freigegeben, die alle Fälle abdeckt (hoch, quer, 200 %), bevor eine Zeile Code entstand.
+- **Rollen parallel:** DESIGN und TEST liefen gleichzeitig, CODE startete mit fertiger Spec und Messwerten.
+- **Gegenproben:** TEST hat die neuen Tests absichtlich mit kaputtem Code laufen lassen (rot wie erwartet). Der Drehfehler, den CODE fand, ist damit dauerhaft abgesichert.
+- **Retro-Maßnahme S3-4 eingehalten:** jeder Merge erst nach grüner CI.
+
+### Was schlecht lief (und warum)
+1. **Veraltete Übergabe.** Die Sitzung startete mit einer Zusammenfassung aus der Zeit vor Sprint 1 und hat zuerst eine Design-Recherche wiederholt, die längst erledigt war. Ursache: Zusammenfassung geglaubt statt Repo gelesen.
+2. **Merge vor dem Gerätecheck (T3 offen).** Auf Wunsch des Nutzers bewusst so; die UI-DoD aus Sprint 1 ist damit für diesen Sprint noch nicht erfüllt.
+3. **Abweichung erst im Nachgang gemeldet** (Retro-Maßnahme S1-7): „Teil x von y“ gleitet hochkant mit dem Text, statt stehen zu bleiben. Gute Begründung, aber nicht vorher angesagt, weil der CODE-Agent nicht zurückfragen konnte.
+4. **Viele Mini-Seiten bei großer Schrift.** Bei 360×640 und 200 % wird ein 800-Zeichen-Schritt in 14 Teile zerlegt, manche mit 2 Zeilen. Spec-konform, aber womöglich mühsam.
+5. **Umgebung:** Maven Central drosselte mit HTTP 429; der erste lokale Build brauchte mehrere Anläufe, die YouTube-Live-Messung fiel aus.
+
+### Maßnahmen
+| # | Maßnahme | Status |
+|---|---|---|
+| 1 | Sitzungsstart: zuerst `git log` und `docs/PROJECT.md` lesen, erst dann einer Zusammenfassung trauen. | ab sofort |
+| 2 | T3 nachholen: Gerätecheck Kochmodus (langer Schritt, Drehen, 3-Tasten/Gesten, hell/dunkel, große Schrift); Dunkelmodus danach bewusst einstellen. | offen (Nutzer) |
+| 3 | CODE-Aufträge enthalten: „Weicht die Umsetzung von der Spec ab, stoppen und melden statt umsetzen.“ | ab sofort |
+| 4 | Backlog: Mindestfüllung pro Seite prüfen (z. B. kurze Restsätze mit der Nachbarseite zusammenlegen, wenn sie bei 24 sp passen), Entscheidung nach T3. | Backlog |
+

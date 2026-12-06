@@ -24,7 +24,9 @@
 | C4 | CODE | TalkBack: Fortschritt + Text als `liveRegion` | Semantik-Test |
 | T1 | TEST | `CookFitTest`: 550/800-Zeichen-Schritt hoch/quer × fs 1.0/1.3/2.0 und 360×640 → nie scrollen, Text vollständig, Buttons sichtbar; mit simulierten Systemleisten | grün |
 | T2 | TEST | Roborazzi `cook_long*` hoch/quer, hell/dunkel, 200 %; bestehende Kochmodus-Screenshots nur mit begründetem Diff | Bilder angesehen |
-| T3 | Nutzer | Gerätecheck nach UI-DoD (§5) mit einem langen Rezept | Rückmeldung |
+| T3 | Nutzer | Gerätecheck nach UI-DoD (§5) mit einem langen Rezept | **offen** (Merge auf Wunsch des Nutzers vorher) |
+
+Ergebnis: C1–C4, T1, T2 erledigt; 115 Tests grün, Lint ohne Befund, CI grün, Release-APK 1 371 038 Byte (+16 KB). Details in RETRO.md.
 
 **Backlog (aus Sprint-4-Prüfung):**
 - F1: Versehentliches Zurück im Kochmodus → nächstes „Kochen“ startet wieder bei Schritt 1 (`MainActivity.kt` BackHandler, `CookScreen.kt` Pager-State).
