@@ -26,7 +26,7 @@ Ein Akzent (`primary`, Tomate), Creme als Seite, Weiß (dunkel: warmes Braun) al
 | onSurface | `#23160F` | `#F7EDE6` |
 | onSurfaceVariant | `#6B5547` | `#C2AE9F` |
 | surfaceContainerLow (Karten, Kacheltext, Scheiben) | `#FFFFFF` | `#241B16` |
-| primary / onPrimary | `#D63A14` / `#FFFFFF` | `#FF7A55` / `#2A0E04` |
+| primary / onPrimary | `#D03812` / `#FFFFFF` (Sprint 6, vorher `#D63A14`: 4,46 auf Creme) | `#FF7A55` / `#2A0E04` |
 | secondaryContainer / on… (Tonal-Buttons, Chips, Stepper) | `#FBE6D9` / `#23160F` | `#3A2A21` / `#F7EDE6` |
 | outlineVariant (Ränder Suche, Sticker, Zitat) | `#EEDFD2` | `#3A2C24` |
 | Pastell 1–6 (`snack.tiles`) | `#FFE0CF` `#D8E7FF` `#FFEDB8` `#D5EFCB` `#FFD9D9` `#E9E2F5` | `#3A2721` `#1E2737` `#2F2718` `#1D2B21` `#382024` `#282433` |
@@ -39,12 +39,13 @@ Geprüfte Kontraste (WCAG 2.x, berechnet):
 
 | Paar | Hell | Dunkel |
 |---|---|---|
-| onPrimary auf primary (FAB, Filled Button, Beleg-Sticker) | 4.7 | 7.0 |
+| onPrimary auf primary (FAB, Filled Button, Beleg-Sticker) | 4.9 | 7.0 |
 | onSurfaceVariant auf surface / auf Karte | 6.6 / 7.0 | 8.8 / 7.9 |
 | onSurfaceVariant auf Kochmodus-Grund | 6.0 | 6.9 |
 | onSecondaryContainer auf secondaryContainer | 14.6 | 11.9 |
-| primary auf surface (Text-Buttons, Schrittnummern) | 4.5 | 7.3 |
-| primary auf Kochmodus-Grund (96-sp-Ziffer, groß) | 4.0 | 5.7 |
+| primary auf surface (Text-Buttons, Schrittnummern) | 4.7 | 7.3 |
+| Text deaktivierter Filled Button (onSurface 55 % auf onSurface-12-%-Fläche) | 3.6 | 4.8 |
+| primary auf Kochmodus-Grund (96-sp-Ziffer, groß) | 4.2 | 5.7 |
 | Chip-Rahmen (outline) auf surface (nicht gewählter Filter-Chip; ausdrücklich gesetzt, material3 1.5 nähme outlineVariant mit 1.2) | 4.1 | 4.7 |
 
 Alle Text-Paare ≥ 4.5:1 (große Schrift ≥ 3:1), Controls ≥ 3:1. Abgehakte Zutaten: 50 % Deckkraft + Durchstreichung – nie nur blasser.
@@ -117,8 +118,42 @@ Top-App-Bar „Rezept hinzufügen“ (im Ergebnis „Rezept gefunden“), Schlie
   - Nicht erreichbar/privat: „Das Video konnte nicht geladen werden.“ / „Es ist vielleicht privat oder gelöscht. Prüfe den Link oder füge die Beschreibung selbst ein.“
   - Offline: „Keine Internetverbindung.“ / „Verbinde dich und versuche es erneut.“
   - Kein Rezept, aber Text da: zusätzlich Text-Button „Kein Rezept erkannt – trotzdem speichern und bearbeiten“ (→ Bearbeiten).
-- **Manuell:** Mehrzeiliges Feld „Rezepttext“ (min. 8 Zeilen), Hilfe „Zutaten und Schritte reichen – Formatierung egal.“, darunter Tonal-Pille „Einfügen“ + **Primär** „Rezept erkennen“ → Ergebnis.
-  - Instagram (auch die unsichtbare WebView bekam keinen Text): direkt dieser Zustand, oben der Hinweis „Instagram hat die Beschreibung nicht herausgegeben. Öffne den Beitrag, kopiere die Beschreibung und füge sie hier ein.“ und eine Outlined-Pille „Beitrag öffnen“ (öffnet den Beitrag in der Instagram-App bzw. im Browser). Ein Tipp hin, ein Tipp zurück zum Einfügen.
+- **Manuell:** Outlined-Pille „Original öffnen“ (alle Plattformen), mehrzeiliges Feld „Rezepttext“ (min. 8 Zeilen hoch / 3 quer), Hilfe „Zutaten und Schritte reichen – Formatierung egal.“. **Fest unten** (gleicher Baustein wie 4.2a): Tonal „Einfügen“ + **Primär** „Rezept erkennen“ → Ergebnis.
+  - Instagram (auch die unsichtbare WebView bekam keinen Text): direkt dieser Zustand, oben der Hinweis „Instagram hat die Beschreibung nicht herausgegeben. Öffne das Original, kopiere die Beschreibung und füge sie hier ein.“; „Original öffnen“ öffnet den Beitrag in der Instagram-App bzw. im Browser. Ein Tipp hin, ein Tipp zurück zum Einfügen.
+
+### 4.2a Rezepttext nachträglich einfügen
+Gleicher Screen-Baukasten wie Hinzufügen (§4.2): Top-App-Bar mit Schließen-Icon, Zustände per Crossfade 250 ms, Inhalt scrollt, Insets wie dort. Eigener Stack-Eintrag `Screen.Fill(id)` über dem Rezept. Schließen-Icon und System-Back brechen ab: **am Rezept ändert sich nichts**, kein Dialog.
+
+Was erkannt wird: `recipeFrom` wie beim Hinzufügen (inkl. Rezeptseiten-Links im Text). Was übernommen wird:
+- fehlen Zutaten → alle erkannten Zutaten (mit Originalzeilen → Mengen-Sticker); fehlen Schritte → alle erkannten Schritte;
+- Portionen und Zeit nur, wenn sie bisher leer sind;
+- Titel, Foto, Quelle, Favorit, Tags bleiben; vorhandene Zutaten/Schritte werden nie ersetzt;
+- der eingefügte Text wird an „Originaltext“ (`rawText`) angehängt (Leerzeile davor, kein Zusatztext).
+
+Zustände:
+
+1. **Einfügen** – Titel „Rezepttext einfügen“.
+   `bodyLarge`: „In „{Titel}“ fehlen Zutaten und Schritte. Kopiere sie aus dem Original und füge sie hier ein.“ (nur Schritte: „In „{Titel}“ fehlen die Schritte. …“; nur Zutaten: „… fehlen die Zutaten. …“)
+   Outlined-Pille „Original öffnen“ (volle Breite; öffnet `sourceUrl`, Instagram über `instagramOpenUrl`).
+   Feld „Rezepttext“ wie Manuell (Ecke 24, weiß, min. 8 Zeilen hoch / 3 Zeilen quer), leer vorbelegt, Supporting-Text „Zutaten und Schritte reichen – Formatierung egal.“
+   **Fest unten** (`BottomButtons`, hebt sich mit der Tastatur): Tonal „Einfügen“ (liest Zwischenablage nur auf Tipp) + **Primär** „Rezept erkennen“ (breiter; deaktiviert, solange das Feld leer ist oder nur Leerraum enthält).
+2. **Lädt** – eine Zeile wie §4.2 Lädt: Spinner 24 dp + „Rezept erkennen“, darunter Text-Button „Abbrechen“ (→ Einfügen, Text bleibt). Meist nur ein Blitzen; sichtbar, wenn eine Rezeptseite geladen wird.
+3. **Vorschau** – Titel „Das wird ergänzt“. Weiße Karte wie Hinzufügen-Ergebnis (Pastell = Farbe *dieses* Rezepts, vorhandenes Foto als Sticker; ohne Foto nur Text): Titel `titleLarge`, Plattform, dann
+   - beides fehlte: „8 Zutaten · 6 Schritte“; wurden Portionen/Zeit gefüllt, Zeile „2 Portionen · 15 Min“ (nur die gefüllten Werte). Darunter „Mit Sticker markiert ist, was wörtlich in deinem Text steht.“ (nur wenn Originalzeilen da), die ersten 4 Zutaten (`AmountRow`), „und {n} weitere“.
+   - nur Schritte fehlten: „6 Schritte werden ergänzt, Zutaten bleiben“; darunter die ersten 3 Schritte (Nummer `titleLarge` primary, Text `bodyLarge`), „und {n} weitere“, dann „Deine {n} Zutaten bleiben, wie sie sind – Zutaten aus dem Text werden nicht übernommen.“ (zweiter Halbsatz nur, wenn der Text Zutaten enthielt).
+   - nur Zutaten fehlten: „8 Zutaten werden ergänzt, Schritte bleiben“; Zutatenvorschau wie oben; „Deine {n} Schritte bleiben, wie sie sind – Schritte aus dem Text werden nicht übernommen.“
+   - Kam es von einer Rezeptseite: zusätzlich der Hinweis aus §4.2 „Zutaten und Schritte von {host} – so wie dort veröffentlicht.“
+   - Abschluss `bodyMedium onSurfaceVariant`: „Titel, Foto und Link bleiben. Dein Text kommt zum Originaltext dazu.“
+   **Fest unten:** Tonal „Text ändern“ (→ Einfügen, Text bleibt) + **Primär** „Übernehmen“ → zurück zum Rezept, Snackbar „{was} ergänzt“: „8 Zutaten und 6 Schritte ergänzt“ / „6 Schritte ergänzt“ / „8 Zutaten ergänzt“.
+4. **Fehler** – Titel „Rezepttext einfügen“; es ist der Einfügen-Zustand mit errorContainer-Fläche (Ecke 24, Padding 16, Warn-Icon) statt des Einleitungssatzes, Text bleibt im Feld, Buttons wie Einfügen.
+   - Nichts erkannt: „Im Text steht kein Rezept.“ / „Kopiere die Beschreibung oder den Kommentar, in dem Zutaten oder Schritte stehen. Am Rezept hat sich nichts geändert.“
+   - Nur Schritte fehlen, Text liefert keine: „Im Text stehen keine Schritte.“ / „Deine Zutaten bleiben, wie sie sind. Füge einen Text mit der Zubereitung ein.“
+   - Nur Zutaten fehlen, Text liefert keine: „Im Text stehen keine Zutaten.“ / „Deine Schritte bleiben, wie sie sind. Füge einen Text mit den Zutaten ein.“
+   Die Fläche verschwindet, sobald der Text geändert wird.
+
+**Hinzufügen → Manuell (Nutzerentscheidung):** die Outlined-Pille heißt für alle Plattformen „Original öffnen“ und steht immer über dem Feld (bisher „Beitrag öffnen“ nur bei Instagram). Instagram-Hinweis: „Instagram hat die Beschreibung nicht herausgegeben. Öffne das Original, kopiere die Beschreibung und füge sie hier ein.“ Manuell übernimmt die festen Buttons unten aus 4.2a (ein Baustein für beide).
+
+**TalkBack:** Block-Titel „Kein Rezept erkannt.“ ist Heading. Fehlerfläche `liveRegion = Polite` (wird beim Erscheinen vorgelesen), ebenso die Lädt-Zeile. Vorschau-Karte mit zusammengeführter Semantik („Scharfe Erdnuss-Nudeln, Instagram, 8 Zutaten, 6 Schritte“). Deaktiviertes „Rezept erkennen“ wird als „deaktiviert“ gelesen. Nach „Übernehmen“ wird die Snackbar vorgelesen; der Fokus liegt wieder auf dem Rezept. „Original öffnen“ verlässt die App (System kündigt den App-Wechsel an).
 
 ### 4.3 Rezept
 1. Hero: Pastellfläche des Rezepts (276 dp + Statusleiste, unten 24 dp Ecken) mit großem Foto-Sticker (232 dp, −6°). Haben Zutaten Originalzeilen, klebt unten rechts über der Kante der Beleg-Sticker „Steht so im Original“ (Pille, primary, −3°). Darüber Zurück, Favorit (Herz) und Mehr-Menü auf weißen Scheiben (48 dp). Beim Scrollen wird die Bar `surface` und zeigt den Titel.
@@ -131,7 +166,15 @@ Top-App-Bar „Rezept hinzufügen“ (im Ergebnis „Rezept gefunden“), Schlie
 7. Text-Buttons untereinander: „Originalvideo öffnen“ · „Rezeptseite öffnen“ (nur wenn von einer Webseite) · „Originaltext“. Nur 8 dp über dem ersten (der 48-dp-Touchbereich ist Abstand genug; vorher wirkten 16 dp Schritt-Abstand + 16 dp Padding wie eine Lücke), dann 64 dp Luft. Kein `FlowRow` (≈ 8 KB APK für drei Links).
 
 **Primär:** Extended FAB „Kochen“ (Icon „play“ – kein Funkeln), Pille, `primary`/`onPrimary`. Menü: „Bearbeiten“, „Teilen“, „Löschen“ (Löschen → Dialog „Rezept löschen?“ / „„{Titel}“ wird endgültig entfernt.“ / „Löschen“ · „Abbrechen“). Abhak-Status ist sitzungsweise und wird beim Verlassen nicht gespeichert.
-**Fehlende Daten:** kein Bild → Hero schrumpft auf 80 dp Pastell (+ Statusleiste), ohne Sticker. Keine Schritte → „Keine Schritte erkannt.“ + Text-Button „Schritte ergänzen“ (→ Bearbeiten).
+**Fehlende Daten:** kein Bild → Hero schrumpft auf 80 dp Pastell (+ Statusleiste), ohne Sticker. Fehlen Zutaten oder Schritte, bietet das Rezept an, den kopierten Text nachträglich einzulesen (§4.2a). Drei Fälle:
+
+- **Beides fehlt** → die Abschnitte „Zutaten“ und „Zubereitung“ (samt Portionen-Stepper) entfallen; an ihrer Stelle ein Block (Rand 16, oben 32, höchstens `contentMaxWidth` breit):
+  `titleLarge` „Kein Rezept erkannt.“ (Heading) · 12 · `bodyLarge onSurfaceVariant` „Füge den kopierten Text ein. Snackable übernimmt Zutaten und Schritte daraus – Titel, Foto und Link bleiben.“ · 16 · **Primär** Filled Button „Rezepttext einfügen“ (volle Breite, 56 dp) · direkt darunter Text-Button „Selbst eintragen“ (→ Bearbeiten). Danach wie immer „Originalvideo öffnen“ / „Rezeptseite öffnen“ / „Originaltext“.
+  Primäraktionen: Ohne Schritte gibt es keinen „Kochen“-FAB (hoch) und keinen „Kochen“-Button in der Bar (quer) → genau **eine** Primäraktion: „Rezepttext einfügen“.
+- **Nur Schritte fehlen** → unter „Zubereitung“: `bodyLarge` „Keine Schritte erkannt.“, darunter Text-Buttons untereinander: „Rezepttext einfügen“ (→ §4.2a) · „Schritte selbst eintragen“ (→ Bearbeiten; bisher „Schritte ergänzen“). Kein FAB → dieser Zustand hat **keine** Primäraktion (Ausnahme, §7).
+- **Nur Zutaten fehlen** → unter „Zutaten“ (ohne Portionen-Stepper, es gibt nichts zu skalieren): `bodyLarge` „Keine Zutaten erkannt.“, darunter Text-Buttons „Rezepttext einfügen“ · „Zutaten selbst eintragen“. „Originalzeilen zeigen“ entfällt. FAB „Kochen“ bleibt die Primäraktion.
+
+Die Text-Buttons tragen das Objekt im Namen („Schritte selbst eintragen“), weil TalkBack sie auch einzeln vorliest.
 
 ### 4.4 Kochmodus
 Vollbild auf Kochmodus-Grund (`snack.cook`, warmes Gelb / tiefes Oliv), `FLAG_KEEP_SCREEN_ON`, Systemleisten bleiben. Gutter 24.
@@ -185,7 +228,7 @@ Wenige, zustandsgebundene Bewegungen; 150–250 ms, M3-Easing (`EmphasizedDecele
 
 | Check | Ergebnis |
 |---|---|
-| Eine primäre Aktion je Screen | Bibliothek FAB · Hinzufügen je Zustand ein Filled Button · Detail FAB · Kochmodus „Weiter“ · Bearbeiten „Speichern“ ✔ |
+| Eine primäre Aktion je Screen | Bibliothek FAB · Hinzufügen je Zustand ein Filled Button · Detail FAB · Kochmodus „Weiter“ · Bearbeiten „Speichern“ · Rezepttext einfügen „Rezept erkennen“ bzw. „Übernehmen“ ✔ – **Ausnahme:** Rezept ohne Schritte, aber mit Zutaten hat keine Primäraktion (Kochen geht nicht, Ergänzen ist Nebensache); ohne Zutaten und Schritte ist „Rezepttext einfügen“ Filled. |
 | ≤ 3 Schriftgrößen je Ansicht | ✔ (gefixt: Bibliothek ohne Großtitel; Meta im Detail auf 16 statt 14; Buttons 16) |
 | Spacing nur aus Skala | ✔ – einzige Ausnahmen sind Komponentengrößen in `Sizes` (72/56/96/280), keine Abstände |
 | Ein Akzent, abgeleitete Stufen | ✔ secondary/tertiary neutral |
@@ -195,7 +238,7 @@ Wenige, zustandsgebundene Bewegungen; 150–250 ms, M3-Easing (`EmphasizedDecele
 | Kein Kicker/Eyebrow, keine Karten-Raster aus Icon+Titel+Text | ✔ (gefixt: Leerzustand ohne Illustration, Anleitung als Text) |
 | Kein Emoji/Sparkle/Lila/Glas/Verlauf | ✔ (gefixt: Hero-Bar ohne Scrim-Verlauf, Tonal-Buttons stattdessen) |
 | Leer/Lade/Fehler-Zustände | ✔ je Screen; kein Foto = Pastellfläche ohne Sticker |
-| Disabled-Kontrast | ✘ offen: „Rezept laden“ (deaktiviert) hat 1,72 hell / 2,20 dunkel (seit material3 1.5; vorher schon 2,30 hell) – Backlog in PROJECT.md. Kochmodus „Zurück“ auf der ersten Seite bleibt ausgeblendet. |
+| Disabled-Kontrast | ✔ seit Sprint 6: deaktivierte Filled Buttons mit Text onSurface 55 % (3,6 hell / 4,8 dunkel statt 2,3 / 3,1 nach Messung DESIGN). Kochmodus „Zurück“ auf der ersten Seite bleibt ausgeblendet. |
 | Eigene Display-Schrift? | Ja: Unbounded gebündelt (OFL, Latin-Subset, keine Abhängigkeit), nur für Namen/Titel (2.2) |
 
 ## 8. README-Hero (stageshow-Spezifikation, noch nicht bauen)

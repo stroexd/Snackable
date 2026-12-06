@@ -10,7 +10,7 @@
 - Web-Beschreibungen von TikTok kommen ohne Zeilenumbrüche (Listen mit „ - “, „* “, „▫️“, doppelten Leerzeichen): `unflatten` setzt sie vor Aufzählungen und Abschnittsköpfen wieder ein. Lange Beschreibungszeilen als Titel werden auf die erste Phrase gekürzt; beginnt die Beschreibung mit „Zutaten:“, heißt das Rezept „Rezept von {Creator}“.
 - Weitere Funde: Dezimalkomma in Inline-Listen („1,5 kg“), „(Für 2 Portionen)“ kein Zutat, „Anleitungen“ als Kopf, Zubereitung als Fließtext direkt nach der Liste.
 - „Rezept hinzufügen“ startet mit leerem Linkfeld (vorher stand der letzte Link noch drin).
-- Instagram: Einfache HTTP-Abrufe bekommen nur die Login-Seite, ein echter Browser ohne Login dagegen die vollständigen Vorschau-Tags (`og:description` mit der Beschreibung). Deshalb lädt die App den Beitrag bei Bedarf in einer unsichtbaren WebView (`BrowserMeta.kt`), liest nur `og:description`/`og:image` und löscht danach Cookies, Cache und Seitenspeicher. Kein Login, keine neue Abhängigkeit, meist ca. 2,5 s (Abbruch nach 15 s). Klappt auch das nicht, bleibt der manuelle Weg (US4) mit „Beitrag öffnen“ und „Einfügen“. Fremde Bot-Kennungen werden nicht vorgetäuscht.
+- Instagram: Einfache HTTP-Abrufe bekommen nur die Login-Seite, ein echter Browser ohne Login dagegen die vollständigen Vorschau-Tags (`og:description` mit der Beschreibung). Deshalb lädt die App den Beitrag bei Bedarf in einer unsichtbaren WebView (`BrowserMeta.kt`), liest nur `og:description`/`og:image` und löscht danach Cookies, Cache und Seitenspeicher. Kein Login, keine neue Abhängigkeit, meist ca. 2,5 s (Abbruch nach 15 s). Klappt auch das nicht, bleibt der manuelle Weg (US4) mit „Original öffnen“ und „Einfügen“. Fremde Bot-Kennungen werden nicht vorgetäuscht.
 - Ergebnis: YouTube 10/10 verfügbare Videos mit Rezept (3 Links sind gelöscht und zeigen die richtige Meldung), TikTok 6/6 (vorher 0/6).
 
 **Sprint 4 (06.12.2026): Kochmodus ohne Scrollen.** Ziel: „Ich will als Nutzer nicht in der Kochansicht scrollen müssen.“ Gemessen (TEST, Robolectric, ohne Systemleisten): ohne Scrollen passen hochkant ~290 Zeichen, quer ~150 (auf dem Gerät mit Leisten eher ~250 / ~100), bei 200 % Schrift quer nur 75; echte Prosa-Schritte haben bis 370+ Zeichen. Freigegebene Lösung (DESIGN, Mockups vom Nutzer freigegeben): Schrift 30 → min. 24 sp, dann Teilen an Satzgrenzen („Teil 1 von 2“), Querformat mit Seitenspalte (DESIGN.md §4.4).
@@ -35,7 +35,7 @@ Ergebnis: C1–C4, T1, T2 erledigt; 115 Tests grün, Lint ohne Befund, CI grün,
 - Hinweis, dass Mengen im Schritttext für die Original-Portionen gelten (Kochmodus kennt den Portionsregler nicht).
 - Timer aus Zeitangaben im Text: nur auf Nutzerwunsch (Benachrichtigung, Alarm-Berechtigung – Scope-Frage, derzeit Out of Scope).
 - Tests: `createEmptyComposeRule` veraltet → v2-API mit StandardTestDispatcher (ändert Test-Timing, eigener Schritt).
-- Deaktivierter Knopf „Rezept laden“ (Hinzufügen, leeres Feld): Textkontrast hell 1,72 / dunkel 2,20 (material3 1.5; vorher 2,30 / 3,05). WCAG nimmt deaktivierte Controls aus, DESIGN.md §7 verlangt aber ≥ 3:1 → `disabledContentColor` setzen oder Regel anpassen (DESIGN entscheidet).
+- ~~Deaktivierter Knopf „Rezept laden“ unter 3:1~~ → Sprint 6 (C4).
 
 **Sprint 5 (06.12.2026): Plattform auf Stand.** Ziel: aktuelle Plattform und Bibliotheken, Abläufe unverändert, CI grün. Drei Schritte, jeder erst nach grüner CI.
 - Versionen: Gradle 8.14.3 → 9.9.3, AGP 8.13.2 → 9.5.3 (Kotlin eingebaut, Plugin `org.jetbrains.kotlin.android` entfällt; das Compose-Plugin hebt den Kotlin-Gradle-Plugin auf 2.5.0), Kotlin 2.2.21 → 2.5.0, targetSdk 35 → 36, compileSdk 35 → 37.2, Compose-BOM 2025.06.01 → 2026.12.00 (ui 1.13.1, material3 1.5.0), activity-compose 1.10.1 → 1.13.0, lifecycle 2.9.1 → 2.11.1. Robolectric 4.18.1 und Roborazzi 1.81.0 waren schon aktuell; Robolectric-Tests laufen mit `@Config(sdk = [36])`.
@@ -45,6 +45,20 @@ Ergebnis: C1–C4, T1, T2 erledigt; 115 Tests grün, Lint ohne Befund, CI grün,
 - Optik durch material3 1.5 (Nutzerentscheidung, übernommen): Outlined-Felder ~1 dp höher (im Bearbeiten-Screen summiert ~6 dp). Chip-Rahmen per Hand auf `outline` (material3 1.5 nimmt `outlineVariant`, 1,24:1 – unter „Controls ≥ 3:1“, DESIGN.md §2.1); gemessen wieder 4,1:1 hell / 4,7:1 dunkel. Alle anderen Screenshots optisch gleich.
 - Kotlin-2.5-Warnungen „Unused return value of runCatching“ behoben (Ergebnis bewusst mit `val _ =` verworfen).
 - Ergebnis: 115 Tests grün, Lint ohne Befund, CI grün.
+
+**Sprint 6 (06.12.2026): Rezepttext nachträglich einfügen.** Ziel (Nutzer): „Nachdem ich ein Rezept ohne Zutaten oder Schritte gespeichert habe, den kopierten Text im Nachhinein parsen lassen.“ Nutzerentscheidungen: nur Leeres füllen (vorhandene Zutaten/Schritte werden nie ersetzt, Einstieg nur, wenn etwas fehlt); „Original öffnen“ für alle Plattformen; Gerätecheck Sprint 4+5+6 in einem Durchgang. DESIGN-Spec und Mockups freigegeben (DESIGN.md §4.2a, §4.3), alle offenen Punkte wie empfohlen.
+
+| ID | Rolle | Aufgabe | Akzeptanz |
+|---|---|---|---|
+| D1 | DESIGN | Spec §4.2a/§4.3/§7, Mockups 7 Zustände hoch/quer, hell/dunkel | erledigt, freigegeben |
+| C1 | CODE | `fillFrom(existing, parsed, pasted): Recipe` in `data/` als reine Funktion: fehlende Zutaten/Schritte füllen, Portionen/Zeit/`websiteUrl` nur wenn leer, `rawText` + Leerzeile + Text; Rest bleibt | Unit-Tests grün |
+| C2 | CODE | `Screen.Fill(id)`: Einfügen/Lädt/Vorschau/Fehler (Teilfall-Fehler), Bausteine mit Hinzufügen geteilt; Abbrechen ändert nichts; Snackbar „{n} Zutaten und {m} Schritte ergänzt“ | Flow-Tests |
+| C3 | CODE | Rezept: Block „Kein Rezept erkannt.“ bzw. „Keine Schritte/Zutaten erkannt.“ mit Einstiegen; Umbenennung „… selbst eintragen“; Manuell: „Original öffnen“ für alle, Buttons fest unten | Screenshots |
+| C4 | CODE | Kontrast: primary hell `#D03812` (4,7:1 auf Creme), deaktivierte Filled Buttons Text 55 % (3,6 / 4,8) | Messung in DESIGN.md §2.1 |
+| T1 | TEST | `fillFrom`-Tests inkl. Gegenprobe (vorhandene Daten bleiben bytegleich) | grün |
+| T2 | TEST | Flows: beides leer → füllen; nur Schritte; Teilfall-Fehler; Abbrechen; zweimal hintereinander; nach Neustart erhalten | grün |
+| T3 | TEST | Roborazzi für alle neuen Zustände; bestehende Diffs (Farbe, Manuell) begründet | Bilder angesehen |
+| T4 | Nutzer | Gerätecheck Sprint 4+5+6 (UI-DoD), inkl. Snackbar vs. Kochen-FAB | offen |
 
 **Offen:**
 - Instagram-Weg über die WebView mit mehreren echten Reels auf dem Gerät nachmessen (Trefferquote, Dauer); der Live-Lauf `LiveLinksTest` kann ihn nicht prüfen, weil er ohne Android läuft.
@@ -78,7 +92,7 @@ Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat,
 - **Original-Stelle:** Jede erkannte Zutat behält die exakte Quellzeile (`sourceLine`). Im Detail blendet „Originalzeilen zeigen“ unter jeder Zutat ihre Originalzeile ein.
 
 **US4 – Instagram blockiert.**
-- Given Instagram liefert keine `og:description` (Login-Wall, 429), When ich lade, Then lädt die App den Beitrag einmal unsichtbar wie ein Browser ohne Login (Sprint 3) und liest dort die Beschreibung. Liefert auch das nichts, erscheint „Instagram hat die Beschreibung nicht herausgegeben. Öffne den Beitrag, kopiere die Beschreibung und füge sie hier ein.“ mit „Beitrag öffnen“, Textfeld und „Einfügen“; nach Einfügen läuft die Extraktion normal weiter (Link bleibt als Quelle gespeichert).
+- Given Instagram liefert keine `og:description` (Login-Wall, 429), When ich lade, Then lädt die App den Beitrag einmal unsichtbar wie ein Browser ohne Login (Sprint 3) und liest dort die Beschreibung. Liefert auch das nichts, erscheint „Instagram hat die Beschreibung nicht herausgegeben. Öffne das Original, kopiere die Beschreibung und füge sie hier ein.“ mit „Original öffnen“ (seit Sprint 6 für alle Plattformen), Textfeld und „Einfügen“; nach Einfügen läuft die Extraktion normal weiter (Link bleibt als Quelle gespeichert).
 
 **US5 – Bibliothek.**
 - Given gespeicherte Rezepte, When ich die App öffne, Then sehe ich eine Liste (Thumbnail, Titel, Plattform-Label), neueste zuerst, Favoriten-Stern sichtbar.
@@ -102,6 +116,11 @@ Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat,
 - Given ein Rezept mit Thumbnail-URL, When ich speichere, Then wird das Bild einmal geladen, als mittiges Quadrat (max. 720 px, WebP q80, ohne Metadaten; bei YouTube Shorts zuerst `oardefault`, das 9:16-Original statt des 16:9-Bilds mit schwarzen Rändern) verkleinert und unter `filesDir/thumbs/<id>.webp` abgelegt; angezeigt wird nur diese Datei (CDN-Links von TikTok/Instagram laufen ab). Alte Rezepte ohne Datei werden beim ersten Anzeigen migriert. Löschen entfernt die Datei.
 - When ich im Bearbeiten-Screen „Foto ändern“ tippe, Then öffnet der System-Photo-Picker (`PickVisualMedia`, keine Berechtigung); das Bild ersetzt nach „Speichern“ das Foto.
 - Given kein Foto, Then zeigt die App einen ruhigen „Küchenzettel“-Platzhalter (DESIGN 4.3).
+
+**US10 – Rezepttext nachträglich einfügen.** (Sprint 6)
+- Given ein gespeichertes Rezept ohne Zutaten und ohne Schritte, When ich im Rezept „Rezepttext einfügen“ tippe, den kopierten Text einfüge und „Rezept erkennen“ tippe, Then sehe ich „Das wird ergänzt“ und nach „Übernehmen“ Zutaten (mit Originalzeilen) und Schritte im Rezept; Titel, Foto, Quelle, Favorit bleiben; der Text steht zusätzlich unter „Originaltext“.
+- Given ein Rezept mit Zutaten, aber ohne Schritte, Then werden nur die Schritte übernommen, die Zutaten bleiben unverändert (umgekehrt genauso). Liefert der Text das Fehlende nicht, erscheint „Im Text stehen keine Schritte.“ bzw. „… keine Zutaten.“ und am Rezept ändert sich nichts.
+- Given Zutaten und Schritte sind da, Then gibt es den Einstieg nicht. Abbrechen oder Zurück ändert nichts.
 
 ## 3. Out of Scope (MVP)
 
