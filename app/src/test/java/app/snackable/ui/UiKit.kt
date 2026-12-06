@@ -39,17 +39,34 @@ fun seedPhoto(id: Long) {
 val launched = mutableListOf<ActivityScenario<MainActivity>>()
 
 fun launch(intent: Intent? = null): ActivityScenario<MainActivity> {
-    // Load Robolectric's native graphics on the test thread first: if a background thread (thumbnail I/O) is the first to
-    // touch it, the JNI setup aborts the whole test JVM on CI ("JniConstants: Class not found: java/nio/FloatBuffer").
-    android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888).recycle()
+    warmUpNativeGraphics()
     // Robolectric makes a new Application per test, but lifecycle caches the first one in a static factory,
     // so later tests' ViewModels would read/write the first test's filesDir.
     ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
     return (if (intent == null) ActivityScenario.launch(MainActivity::class.java) else ActivityScenario.launch<MainActivity>(intent)).also { launched += it }
 }
 
-/** Call from @Before: Robolectric keeps filesDir between tests of one run. */
+/**
+ * Robolectric's native graphics have two one-time JNI setups that must run on the test thread, never first on the app's
+ * IO thread (Thumb.kt decodes thumbnails there): loading the runtime (first Bitmap), and JniConstants' class lookup
+ * (java/io/FileDescriptor … java/nio/FloatBuffer), which the first BitmapFactory.decodeFile triggers (FileDescriptor
+ * path; found with gdb on SDK 36). If a background thread runs that lookup, it can fail and abort the whole test JVM
+ * on CI ("F JniConstants: Class not found: java/nio/FloatBuffer"). Sprint 3's fix only covered the first setup.
+ * Called from clearStore() (every native-graphics test class's @Before) and launch().
+ */
+fun warmUpNativeGraphics() {
+    val png = File(RuntimeEnvironment.getApplication().cacheDir, "jni-warmup.png")
+    png.outputStream().use {
+        android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+            .compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+    }
+    android.graphics.BitmapFactory.decodeFile(png.path)
+    png.delete()
+}
+
+/** Call from @Before: Robolectric keeps filesDir between tests of one run. Also warms up native graphics. */
 fun clearStore() {
+    warmUpNativeGraphics()
     store.delete()
     File(RuntimeEnvironment.getApplication().filesDir, "thumbs").deleteRecursively()
 }
