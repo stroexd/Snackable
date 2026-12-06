@@ -45,6 +45,7 @@ Geprüfte Kontraste (WCAG 2.x, berechnet):
 | onSecondaryContainer auf secondaryContainer | 14.6 | 11.9 |
 | primary auf surface (Text-Buttons, Schrittnummern) | 4.5 | 7.3 |
 | primary auf Kochmodus-Grund (96-sp-Ziffer, groß) | 4.0 | 5.7 |
+| Chip-Rahmen (outline) auf surface (nicht gewählter Filter-Chip; ausdrücklich gesetzt, material3 1.5 nähme outlineVariant mit 1.2) | 4.1 | 4.7 |
 
 Alle Text-Paare ≥ 4.5:1 (große Schrift ≥ 3:1), Controls ≥ 3:1. Abgehakte Zutaten: 50 % Deckkraft + Durchstreichung – nie nur blasser.
 

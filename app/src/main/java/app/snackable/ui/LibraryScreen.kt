@@ -128,8 +128,10 @@ fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
                     )
                     if (!recipes.isNullOrEmpty()) {
                         Row(Modifier.padding(top = Spacing.xxs), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                            // material3 1.5 draws the unselected border in outlineVariant (1.2:1 on surface); outline keeps controls >= 3:1.
                             FilterChip(
                                 selected = !favoritesOnly,
+                                border = FilterChipDefaults.filterChipBorder(enabled = true, selected = !favoritesOnly, borderColor = MaterialTheme.colorScheme.outline),
                                 onClick = { favoritesOnly = false },
                                 label = { Text("Alle ${recipes.size}") },
                                 leadingIcon = if (!favoritesOnly) {
@@ -138,6 +140,7 @@ fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
                             )
                             FilterChip(
                                 selected = favoritesOnly,
+                                border = FilterChipDefaults.filterChipBorder(enabled = true, selected = favoritesOnly, borderColor = MaterialTheme.colorScheme.outline),
                                 onClick = { favoritesOnly = true },
                                 label = { Text("Favoriten") },
                                 leadingIcon = if (favoritesOnly) {

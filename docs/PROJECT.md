@@ -41,7 +41,7 @@ Ergebnis: C1–C4, T1, T2 erledigt; 115 Tests grün, Lint ohne Befund, CI grün,
 - compileSdk 37.2 statt 36: Compose ab 1.12, material3 1.5, lifecycle 2.11 und core 1.19 verlangen in ihren AAR-Metadaten compileSdk 37 (Compose 1.13.1 sogar 37.1). targetSdk bleibt bei 36 (Laufzeitverhalten), CI installiert Platform 37.2 und Build-Tools 37.
 - `material-icons-core` steht jetzt ausdrücklich in den Abhängigkeiten: Seit material3 1.4 kommt es nicht mehr transitiv mit. Gleiche Bibliothek (1.7.8) wie vorher.
 - Release-APK 1 371 038 → 1 534 204 Byte (+163 KB, fast nur Compose runtime/foundation/ui im Dex). Nutzerentscheidung: alle Bibliotheken aktuell, Budget neu ≤ 1,55 MB.
-- Optik durch material3 1.5 (Nutzerentscheidung, übernommen): Rahmen des nicht gewählten Filter-Chips heller (`outlineVariant` statt `outline`), Outlined-Felder ~1 dp höher (im Bearbeiten-Screen summiert ~6 dp). Alle anderen Screenshots optisch gleich.
+- Optik durch material3 1.5 (Nutzerentscheidung, übernommen): Outlined-Felder ~1 dp höher (im Bearbeiten-Screen summiert ~6 dp). Chip-Rahmen per Hand auf `outline` (material3 1.5 nimmt `outlineVariant`, 1,24:1 – unter „Controls ≥ 3:1“, DESIGN.md §2.1); gemessen wieder 4,1:1 hell / 4,7:1 dunkel. Alle anderen Screenshots optisch gleich.
 - Kotlin-2.5-Warnungen „Unused return value of runCatching“ behoben (Ergebnis bewusst mit `val _ =` verworfen).
 - Ergebnis: 115 Tests grün, Lint ohne Befund, CI grün.
 
@@ -49,7 +49,6 @@ Ergebnis: C1–C4, T1, T2 erledigt; 115 Tests grün, Lint ohne Befund, CI grün,
 - Instagram-Weg über die WebView mit mehreren echten Reels auf dem Gerät nachmessen (Trefferquote, Dauer); der Live-Lauf `LiveLinksTest` kann ihn nicht prüfen, weil er ohne Android läuft.
 - linktr.ee-/Link-Sammlungen als Zwischenschritt zur Rezeptseite auflösen (derzeit bewusst ausgefiltert, siehe Out of Scope).
 - Rezepte, die nur im Video gesprochen werden, fehlen ohne YouTube-Untertitel.
-- Kontrast des nicht gewählten Filter-Chips (seit material3 1.5): Rahmen gegen surface 1,24:1 hell / 1,39:1 dunkel, unter „Controls ≥ 3:1“ (DESIGN.md §2.1; vorher 4,1 / 4,7). Entscheidung DESIGN/Nutzer offen.
 
 ## 1. Vision & Zielgruppe
 
