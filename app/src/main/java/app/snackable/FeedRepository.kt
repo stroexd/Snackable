@@ -71,7 +71,7 @@ class FeedRepository(
     val items: StateFlow<FeedState>
         get() {
             synchronized(this) { if (started) return _state; started = true }
-            scope.launch { load(initial = true) }
+            scope.launch { start() }
             return _state
         }
 
@@ -82,8 +82,17 @@ class FeedRepository(
                 if (_state.value is FeedState.Ready) return@launch
                 _state.value = FeedState.Loading
             }
-            load(initial = true)
+            start()
         }
+    }
+
+    /**
+     * First video as soon as the first creator of each platform answered, the rest of the start batch right after
+     * (Entscheidung §2: 3 per platform). Waiting for all 3 first could take ~40 s when YouTube channels time out.
+     */
+    private suspend fun start() {
+        load(initial = true)
+        repeat(START_CREATORS - 1) { load(initial = false) }
     }
 
     /** Adds the next creator of each platform (if any). Does nothing while a load runs. */
@@ -128,7 +137,7 @@ class FeedRepository(
                 next[Platform.TIKTOK] = 0
                 list = emptyList()
             }
-            val count = if (initial) START_CREATORS else 1
+            val count = 1 // the start batch is completed by [start]
             val (yt, tt) = coroutineScope {
                 val y = async { pull(Platform.YOUTUBE, count) }
                 val t = async { pull(Platform.TIKTOK, count) }

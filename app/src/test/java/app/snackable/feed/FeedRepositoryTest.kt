@@ -93,7 +93,10 @@ class FeedRepositoryTest {
         val items = ready(first)
         items.take(3).forEach { first.markSeen(it.videoId) }
         val again = ready(repo("c"))
-        assertEquals(items.take(3).map { it.videoId }.toSet(), again.takeLast(3).map { it.videoId }.toSet())
+        // The start comes in batches (first creator per platform at once, the rest right after), so seen videos move to
+        // the end of their batch (or drop out with the round-robin rest), never in front.
+        val seenIds = items.take(3).map { it.videoId }.toSet()
+        assertTrue(again.take(6).none { it.videoId in seenIds })
         assertTrue(noRepeat(again))
     }
 
