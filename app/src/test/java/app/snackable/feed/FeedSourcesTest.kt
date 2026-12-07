@@ -9,6 +9,7 @@ import app.snackable.data.Platform
 import app.snackable.extract.HttpException
 import app.snackable.fixture
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -150,5 +151,48 @@ class FeedSourcesTest {
         ttResult = { throw IOException("Unable to resolve host") }
         assertNull(s.tiktokIds(ttB).ids)
         assertEquals(0L, s.tiktokRestUntil())
+    }
+
+    // ---------- Sprint 8 TEST ----------
+
+    @Test fun `a youtube timeout counts as a failed channel and does not cancel the caller`() = runBlocking {
+        // withTimeout throws TimeoutCancellationException, a CancellationException: rethrown, it silently ended the whole batch
+        ytResult = { runBlocking { withTimeout(0) { emptyList<String>() } } }
+        val s = sources()
+        val p = s.youtubeIds(ytCreator)
+        assertNull(p.ids)
+        assertTrue(p.fetched)
+        time += HOUR_MS
+        s.youtubeIds(ytCreator)
+        assertEquals("the channel rests 24 h", 1, ytCalls)
+    }
+
+    @Test fun `a tiktok creator is asked at most once in 24 hours, also after a server error`() = runBlocking {
+        ttResult = { throw HttpException(503) }
+        assertNull(sources().tiktokIds(ttA).ids)
+        time += HOUR_MS
+        ttResult = { fixture("tiktok_embed_chefkoch.html") }
+        sources().tiktokIds(ttA) // a new process an hour later
+        assertEquals(listOf("chefkoch"), ttCalls)
+        time += 24 * HOUR_MS
+        assertEquals(13, sources().tiktokIds(ttA).ids!!.size)
+        assertEquals(2, ttCalls.size)
+    }
+
+    @Test fun `offline a tiktok failure is not counted against the creator`() = runBlocking {
+        online = false
+        ttResult = { throw IOException("Unable to resolve host") }
+        assertNull(sources().tiktokIds(ttA).ids)
+        online = true
+        ttResult = { fixture("tiktok_embed_chefkoch.html") }
+        assertEquals(13, sources().tiktokIds(ttA).ids!!.size)
+        assertEquals(2, ttCalls.size)
+    }
+
+    @Test fun `tiktok requests keep 2 seconds apart across creators, also from the first to the second`() = runBlocking {
+        val s = sources()
+        s.tiktokIds(ttA)
+        s.tiktokIds(ttB)
+        assertEquals(listOf(2_000L), sleeps)
     }
 }

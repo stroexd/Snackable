@@ -331,4 +331,31 @@ class FeedTest {
         assertTrue("player/v1/7312345678901234567?" in tt && "x-tiktok-player" in tt && "autoplay=0" in tt)
         assertEquals("https://app.snackable", EMBED_BASE)
     }
+
+    // ---------- Sprint 8 TEST (A1, AC 3) ----------
+
+    @Test fun portraitVideoPageHasNoTopBarBackComesFirstAndThePaneTitleStays() {
+        show()
+        rule.onNodeWithText("Snack-Feed").assertDoesNotExist() // A1: no top bar on player pages
+        val pane = rule.onAllNodes(SemanticsMatcher("pane title") { it.config.getOrNull(SemanticsProperties.PaneTitle) == "Snack-Feed" }).fetchSemanticsNodes()
+        assertEquals(1, pane.size)
+        val back = rule.onNodeWithContentDescription("Zurück").fetchSemanticsNode().boundsInRoot
+        val creator = rule.onNodeWithContentDescription("Video 1: Anna, YouTube").fetchSemanticsNode().boundsInRoot
+        val stage = rule.onNodeWithTag("stage").fetchSemanticsNode().boundsInRoot
+        assertTrue("Zurück is left of the creator in row A", back.right <= creator.left)
+        assertTrue("row A is under the stage", back.top >= stage.bottom)
+        assertEquals("the stage takes the full width", rule.onRoot().fetchSemanticsNode().boundsInRoot.width, stage.width, 1f)
+    }
+
+    @Test fun neverMoreThanOnePlayingAndAtMostThreePlayersWhileSwipingThroughALongFeed() {
+        val many = (0 until 12).map { if (it % 2 == 0) yt("y$it", "Y$it") else tt("t$it", "T$it", "h$it") }
+        show(FeedState.Ready(many))
+        for (i in 0 until 11) {
+            swipeUpOnStage(many[i].videoId)
+            assertEquals(setOf(many[i + 1].videoId), surface.playing())
+            assertTrue("players: ${surface.live.keys}", surface.live.size <= 3)
+        }
+        assertTrue("at most 3 players at once, was ${surface.maxLive}", surface.maxLive <= 3)
+        assertEquals(many.map { it.videoId }, feed.seen)
+    }
 }

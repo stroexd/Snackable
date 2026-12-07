@@ -9,7 +9,10 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
+import app.snackable.MainActivity
+import app.snackable.isOnline
 import app.snackable.FeedState
 import app.snackable.SnackableApp
 import org.junit.After
@@ -49,11 +52,12 @@ class FeedFlowTest {
 
     @After fun tearDown() = closeAll()
 
-    private fun openFeed() {
-        launch()
+    private fun openFeed(): ActivityScenario<MainActivity> {
+        val scenario = launch()
         rule.waitForText("Snack-Feed")
         rule.onNodeWithText("Snack-Feed").performClick()
         rule.waitForText("Rezept speichern")
+        return scenario
     }
 
     @Test fun pillOpensTheFeedBackReturnsToTheLibraryAndTheFeedStopsPlaying() {
@@ -78,5 +82,33 @@ class FeedFlowTest {
         shadowOf(app.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(true)
         openFeed()
         assertEquals(emptySet<String>(), surface.playing())
+    }
+
+    // ---------- Sprint 8 TEST ----------
+
+    @Test fun onPauseOfTheRealActivityPausesAndOnResumePlaysAgainAtTheSameVideo() {
+        val scenario = openFeed()
+        assertEquals(setOf("a"), surface.playing())
+        scenario.moveToState(Lifecycle.State.STARTED) // ON_PAUSE: another app on top, screen off
+        rule.waitForIdle()
+        assertEquals(emptySet<String>(), surface.playing())
+        scenario.moveToState(Lifecycle.State.CREATED) // ON_STOP: app in the background
+        rule.waitForIdle()
+        assertEquals(emptySet<String>(), surface.playing())
+        scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+        assertEquals(setOf("a"), surface.playing())
+    }
+
+    @Test fun withoutAValidatedNetworkTheFeedCountsAsOffline() {
+        // DESIGN 4.7: "kein validiertes Netz" is offline (captive portal: requests would fail and rest the sources for 24 h)
+        val cm = app.getSystemService(ConnectivityManager::class.java)
+        val caps = ShadowNetworkCapabilities.newInstance()
+        shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        shadowOf(cm).setNetworkCapabilities(cm.activeNetwork, caps)
+        assertTrue("internet but not validated", !isOnline(app))
+        shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        shadowOf(cm).setNetworkCapabilities(cm.activeNetwork, caps)
+        assertTrue(isOnline(app))
     }
 }

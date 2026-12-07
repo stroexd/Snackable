@@ -14,15 +14,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import java.io.IOException
 
-/** Is there a network with internet at all? (A failed request while this says no is "offline", not a broken source.) */
+/** Is there a validated network with internet? (A failed request while this says no is "offline", not a broken source.) */
 fun isOnline(context: Context): Boolean {
     val cm = context.getSystemService(ConnectivityManager::class.java) ?: return true
     val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
-    return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    // Validated (DESIGN 4.7): behind a captive portal the requests would fail and rest TikTok and the channels for 24 h.
+    return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 }
 
 /** Page for the invisible player: the IFrame API with the playlist `list` (Entscheidung §1); the ids go back through [Bridge]. */
@@ -76,7 +77,7 @@ class WebViewYoutubePlaylistSource(private val app: Application, private val tim
             current = playlist.filter { c -> c.isLetterOrDigit() || c == '-' || c == '_' } to done
             try {
                 w.loadDataWithBaseURL("https://app.snackable", playlistHtml(playlist), "text/html", "utf-8", null)
-                withTimeout(timeoutMs) { done.await() }
+                withTimeoutOrNull(timeoutMs) { done.await() } ?: throw IOException("YouTube-Player: keine Antwort in $timeoutMs ms")
             } finally {
                 current = null
                 w.loadUrl("about:blank")

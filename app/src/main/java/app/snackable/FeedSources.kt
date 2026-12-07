@@ -4,6 +4,7 @@ import app.snackable.data.Creator
 import app.snackable.extract.HttpException
 import app.snackable.extract.parseTiktokEmbedIds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -80,9 +81,9 @@ class FeedSources(
             synchronized(lock) { section("yt").put(key, JSONObject().put("at", t).put("ids", JSONArray(ids))) }
             save()
             Pulled(ids, true)
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
+            // A timeout of the source is a failed channel, not a cancellation of the batch (it would end the whole load).
+            if (e is CancellationException && e !is TimeoutCancellationException) throw e
             if (isOnline()) {
                 log("YouTube ${c.name} übersprungen: ${e.message}")
                 synchronized(lock) { section("yt").put(key, JSONObject().put("skip", t + REST_MS)) }
@@ -109,15 +110,23 @@ class FeedSources(
             synchronized(lock) { section("tt").put(c.id, JSONObject().put("at", t).put("ids", JSONArray(ids.take(MAX_PER_CHANNEL)))) }
             save()
             Pulled(ids.take(MAX_PER_CHANNEL), true)
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: HttpException) {
             if (e.code in 400..499) rest(t, "TikTok ruht: HTTP ${e.code} für @${c.id}") else log("TikTok @${c.id}: HTTP ${e.code}")
+            tried(c, t)
             Pulled(null, true)
         } catch (e: Exception) {
+            if (e is CancellationException && e !is TimeoutCancellationException) throw e
             log("TikTok @${c.id}: ${e.message}") // offline or broken connection: nothing is blamed on TikTok
+            tried(c, t)
             Pulled(null, true)
         }
+    }
+
+    /** At most one request per creator in 24 h, whatever came back (5xx, timeout); offline nothing reached TikTok, so it does not count. */
+    private fun tried(c: Creator, t: Long) {
+        if (!isOnline()) return
+        synchronized(lock) { section("tt").put(c.id, JSONObject().put("at", t).put("ids", JSONArray())) }
+        save()
     }
 
     private fun rest(t: Long, why: String) {

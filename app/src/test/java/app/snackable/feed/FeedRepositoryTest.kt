@@ -12,7 +12,10 @@ import app.snackable.data.Platform
 import app.snackable.data.youtubeFeedItem
 import app.snackable.extract.HttpException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withTimeout
+import kotlin.coroutines.CoroutineContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -30,6 +33,7 @@ class FeedRepositoryTest {
     private val ytCalls = mutableListOf<String>()
     private val ttCalls = mutableListOf<String>()
     private var ytFails = false
+    private var ytTimesOut = false
     private var ttFails = false
     private var online = true
     private var saved = emptySet<String>()
@@ -46,6 +50,7 @@ class FeedRepositoryTest {
         override suspend fun playlist(playlist: String): List<String> {
             ytCalls += playlist
             if (ytFails) throw IOException("150")
+            if (ytTimesOut) return withTimeout(0) { emptyList() }
             return ytIds(playlist)
         }
     }
@@ -57,11 +62,11 @@ class FeedRepositoryTest {
         }
     }
 
-    private fun repo(name: String = "a"): FeedRepository {
+    private fun repo(name: String = "a", scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined)): FeedRepository {
         val sources = FeedSources(yt, tt, tmp.root.resolve("cache-$name.json"), now = { 1_700_000_000_000L }, isOnline = { online }, sleep = {})
         return FeedRepository(
             creators, sources, tmp.root.resolve("seen.json"), savedKeys = { saved }, save = { saveCalls += it; QuickSaveResult.SAVED },
-            now = { 1_700_000_000_000L }, isOnline = { online }, scope = CoroutineScope(Dispatchers.Unconfined),
+            now = { 1_700_000_000_000L }, isOnline = { online }, scope = scope,
         )
     }
 
@@ -154,5 +159,55 @@ class FeedRepositoryTest {
         val r = repo()
         assertEquals(QuickSaveResult.SAVED, r.saveFromFeed(youtubeFeedItem(creators[0], "abcdefghijk")))
         assertEquals(listOf("https://www.youtube.com/shorts/abcdefghijk"), saveCalls)
+    }
+
+    // ---------- Sprint 8 TEST ----------
+
+    /** Runs what is launched only when asked to: shows what the caller does itself and what it hands off. */
+    private class Manual : CoroutineDispatcher() {
+        val queue = ArrayDeque<Runnable>()
+        override fun dispatch(context: CoroutineContext, block: Runnable) { queue += block }
+        fun runAll() { while (queue.isNotEmpty()) queue.removeFirst().run() }
+    }
+
+    @Test fun `a youtube channel that times out does not leave the feed loading forever`() {
+        ytTimesOut = true
+        val r = repo()
+        val items = ready(r)
+        assertTrue(items.isNotEmpty())
+        assertTrue(items.all { it.platform == Platform.TIKTOK })
+    }
+
+    @Test fun `markSeen writes seen json off the caller thread, the newest list wins, no temp file is left`() {
+        val manual = Manual()
+        val r = repo(scope = CoroutineScope(manual))
+        r.items
+        manual.runAll()
+        val items = ready(r)
+        val file = tmp.root.resolve("seen.json")
+        r.markSeen(items[0].videoId)
+        assertFalse("no disk write on the caller (main) thread", file.exists() && items[0].videoId in file.readText())
+        r.markSeen(items[1].videoId)
+        manual.runAll()
+        val text = file.readText()
+        assertTrue(items[0].videoId in text && items[1].videoId in text)
+        assertEquals(listOf("seen.json"), tmp.root.list()!!.filter { it.startsWith("seen") })
+        assertTrue(r.isSeen(items[1].videoId))
+    }
+
+    @Test fun `the seen list keeps at most 2000 ids, the newest`() {
+        val r = repo()
+        ready(r)
+        (1..2005).forEach { r.markSeen("v$it") }
+        val again = repo("e")
+        assertFalse(again.isSeen("v5"))
+        assertTrue(again.isSeen("v6"))
+        assertTrue(again.isSeen("v2005"))
+    }
+
+    @Test fun `a broken seen file is ignored`() {
+        tmp.root.resolve("seen.json").writeText("[\"abc\", kaputt")
+        val items = ready(repo())
+        assertEquals(48, items.size)
     }
 }

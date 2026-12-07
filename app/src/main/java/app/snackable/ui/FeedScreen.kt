@@ -253,6 +253,9 @@ private fun FeedBody(state: FeedState, env: FeedEnv, land: Boolean) {
     }
 }
 
+/** Previous, current, next (entscheidung_feed.md §2, AC 3). */
+private const val MAX_PLAYERS = 3
+
 private const val SHARE_HINT = "Tippe in TikTok, Instagram oder YouTube bei einem Video auf „Teilen“ und wähle Snackable."
 
 @Composable
@@ -270,6 +273,9 @@ private fun FeedPager(items: List<FeedItem>, env: FeedEnv, land: Boolean) {
     val session = env.session
     val start = remember { items.indexOfFirst { it.videoId == session.pageId }.takeIf { it >= 0 } ?: session.pageIndex.coerceIn(0, items.size) }
     val pager = rememberPagerState(initialPage = start) { latest.value.size + 1 } // + the last page "Alles gesehen"
+    // Pages that hold a player right now. A page that comes near during a swipe is composed before the one that left is
+    // disposed; it waits for a free slot (one frame), so there are never more than 3 WebViews, also not for that frame.
+    val slots = remember { mutableStateSetOf<Int>() }
     LaunchedEffect(pager) {
         snapshotFlow { pager.currentPage }.collect { page ->
             val item = latest.value.getOrNull(page)
@@ -296,7 +302,7 @@ private fun FeedPager(items: List<FeedItem>, env: FeedEnv, land: Boolean) {
                     "Zur Bibliothek", env.onBack, land, env.onBack,
                 )
             } else {
-                VideoPage(item, page, current, near, land, env, pager)
+                VideoPage(item, page, current, near, land, env, pager, slots)
             }
         }
     }
@@ -350,7 +356,7 @@ internal fun Modifier.pagerDragOnStage(pager: PagerState): Modifier {
 // ---------- one video ----------
 
 @Composable
-private fun VideoPage(item: FeedItem, index: Int, current: Boolean, near: Boolean, land: Boolean, env: FeedEnv, pager: PagerState) {
+private fun VideoPage(item: FeedItem, index: Int, current: Boolean, near: Boolean, land: Boolean, env: FeedEnv, pager: PagerState, slots: MutableSet<Int>) {
     val context = LocalContext.current
     var ready by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -405,7 +411,8 @@ private fun VideoPage(item: FeedItem, index: Int, current: Boolean, near: Boolea
                         if (land) null else "Im Original öffnen", R.drawable.ic_open_in_new, original, land,
                     )
                     else -> {
-                        if (near) key(attempt) {
+                        if (near && (index in slots || slots.size < MAX_PLAYERS)) key(attempt) {
+                            DisposableEffect(Unit) { slots += index; onDispose { slots -= index } }
                             env.surface.Content(item, Modifier.fillMaxSize(), { ready = true }, { failed = true }, { player = it })
                         }
                         if (!ready) LoadingStage()

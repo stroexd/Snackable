@@ -62,6 +62,8 @@ class FeedRepository(
     private val seen = LinkedHashSet<String>().also { set -> // oldest first
         val _ = runCatching { JSONArray(seenFile.readText()).let { a -> for (i in 0 until a.length()) set += a.getString(i) } }
     }
+    private var seenVersion = 0 // guarded by [seenLock]
+    private var seenWritten = 0 // guarded by [seenFile]
     private var started = false
     private var order = emptyMap<Platform, List<Creator>>()
     private val next = mutableMapOf(Platform.YOUTUBE to 0, Platform.TIKTOK to 0)
@@ -105,14 +107,25 @@ class FeedRepository(
      * When fewer than [MIN_UNSEEN] unseen videos are left in the feed, the next creators are loaded.
      */
     fun markSeen(videoId: String) {
-        synchronized(seenLock) {
+        val snapshot = synchronized(seenLock) {
             seen.remove(videoId)
             seen += videoId
             while (seen.size > MAX_SEEN) seen.remove(seen.first())
-            val _ = runCatching { seenFile.writeText(JSONArray(seen.toList()).toString()) }
+            ++seenVersion to seen.toList()
         }
+        // Called on every page change (main thread): the file is written in [scope], newest list wins, via a temp file.
+        scope.launch { writeSeen(snapshot.first, snapshot.second) }
         val ready = _state.value as? FeedState.Ready ?: return
         if (unseen(ready.items) < MIN_UNSEEN) loadMore()
+    }
+
+    private fun writeSeen(version: Int, ids: List<String>) {
+        synchronized(seenFile) {
+            if (version <= seenWritten) return
+            seenWritten = version
+            val tmp = File(seenFile.path + ".tmp")
+            val _ = runCatching { tmp.writeText(JSONArray(ids).toString()); if (!tmp.renameTo(seenFile)) { seenFile.writeText(tmp.readText()); tmp.delete() } }
+        }
     }
 
     fun isSeen(videoId: String) = synchronized(seenLock) { videoId in seen }
