@@ -353,7 +353,8 @@ class FeedTest {
         for (i in 0 until 11) {
             swipeUpOnStage(many[i].videoId)
             assertEquals(setOf(many[i + 1].videoId), surface.playing())
-            assertTrue("players: ${surface.live.keys}", surface.live.size <= 3)
+            val around = ((i)..(i + 2)).mapNotNull { many.getOrNull(it)?.videoId }.toSet()
+            assertEquals("previous, current, next hold the players", around, surface.live.keys)
         }
         assertTrue("at most 3 players at once, was ${surface.maxLive}", surface.maxLive <= 3)
         assertEquals(many.map { it.videoId }, feed.seen)

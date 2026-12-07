@@ -1,7 +1,9 @@
 package app.snackable.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,8 +89,26 @@ class FakeSurface : PlayerSurface {
         SideEffect { bind(player) }
         DisposableEffect(Unit) { onDispose { bind(null) } }
         Box(
-            modifier.testTag("player-$id").background(Color(0xFF4A423C)).pointerInput(Unit) { detectTapGestures(onTap = { taps[id] = (taps[id] ?: 0) + 1 }) },
+            modifier.testTag("player-$id").background(Color(0xFF4A423C)).pointerInput(Unit) { swallowLikeAWebView { taps[id] = (taps[id] ?: 0) + 1 } },
             contentAlignment = Alignment.Center,
         ) { Text("Player ${item.videoId}", color = Color(0xFFF7EDE6)) }
+    }
+}
+
+/**
+ * Like the WebView in its AndroidView: every touch on the player is taken (consumed), so the pager's own drag never sees
+ * it. Only a parent that looks earlier (PointerEventPass.Initial, A2) can page; a touch it takes is no tap.
+ */
+private suspend fun PointerInputScope.swallowLikeAWebView(onTap: () -> Unit) = awaitEachGesture {
+    val down = awaitFirstDown(requireUnconsumed = false)
+    var stolen = down.isConsumed
+    down.consume()
+    var moved = false
+    while (true) {
+        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+        if (change.isConsumed) stolen = true
+        if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) moved = true
+        if (!change.pressed) { if (!moved && !stolen) onTap(); break }
+        change.consume()
     }
 }
