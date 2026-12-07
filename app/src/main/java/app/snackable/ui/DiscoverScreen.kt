@@ -47,7 +47,7 @@ import app.snackable.SearchTarget
 import app.snackable.SnackableViewModel
 import app.snackable.instagramTag
 import app.snackable.openInCustomTab
-import app.snackable.placeholderSavePendingIntent
+import app.snackable.saveRecipePendingIntent
 import app.snackable.searchUrl
 import app.snackable.ui.theme.Pill
 import app.snackable.ui.theme.Sizes
@@ -116,9 +116,8 @@ private fun SearchPart(vm: SnackableViewModel) {
             FilledTonalButton(
                 onClick = {
                     searchUrl(target, term)?.let { url ->
-                        // TODO(Sprint 7 Integration): the one place that needs CODE-A's saveRecipePendingIntent(context).
-                        val save = placeholderSavePendingIntent(context)
-                        val _ = runCatching { openInCustomTab(context, url, save) }
+                        // The same PendingIntent serves the action button and the menu item (QuickSave.kt).
+                        val _ = runCatching { openInCustomTab(context, url, saveRecipePendingIntent(context)) }
                     }
                 },
                 enabled = enabled,

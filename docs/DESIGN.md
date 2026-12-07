@@ -48,6 +48,29 @@ Geprüfte Kontraste (WCAG 2.x, berechnet):
 | primary auf Kochmodus-Grund (96-sp-Ziffer, groß) | 4.2 | 5.7 |
 | Chip-Rahmen (outline) auf surface (nicht gewählter Filter-Chip; ausdrücklich gesetzt, material3 1.5 nähme outlineVariant mit 1.2) | 4.1 | 4.7 |
 
+**Kontraste Sprint 7** (WCAG 2.x, berechnet mit `contrast.js` aus Theme.kt; nach der Umsetzung aus den Screenshots nachzumessen, Retro S5-3):
+| Paar | Hell | Dunkel |
+|---|---|---|
+| „Ohne Rezept“-Marke: onSurface auf surfaceContainerLow | 17.6 | 14.7 |
+| Marke: Fläche auf Pastell (min. über 6 Töne; nicht nötig, der Text trägt) | 1.16 | 1.12 |
+| Lädt-Kachel: gestrichelter Kreis onSurfaceVariant 60 % auf Pastell (min., dekorativ, der Text trägt) | 2.46 | 3.37 |
+| Lädt-Kachel: Meta onSurfaceVariant auf Karte | 7.0 | 7.9 |
+| Pille „Entdecken“: primary (Text/Icon) auf surface | 4.69 | 7.28 |
+| Pille „Entdecken“: Rand outline auf surface (Control ≥ 3) | 4.11 | 4.65 |
+| Plattform-Knöpfe: onSecondaryContainer auf secondaryContainer | 14.6 | 11.9 |
+| Plattform-Knöpfe: Fläche auf surface (der Text trägt, wie alle Tonal-Buttons) | 1.15 | 1.37 |
+| Plattform-Knopf deaktiviert: onSurface 55 % auf 10-%-Fläche (12 %) | 3.67 (3.60) | 4.94 (4.78) |
+| Suchfeld fokussiert: Rand + Label primary auf Karte | 4.93 | 6.57 |
+| Suchfeld: Label/Icon onSurfaceVariant auf Karte | 7.0 | 7.9 |
+| Schrittnummern: primary auf surface | 4.69 | 7.28 |
+| Schritttext + Inline-Icons: onSurface auf surface | 16.7 | 16.2 |
+| Instagram-Hinweis: onSurfaceVariant auf surface | 6.6 | 8.8 |
+| Spinner (Kachel, Detail): primary auf surface / auf Pastell (min.) | 4.69 / ≥ 3.8* | 7.28 / ≥ 5.4* |
+| Custom-Tab-Toolbar: Chrome-Icon #1F1F1F bzw. #E3E3E3 (Annahme) auf surface | 15.7 | 14.6 |
+
+\* Spinner auf Pastell: hell primary #D03812 auf den sechs Tönen 3.80–4.24 (min. #FFD9D9), dunkel #FF7A55 5.47–5.87 (min. #3A2721). Alle liegen über 3 (Control).
+Alle Textpaare ≥ 4.5, Controls ≥ 3. Unter 3 liegen nur Flächen ohne Informationsgehalt, die Text oder Rand tragen. Nach der Umsetzung aus den Roborazzi-Screenshots nachmessen (Retro S5-3), besonders die deaktivierten Tonal-Knöpfe: material3 kann die Tonal-Fläche anders als die Filled-Fläche zeichnen.
+
 Alle Text-Paare ≥ 4.5:1 (große Schrift ≥ 3:1), Controls ≥ 3:1. Abgehakte Zutaten: 50 % Deckkraft + Durchstreichung – nie nur blasser.
 
 **Dynamic Color: aus.** Begründung: (1) Die Palette ist auf Essensfotos abgestimmt – Wallpaper-Farben (oft Orange/Rot/Lila) würden mit Thumbnails kollidieren oder Lila einschleusen. (2) Der Akzent trägt Bedeutung (abgehakt, skaliert, aktiv); eine zufällige Hue schwächt das. (3) Kleine App, eine Identität – Wiedererkennung schlägt Personalisierung. Hell/Dunkel folgt trotzdem dem System.
@@ -89,7 +112,7 @@ Tonal statt Rahmen. Stufen: `surface` (Creme) → `surfaceContainerLow` (weiße 
 
 ## 3. Navigation
 
-Ein Ziel (Bibliothek) – keine Navigation Bar, **keine Einstellungen** (es gibt nichts einzustellen; Hell/Dunkel folgt dem System). Bibliothek ist Start; alles andere ist Stack mit Top-App-Bar + System-Back (Predictive Back an). Edge-to-edge mit Insets (Status, Navigation, IME). Teilen-Intent aus TikTok/YouTube/Instagram öffnet direkt **Hinzufügen** mit vorbefülltem Link und startet sofort.
+Ein Ziel (Bibliothek) – keine Navigation Bar, **keine Einstellungen** (es gibt nichts einzustellen; Hell/Dunkel folgt dem System). Bibliothek ist Start; alles andere ist Stack mit Top-App-Bar + System-Back (Predictive Back an). Edge-to-edge mit Insets (Status, Navigation, IME). Teilen aus TikTok/YouTube/Instagram speichert seit Sprint 7 sofort (Toast, kein Screen von Snackable, Auflage A2). **Entdecken** (§4.7) ist ein Stack-Screen, erreichbar über die Pille in der Bibliothek.
 
 ## 4. Screens
 
@@ -101,9 +124,20 @@ Oben → unten:
 2. Raster, Kacheln mindestens 160 dp breit (`Sizes.tileMinWidth`): hochkant 2 Spalten, quer und auf Tablets mehr; 1 Spalte bei < 360 dp Breite oder fontScale ≥ 1.5. Abstand 12. Kachel = Ecke 24: oben 156 dp Pastellfläche des Rezepts mit rundem Foto-Sticker (136 dp, −4°), Favorit als Herz auf weißer Scheibe oben rechts; darunter weiß, Padding 12: Name `titleMedium` (max. 2 Zeilen, Ellipse; Umbruch `LineBreak.Heading` + `Hyphens.Auto`, also nur zwischen Wörtern, nach Bindestrichen oder an Silbengrenzen mit Trennstrich – nie mitten im Wort ohne Trennstrich), Meta `bodySmall onSurfaceVariant`: „TikTok · 25 Min“. Ganze Kachel klickbar.
 3. Sortierung: zuletzt hinzugefügt zuerst.
 
+**Einstieg „Entdecken“** (Sprint 7, Auflage der Freigabe): In der Zeile der Wortmarke steht rechts eine **Outlined-Pille „Entdecken“**: 40 dp hoch mit 48-dp-Touchbereich, Rand 1 dp `outline`, Icon Kompass 18 dp und Text `labelLarge`, beide in `primary`. Padding 12 links und 16 rechts, Abstand 8 zwischen Icon und Text. Die Pille ist **sekundär**, der FAB „Rezept hinzufügen“ bleibt die einzige Primäraktion. Sie führt zu §4.7 (Stack-Screen über der Bibliothek).
+Warum hier: Die Bibliothek hat keine Top-App-Bar, und die Wortmarkenzeile hat rechts freien Platz. Dort ist der Einstieg ohne Scrollen sichtbar, hoch wie quer, auch im Leerzustand, und kollidiert nicht mit dem FAB. Ein zweiter FAB oder ein Speed-Dial würde die Regel „eine Primäraktion“ brechen. Ein Hinweis nur im Leerzustand wäre bei gefüllter Bibliothek nicht mehr auffindbar. Das Suchsymbol scheidet aus, weil es direkt darunter schon für die lokale Suche steht. Deshalb der Kompass.
+Ab fontScale ≥ 1.5 (dieselbe Schwelle wie „einspaltig“) rutscht die Pille in eine eigene Zeile unter die Wortmarke, linksbündig, 8 dp Abstand.
+
 **Primär:** Extended FAB „Rezept hinzufügen“ (Icon Plus), `primary`/`onPrimary` wie alle FABs (2.1). Kollabiert beim Scrollen zum normalen FAB.
+**Kachel-Zustände** (zusätzlich zu Punkt 2; Sprint 7, Quick-Save):
+- **Lädt** (Eintrag gespeichert, Laden läuft). Pastellfläche: ein leerer Sticker-Platz, also ein gestrichelter Kreis 136 dp (2 dp, Strich 10/8 wie im Leerzustand, Farbe `onSurfaceVariant` 60 %), in der Mitte `CircularProgressIndicator` 24 dp in `primary`. Name = Platzhaltertitel „TikTok-Video“ / „YouTube-Video“ / „Instagram-Video“, Meta `bodySmall onSurfaceVariant` „Rezept wird geladen…“. Die Kachel ist klickbar und öffnet das Rezept im Zustand „lädt“ (§4.3). Steht ganz oben, weil sie zuletzt hinzugefügt wurde. Warum der Spinner trotz „Laden: kein Spinner“: Jene Regel gilt für das Laden der *Liste* (Skelett). Hier lädt *ein* Eintrag, und quer liegt die Meta-Zeile ungescrollt unter der Falz (Mockup `a_bibliothek_quer_*`). Der Kreis allein sähe nach „kein Bild“ aus.
+- **Ohne Rezept** (Laden fertig, weder Zutaten noch Schritte, auch nach Fehler oder Prozesstod). Oben links auf der Pastellfläche liegt eine **Marke**: Pille 24 dp hoch, Fläche `surfaceContainerLow`, Text „Ohne Rezept“ `bodySmall` 600 `onSurface`, Padding 10 horizontal, 8 dp vom Rand. Sie ist das Gegenstück zur Favoriten-Scheibe oben rechts. Kein Sticker, also keine Neigung und kein Schatten, denn ein Sticker bedeutet „Beleg“. Foto und Titel wie gewohnt, falls geladen. Sonst bleibt der Platzhaltertitel und es erscheint „Kein Vorschaubild“. Meta unverändert („Instagram“, „TikTok · 25 Min“).
+  Nur „Schritte fehlen“ oder nur „Zutaten fehlen“ bekommen **keine** Marke. Die Marke gilt nur, wenn beides fehlt, damit sie zu „Kein Rezept erkannt.“ im Detail passt. Auch alte Einträge, bei denen beides fehlt, bekommen sie.
+- **Filter-Chip „Ohne Rezept“: nicht in S7** (siehe offene Punkte, Nr. 3).
+
 **Ohne Foto:** nur die Pastellfläche mit „Kein Vorschaubild“ (`bodySmall onSurfaceVariant`), kein Buchstabe, kein Emoji.
-**Leer:** zwei gestrichelte Kreise als leere Sticker-Plätze, darunter `headlineMedium` „Noch keine Rezepte“ · `bodyLarge onSurfaceVariant` „Teile ein Kochvideo aus TikTok, Instagram oder YouTube mit Snackable oder füge den Link hier ein. Übernommen wird nur, was in der Beschreibung steht.“ FAB bleibt die Aktion.
+**Leer:** zwei gestrichelte Kreise als leere Sticker-Plätze, darunter `headlineMedium` „Noch keine Rezepte“ · `bodyLarge onSurfaceVariant` „Entdecke Kochvideos im Browser und speichere sie mit einem Tipp. Oder teile ein Video aus TikTok, Instagram oder YouTube mit Snackable oder füge den Link hier ein. Übernommen wird nur, was in der Beschreibung steht.“ (Auflage A4: „einfügen“ bleibt, weil das Einfügen im Hinzufügen-Screen weiter geht.) FAB und die Pille „Entdecken“ bleiben sichtbar.
+**Platzhaltertitel** sind durchsuchbar wie normale Titel, es gibt keine Sonderregel.
 **Suche ohne Treffer:** „Kein Rezept zu „{query}““ + Text-Button „Suche löschen“.
 **Laden:** Skelett-Karten in Kartengeometrie (surfaceContainerHigh), kein Spinner.
 
@@ -174,6 +208,21 @@ Zustände:
 - **Nur Schritte fehlen** → unter „Zubereitung“: `bodyLarge` „Keine Schritte erkannt.“, darunter Text-Buttons untereinander: „Rezepttext einfügen“ (→ §4.2a) · „Schritte selbst eintragen“ (→ Bearbeiten; bisher „Schritte ergänzen“). Kein FAB → dieser Zustand hat **keine** Primäraktion (Ausnahme, §7).
 - **Nur Zutaten fehlen** → unter „Zutaten“ (ohne Portionen-Stepper, es gibt nichts zu skalieren): `bodyLarge` „Keine Zutaten erkannt.“, darunter Text-Buttons „Rezepttext einfügen“ · „Zutaten selbst eintragen“. „Originalzeilen zeigen“ entfällt. FAB „Kochen“ bleibt die Primäraktion.
 
+
+**Zustand „lädt“ (Sprint 7, Quick-Save):**
+- Hero: wie „kein Bild“, also 80 dp Pastell plus Statusleiste, ohne Sticker. Scheiben: Zurück, Favorit, Mehr.
+- Titel `headlineMedium` = Platzhaltertitel („TikTok-Video“), Meta `bodyLarge onSurfaceVariant` = nur die Plattform.
+- Block (Rand 16, oben 32, höchstens `contentMaxWidth`): Zeile aus Spinner 24 dp `primary`, 12 Abstand, `bodyLarge onSurface` „Rezept wird geladen…“. Darunter 8, dann `bodyLarge onSurfaceVariant` „Das dauert meist nur ein paar Sekunden. Du kannst die App solange verlassen.“
+- Dann ein Text-Button „Originalvideo öffnen“ (8 oben). „Originaltext“ entfällt, weil noch keiner da ist.
+- **Keine Primäraktion** (kein „Kochen“, kein „Rezepttext einfügen“). Das ist eine Ausnahme wie „nur Schritte fehlen“ (§7).
+- Menü: nur „Teilen“ und „Löschen“. „Bearbeiten“ ist ausgeblendet, solange geladen wird, damit Laden und Bearbeiten nicht gegeneinander schreiben (Freigabe Nr. 6).
+- Ist das Laden fertig, wechselt der Inhalt per Crossfade 250 ms in den normalen Zustand bzw. in „Ohne Rezept“. Es gibt keine Snackbar und keinen Fokuswechsel.
+- Quer gibt es nichts Besonderes, denn ohne Foto ist der Hero nur 80 dp hoch und der Block liegt ungescrollt sichtbar (Mockup `c_rezept_laedt_quer_*`).
+
+**Ohne Rezept:** Das ist genau der Sprint-6-Fall „Beides fehlt“ (Block „Kein Rezept erkannt.“, Primär „Rezepttext einfügen“, quer in der Bar). Es gibt nichts Neues. Bei einem Platzhaltertitel lautet §4.2a entsprechend „In „TikTok-Video“ fehlen Zutaten und Schritte. …“. Das ist akzeptiert, der Titel lässt sich über „Bearbeiten“ ändern.
+---
+**Ohne Rezept:** Das ist genau der Sprint-6-Fall „Beides fehlt“ (Block „Kein Rezept erkannt.“, Primär „Rezepttext einfügen“, quer in der Bar), neu ist nur die Marke auf der Kachel (§4.1). Bei einem Platzhaltertitel lautet §4.2a „In „TikTok-Video“ fehlen Zutaten und Schritte. …“. Das ist akzeptiert, der Titel lässt sich über „Bearbeiten“ ändern.
+
 Die Text-Buttons tragen das Objekt im Namen („Schritte selbst eintragen“), weil TalkBack sie auch einzeln vorliest.
 
 ### 4.4 Kochmodus
@@ -204,6 +253,61 @@ Zutaten behalten beim Bearbeiten ihre Originalzeile; neue Zeilen haben keine. Zu
 ### 4.6 Einstellungen
 Entfällt (Runde 2): ohne KI gibt es keinen Schlüssel und nichts einzustellen. Version steht in den System-App-Infos.
 
+### 4.7 Entdecken
+
+Stack-Screen über der Bibliothek, `Screen.Discover` (Wechsel wie alle Screens: Crossfade). Top-App-Bar mit Zurück-Pfeil, Titel „Entdecken“ (`titleLarge`). Der Inhalt scrollt, Insets wie §4.2 (Status, Navigation, IME).
+
+**Hoch, von oben nach unten** (Rand 16, oben 8):
+1. **Suchfeld**: `OutlinedTextField` als Pille (`snackFieldColors`), Label „Suchbegriff“, vorbelegt „Rezept“, führendes Icon Lupe (`onSurfaceVariant`), dahinter Icon-Button ✕ „Suchbegriff löschen“ (nur bei nicht leerem Feld). Einzeilig, `imeAction = Done` (schließt nur die Tastatur). **Kein Autofokus**: Die Tastatur erscheint erst auf Tipp, weil „Rezept“ meist schon passt und ein Tipp auf die Plattform reicht. Der Begriff bleibt für die Laufzeit des Prozesses erhalten (ViewModel) und startet nach einem Neustart wieder mit „Rezept“.
+2. 16 Abstand, dann **drei Plattform-Knöpfe** untereinander, Tonal-Pillen (`secondaryContainer`) über die volle Breite, 56 dp hoch, Abstand 8: „Auf YouTube suchen“, „Auf TikTok suchen“, „Auf Instagram suchen“. Reihenfolge: YouTube und TikTok gehen ohne Anmeldung, Instagram nicht. Keine Plattform-Logos und keine Markenfarben.
+   Ist das Feld leer oder enthält nur Leerraum, sind alle drei deaktiviert (Text `onSurface` 55 % wie `PrimaryButton`).
+   **Keine Primäraktion als Filled Button.** Drei gleichrangige Ziele, und ein Filled-Knopf würde eine Plattform bevorzugen. Das ist eine Ausnahme wie in §7.
+3. Direkt darunter (8, Einzug 4) `bodyMedium onSurfaceVariant`: „Instagram sucht nach #{tag} und braucht eine Anmeldung.“. `{tag}` ist live der normalisierte Hashtag (siehe unten). So sieht man vor dem Tipp, dass aus „schnelle Pasta“ „#schnellepasta“ wird.
+4. 32 Abstand, Abschnitt **„So geht’s“** (`titleLarge`, Heading), 12 Abstand, drei nummerierte Schritte im Baustein der Zubereitung (Nummer `titleLarge` Unbounded `primary` in 32-dp-Spalte, Text `bodyLarge onSurface`, 16 zwischen den Schritten):
+   1. „Wähle eine Plattform. Die Suche öffnet sich im Browser – scroll durch die Videos wie gewohnt.“
+   2. „Gefällt dir ein Rezept, tippe oben auf [Icon Lesezeichen+] „Rezept speichern“. Du kannst sofort weiterscrollen.“
+   3. „Snackable lädt das Rezept im Hintergrund. Mit [Icon ✕] kommst du zurück – deine Videos stehen in der Bibliothek.“
+   Die Icons stehen inline mit 20 dp in `onSurface`, im Text als `InlineTextContent` (bzw. `appendInlineContent`). Für TalkBack ersetzt ein Alternativtext sie (siehe unten). Sie zeigen genau das Symbol, das Chrome in der Toolbar anzeigt, weil der Aktionsknopf dort *nur* als Icon erscheint.
+
+**Quer** (`isShortScreen`): zwei Spalten. Links 400 dp mit Suchfeld, drei Knöpfen und Instagram-Hinweis. Rechts (Rest, höchstens `contentMaxWidth`) „So geht’s“. Beide Spalten oben bündig, Rand 16. So liegen Feld und alle drei Knöpfe ungescrollt sichtbar (Mockup `b_entdecken_quer_*`: 24 + 64 + 8 + 56 + 16 + 184 + 8 + 40 = 400 ≤ 412). Bei großer Schrift scrollen beide Spalten gemeinsam.
+
+**Tastatur offen (hoch):** Feld, alle drei Knöpfe und der Hinweis bleiben über der Tastatur sichtbar (Mockup `b2_*`). „So geht’s“ wird verdeckt, das ist in Ordnung. Quer mit Tastatur ist die Lage unsicher (Vollbild-Eingabe des IME). Das gehört auf die Gerätetest-Liste, siehe `docs/DEVICE_CHECK.md`.
+
+**Ziele** (laut Entscheidung §1.3; `{q}` = getrimmter Begriff, URL-kodiert):
+- YouTube `https://m.youtube.com/results?search_query={q}+shorts`
+- TikTok `https://www.tiktok.com/search?q={q}`
+- Instagram `https://www.instagram.com/explore/tags/{tag}/` mit `{tag}` = Begriff in Kleinbuchstaben, ohne Leerraum, nur Buchstaben (inkl. Umlaute/ß), Ziffern und `_`. Bleibt nichts übrig, sind die Knöpfe wie bei leerem Feld deaktiviert.
+
+### Custom Tab (Browser-UI, nur diese Vorgaben)
+Intent `ACTION_VIEW` mit den Custom-Tab-Extras ohne `androidx.browser` und gesetztem Browser-Paket (AC 1: nicht die Plattform-App).
+- **Toolbar-Farbe** = `surface` (hell `#FFF8F1`, dunkel `#17110D`), per Farbschema-Parametern für hell/dunkel (`COLOR_SCHEME_SYSTEM` + `COLOR_SCHEME_PARAMS` für LIGHT/DARK). Gleicher Wert als Farbe der Navigationsleiste. Chrome wählt Icon- und Textfarbe selbst. Die Creme-Luminanz von 0,95 und die dunkle von 0,006 liegen weit weg von der Umschaltschwelle, die Wahl ist also eindeutig. Entscheidung (Freigabe Nr. 1): `surface`, nicht Tomate, denn bei Lachs wäre die Icon-Farbe unsicher und eine schreiende Leiste über jedem Video widerspricht „wie gewohnt scrollen“.
+- **Aktionsknopf**: Icon „bookmark_add“ (Material Symbols, Apache 2.0, Outline), als Vektor in `res/drawable/ic_save_recipe.xml` und zur Laufzeit als **Bitmap 24 × 24 dp** (× Dichte) gezeichnet (Freigabe Nr. 2: Lesezeichen+, weil Herz und Plus in der App schon belegt sind), einfarbig schwarz auf transparentem Grund, mit `TINT_ACTION_BUTTON = true`, damit Chrome es passend zur Toolbar einfärbt. **Beschreibung „Rezept speichern“** (Long-Press-Tooltip und TalkBack). Der PendingIntent ist ein expliziter Broadcast (`PendingIntent.getBroadcast`, mutable, Auflage A2): kein Screen, der Tab bleibt offen. Chrome liefert die aktuelle URL mit.
+- **URL-Leiste nicht ausblenden** (`ENABLE_URLBAR_HIDING = false`), sonst verschwindet der Knopf beim Scrollen.
+- Titel anzeigen (`TITLE_VISIBILITY = SHOW_PAGE_TITLE`), damit man sieht, welches Video gespeichert würde. Schließen-✕ bleibt Standard und führt zurück zu „Entdecken“.
+- **Menüeintrag „Rezept speichern“** mit demselben PendingIntent (Auflage A3): der einzige *beschriftete* Weg, falls das Icon nicht erkannt wird oder der Browser den Knopf nicht zeigt. Kein Warmup, keine Session (null-Binder unter `EXTRA_SESSION`, nur als Kennzeichen eines Custom Tabs).
+- Ohne Custom-Tab-Browser öffnet der normale Browser. Dann gibt es keinen Knopf, Speichern geht nur über „Teilen“ (Entscheidung §2). Ein Hinweis in der UI entfällt.
+
+### Toasts (System-Toast, `Toast.LENGTH_SHORT`, final)
+| Anlass | Text |
+|---|---|
+| Video gespeichert (Aktionsknopf oder Teilen) | **In Snackable gespeichert** |
+| Dieselbe Video-ID existiert schon (auch während sie noch lädt) | **Schon gespeichert** |
+| Aktionsknopf auf einer Seite ohne Video (URL ist kein von Snackable erkanntes Video, Auflage A1) | **Öffne zuerst ein Video** |
+| Teilen ohne unterstützten Link | **Kein Video von TikTok, Instagram oder YouTube** |
+
+Kein Punkt am Ende (Toast = kurze Meldung, wie „Rezept gespeichert“). „Ist ein Video“ heißt `detectPlatform(url) != null` (Links.kt): YouTube `/watch?v=`, `/shorts/`, `youtu.be`, TikTok `/@…/video/…`, `vm.`/`vt.`, Instagram `/p/`, `/reel/`, `/reels/`. Android ab 12 zeigt das App-Icon neben dem Text, deshalb steht „Snackable“ nur in der ersten Meldung. Die Darstellung übernimmt das System.
+
+### Debug-only „Embed-Spike“ (kein Mockup, nur Debug-Build)
+- Nur im Debug-Build: eigene Activity in `src/debug` mit eigenem Launcher-Eintrag „Embed-Spike“. Kein Einstieg in der App-UI, dadurch keine Wirkung auf Release und APK-Budget.
+- Top-App-Bar „Embed-Spike“, darunter `PrimaryTabRow` mit drei Tabs **YouTube · TikTok · Instagram**. Es lebt immer nur eine WebView (der aktive Tab), passend zu „höchstens ein Player“ in S8.
+- Je Tab, von oben nach unten (Rand 16, Abstand 8):
+  1. Feld „Video-ID oder Link“, vorbelegt mit einer festen Test-ID je Plattform.
+  2. Zeile mit kleinen Knöpfen (Tonal, 40 dp): „Laden“ · „Play“ · „Pause“ · „Stumm“. Bei Instagram nur „Laden“, weil es nicht von außen steuerbar ist.
+  3. WebView im Format 9:16, Breite = Inhaltsbreite, höchstens 60 % der Bildschirmhöhe (quer: links WebView, rechts Steuerung und Log).
+  4. **Statuszeile** `bodyMedium` Monospace: „Zustand: playing · Fehler: – · Referer: https://app.snackable…“ (YouTube: `onStateChange`/`onError`-Codes; TikTok: `onPlayerReady`/`onStateChange`/`onPlayerError`; Instagram: „oEmbed geladen“ / HTTP-Fehler).
+  5. Log der letzten 10 Ereignisse mit Uhrzeit (Monospace 13 sp), darunter Text-Button „Log kopieren“ (für den Gerätetest-Bericht).
+- Optik: Standard-M3 mit Snackable-Theme, keine Sticker, keine eigene Gestaltung. Keine TalkBack- und Kontrastpflicht über das Theme hinaus.
+
 ## 5. Bewegung
 
 Wenige, zustandsgebundene Bewegungen; 150–250 ms, M3-Easing (`EmphasizedDecelerate` rein, `EmphasizedAccelerate` raus). Keine Ladesequenzen, kein Federn.
@@ -224,11 +328,20 @@ Wenige, zustandsgebundene Bewegungen; 150–250 ms, M3-Easing (`EmphasizedDecele
 - Farbe nie allein: abgehakt = Checkbox + Durchstreichung; Fehler = Icon + Text.
 - Dunkles Theme ist eigener Pass (Werte oben), kein Invertieren; beide Themes auf Emulator + Gerät prüfen.
 
+**Sprint 7 (Entdecken, Quick-Save):**
+- Pille „Entdecken“: Rolle Button, Name „Entdecken“ (das Icon ist dekorativ, `null`).
+- Kachel lädt, zusammengeführt: „TikTok-Video, Rezept wird geladen“. Der Spinner ist dekorativ, sein Zustand steckt im Text. Kachel „Ohne Rezept“: „Knusprige Ofen-Kichererbsen …, Instagram, ohne Rezept“. Die Marke liegt in der zusammengeführten Semantik der Kachel, nicht als eigenes Fokusziel. Favorit wie bisher.
+- Entdecken (§4.7): Top-Bar-Titel ist Heading. „So geht’s“ ist Heading. Schritte werden je als ein Knoten mit Nummer gelesen („1, Wähle eine Plattform …“). Die Inline-Icons haben Alternativtexte: „Lesezeichen-Symbol“ in Schritt 2, „Schließen-Symbol“ in Schritt 3. Deaktivierte Plattform-Knöpfe werden als „deaktiviert“ gelesen. Der Instagram-Hinweis folgt direkt auf den Instagram-Knopf in der Lesereihenfolge.
+- Plattform-Knöpfe verlassen die App, das System kündigt den Wechsel an. Es gibt keinen eigenen Hinweis.
+- Detail lädt: die Zeile „Rezept wird geladen…“ ist `liveRegion = Polite`. Beim Wechsel nach dem Laden gibt es keine Ansage und keinen Fokusraub, der Fokus bleibt, wo er war.
+- Aktionsknopf im Custom Tab: Chrome liest die Beschreibung „Rezept speichern“. Toasts liest TalkBack automatisch vor.
+- Schrift 200 %: Knöpfe ohne feste Höhe (min. 56), Text bricht um. Wortmarke und Pille stehen ab 1.5 untereinander. Die Marke „Ohne Rezept“ darf umbrechen und wächst nach unten (keine feste Höhe, min. 24).
+
 ## 7. Selbstprüfung (impeccable / taste)
 
 | Check | Ergebnis |
 |---|---|
-| Eine primäre Aktion je Screen | Bibliothek FAB · Hinzufügen je Zustand ein Filled Button · Detail FAB · Kochmodus „Weiter“ · Bearbeiten „Speichern“ · Rezepttext einfügen „Rezept erkennen“ bzw. „Übernehmen“ ✔ – **Ausnahme:** Rezept ohne Schritte, aber mit Zutaten hat keine Primäraktion (Kochen geht nicht, Ergänzen ist Nebensache); ohne Zutaten und Schritte ist „Rezepttext einfügen“ Filled. |
+| Eine primäre Aktion je Screen | Bibliothek FAB · Hinzufügen je Zustand ein Filled Button · Detail FAB · Kochmodus „Weiter“ · Bearbeiten „Speichern“ · Rezepttext einfügen „Rezept erkennen“ bzw. „Übernehmen“ ✔ – **Ausnahmen (Sprint 7):** Entdecken hat drei gleichrangige Tonal-Knöpfe und keinen Filled (kein Plattform-Vorzug); Rezept „lädt“ hat keine Primäraktion; die Pille „Entdecken“ in der Bibliothek ist Outlined, der FAB bleibt die einzige Primäraktion. **Ausnahme:** Rezept ohne Schritte, aber mit Zutaten hat keine Primäraktion (Kochen geht nicht, Ergänzen ist Nebensache); ohne Zutaten und Schritte ist „Rezepttext einfügen“ Filled. |
 | ≤ 3 Schriftgrößen je Ansicht | ✔ (gefixt: Bibliothek ohne Großtitel; Meta im Detail auf 16 statt 14; Buttons 16) |
 | Spacing nur aus Skala | ✔ – einzige Ausnahmen sind Komponentengrößen in `Sizes` (72/56/96/280), keine Abstände |
 | Ein Akzent, abgeleitete Stufen | ✔ secondary/tertiary neutral |
@@ -240,6 +353,10 @@ Wenige, zustandsgebundene Bewegungen; 150–250 ms, M3-Easing (`EmphasizedDecele
 | Leer/Lade/Fehler-Zustände | ✔ je Screen; kein Foto = Pastellfläche ohne Sticker |
 | Disabled-Kontrast | ✔ seit Sprint 6: deaktivierte Filled Buttons mit Text onSurface 55 % (3,6 hell / 4,8 dunkel statt 2,3 / 3,1 nach Messung DESIGN). Kochmodus „Zurück“ auf der ersten Seite bleibt ausgeblendet. |
 | Eigene Display-Schrift? | Ja: Unbounded gebündelt (OFL, Latin-Subset, keine Abhängigkeit), nur für Namen/Titel (2.2) |
+| Sprint 7: ≤ 3 Schriftgrößen | Bibliothek 24/16/13 (Marke 13) ✔ · Entdecken 18/16/14 (Feld-Label 12 sp ist M3-Standard, toleriert) ✔ · Detail lädt 26/16 ✔ |
+| Sprint 7: Spacing, Logo, Emoji | Marke: Padding 10 wie der Kacheltext, 24 dp Höhe als Komponentengröße; keine Logos, Markenfarben oder Emoji, Plattformen nur als Wort ✔ |
+| Sprint 7: Sticker = Beleg | ✔ Die Marke „Ohne Rezept“ ist bewusst kein Sticker (flach, ungeneigt) |
+| Sprint 7: quer im ungünstigsten Fall (S6-3) | Bibliothek: Marke und Spinner liegen auf der Bildfläche über der Falz ✔ · Entdecken: Feld und alle drei Knöpfe ungescrollt ✔ · Detail lädt: Block sichtbar ✔. Offen: Entdecken quer mit Tastatur (Gerätetest) |
 
 ## 8. README-Hero (stageshow-Spezifikation, noch nicht bauen)
 

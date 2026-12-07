@@ -2,7 +2,6 @@ package app.snackable
 
 import android.app.Activity
 import android.app.PendingIntent
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -119,13 +118,3 @@ fun customTabIntent(context: Context, url: String, save: PendingIntent): Intent 
 fun openInCustomTab(context: Context, url: String, save: PendingIntent) {
     context.startActivity(customTabIntent(context, url, save))
 }
-
-/**
- * TODO(Sprint 7 Integration): placeholder, the ONLY one. CODE-A delivers `saveRecipePendingIntent(context)`
- * (explicit mutable broadcast, Auflage A2); replace this function's body/call with it.
- */
-fun placeholderSavePendingIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
-    context, 0,
-    Intent("app.snackable.SAVE_RECIPE").setComponent(ComponentName(context, "app.snackable.SaveReceiver")),
-    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
-)

@@ -3,6 +3,7 @@ package app.snackable.ui
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -50,6 +51,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -131,10 +133,14 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
     ) { padding ->
         // Landscape: keep everything off the side navigation bar and the camera cutout.
         Box(Modifier.fillMaxSize().padding(padding).windowInsetsPadding(SafeBars.only(WindowInsetsSides.Horizontal))) {
+            // Loading ends: the content crossfades in place (250 ms), no snackbar, no focus change.
+            Crossfade(r.pending, Modifier.fillMaxSize(), tween(Durations.MEDIUM), label = "pending") { _ ->
             LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
                 item { RecipeHero(r, photo, proven) }
                 item { RecipeHeader(r, proven) }
-                if (r.ingredients.isEmpty() && r.steps.isEmpty()) {
+                if (r.pending) {
+                    item { PendingBlock() }
+                } else if (r.ingredients.isEmpty() && r.steps.isEmpty()) {
                     item { NoRecipeBlock(r, vm, primaryInBar = shortScreen) }
                 } else {
                     item {
@@ -197,8 +203,9 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
                     Column(Modifier.padding(start = Spacing.xs, end = Spacing.xs, top = Spacing.xs).navigationBarsPadding()) {
                         TextButton(onClick = { val _ = runCatching { uri.openUri(r.sourceUrl) } }) { Text("Originalvideo öffnen") }
                         r.websiteUrl?.let { site -> TextButton(onClick = { val _ = runCatching { uri.openUri(site) } }) { Text("Rezeptseite öffnen") } }
-                        TextButton(onClick = { showRaw = !showRaw }) { Text(if (showRaw) "Originaltext ausblenden" else "Originaltext") }
-                        if (showRaw) {
+                        // Still loading: there is no original text yet.
+                        if (!r.pending) TextButton(onClick = { showRaw = !showRaw }) { Text(if (showRaw) "Originaltext ausblenden" else "Originaltext") }
+                        if (showRaw && !r.pending) {
                             Text(
                                 r.rawText,
                                 Modifier.padding(horizontal = Spacing.sm),
@@ -210,10 +217,11 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
                     }
                 }
             }
+            }
             TopBar(
                 r, scrolled, vm,
                 cookInBar = shortScreen && r.steps.isNotEmpty(),
-                fillInBar = shortScreen && r.steps.isEmpty() && r.ingredients.isEmpty(),
+                fillInBar = shortScreen && !r.pending && r.steps.isEmpty() && r.ingredients.isEmpty(),
             )
             // The list scrolls under the navigation bar: give the bar the page colour so text never runs behind its buttons.
             Spacer(
@@ -246,6 +254,30 @@ private fun NoRecipeBlock(r: Recipe, vm: SnackableViewModel, primaryInBar: Boole
         }
         if (primaryInBar) TextButton(onClick = { vm.openFill(r.id) }, Modifier.padding(start = Spacing.xs)) { Text("Rezepttext einfügen") }
         TextButton(onClick = { vm.open(Screen.Edit(r.id)) }, Modifier.padding(start = Spacing.xs)) { Text("Selbst eintragen") }
+    }
+}
+
+/**
+ * Quick-saved and still loading (DESIGN.md §4.3): the spinner row is a polite live region, no primary action, no
+ * "Kochen". The text button "Originalvideo öffnen" follows below as always. When loading ends the content changes in place.
+ */
+@Composable
+private fun PendingBlock() {
+    Column(Modifier.widthIn(max = Sizes.contentMaxWidth).padding(start = Spacing.md, end = Spacing.md, top = Spacing.xl)) {
+        Row(
+            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            CircularProgressIndicator(Modifier.size(24.dp), color = MaterialTheme.colorScheme.primary)
+            Text("Rezept wird geladen…", style = MaterialTheme.typography.bodyLarge)
+        }
+        Text(
+            "Das dauert meist nur ein paar Sekunden. Du kannst die App solange verlassen.",
+            Modifier.padding(top = Spacing.xs),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -309,7 +341,8 @@ private fun TopBar(r: Recipe, scrolled: Boolean, vm: SnackableViewModel, cookInB
             Box {
                 FilledTonalIconButton(onClick = { menu = true }, colors = disc) { Icon(Icons.Filled.MoreVert, "Weitere Optionen") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Bearbeiten") }, onClick = { menu = false; vm.open(Screen.Edit(r.id)) })
+                    // Not while loading: an edit and the arriving recipe would write over each other.
+                    if (!r.pending) DropdownMenuItem(text = { Text("Bearbeiten") }, onClick = { menu = false; vm.open(Screen.Edit(r.id)) })
                     DropdownMenuItem(text = { Text("Teilen") }, onClick = {
                         menu = false
                         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${r.title}\n${r.sourceUrl}")

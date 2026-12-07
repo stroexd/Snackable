@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -59,6 +62,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,6 +70,7 @@ import app.snackable.R
 import app.snackable.Screen
 import app.snackable.SnackableViewModel
 import app.snackable.data.Recipe
+import app.snackable.data.withoutRecipe
 import app.snackable.ui.theme.Pill
 import app.snackable.ui.theme.Sizes
 import app.snackable.ui.theme.Spacing
@@ -208,10 +213,27 @@ private fun RecipeCard(r: Recipe, onClick: () -> Unit) {
                 Modifier.fillMaxWidth().height(Sizes.tileArt).background(MaterialTheme.snack.tile(r.id)),
                 contentAlignment = Alignment.Center,
             ) {
-                if (hasThumb(photo, r.thumbnailUrl)) {
+                if (r.pending) {
+                    PendingSlot()
+                } else if (hasThumb(photo, r.thumbnailUrl)) {
                     PhotoSticker(photo, r.thumbnailUrl, Sizes.tileSticker)
                 } else {
                     Text("Kein Vorschaubild", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (r.withoutRecipe) {
+                    // Flat on purpose (no tilt, no shadow): a sticker means "proof", this says the opposite.
+                    Surface(
+                        Modifier.align(Alignment.TopStart).padding(Spacing.xs),
+                        shape = Pill,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ) {
+                        Text(
+                            "Ohne Rezept",
+                            Modifier.heightIn(min = 24.dp).padding(horizontal = 10.dp).wrapContentHeight(Alignment.CenterVertically),
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
                 if (r.favorite) {
                     Surface(
@@ -232,12 +254,28 @@ private fun RecipeCard(r: Recipe, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    listOfNotNull(r.platform.label, r.totalMinutes?.let { "$it Min" }).joinToString(" · "),
+                    if (r.pending) "Rezept wird geladen…" else listOfNotNull(r.platform.label, r.totalMinutes?.let { "$it Min" }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
+    }
+}
+
+/** An empty sticker slot (dashed circle, as in the empty library) with one spinner: this entry is being loaded. Decorative, the text says it. */
+@Composable
+private fun PendingSlot() {
+    val dashColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+    Box(Modifier.size(Sizes.tileSticker), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = 2.dp.toPx()
+            drawCircle(
+                dashColor, radius = size.minDimension / 2 - w / 2,
+                style = Stroke(width = w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 8.dp.toPx()))),
+            )
+        }
+        CircularProgressIndicator(Modifier.size(24.dp), color = MaterialTheme.colorScheme.primary)
     }
 }
 

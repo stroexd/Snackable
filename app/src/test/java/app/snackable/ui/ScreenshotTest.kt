@@ -13,7 +13,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollToNode
+import app.snackable.Loaded
+import app.snackable.SnackableApp
 import app.snackable.data.Platform
+import kotlinx.coroutines.CompletableDeferred
 import app.snackable.data.Recipe
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.roborazziSystemPropertyOutputDirectory
@@ -50,6 +53,8 @@ class ScreenshotTest {
             clearStore()
             seed(*recipes)
             photos.forEach(::seedPhoto)
+            // A quick-saved recipe stays "lädt" in the shot: the store's resume at start must not really fetch.
+            (RuntimeEnvironment.getApplication() as SnackableApp).store.loader = { CompletableDeferred<Loaded>().await() }
             launch()
             rule.waitForText(if (recipes.isEmpty()) "Noch keine Rezepte" else recipes.first().title)
             navigate()
@@ -75,6 +80,18 @@ class ScreenshotTest {
 
     @Test fun libraryEmpty() = shoot("library_empty")
     @Test fun libraryFont200() = shoot("library_font200", feta, dal, nudeln, modes = listOf("light"), fontScale = 2f)
+
+    // Sprint 7 (DESIGN.md §4.1, §4.3): quick-saved entries. "lädt" = pending; "Ohne Rezept" = erdnuss (derived, with photo).
+    private val loading = Recipe(
+        id = 9, title = "TikTok-Video", servings = null, totalMinutes = null, ingredients = emptyList(), steps = emptyList(), tags = emptyList(),
+        sourceUrl = "https://www.tiktok.com/@koch/video/7234567890123456789", platform = Platform.TIKTOK, thumbnailUrl = null,
+        rawText = "", createdAt = 9, videoKey = "tiktok:7234567890123456789", pending = true, loadAttempts = 1,
+    )
+
+    @Test fun libraryPending() = shoot("library_pending", loading, erdnuss, feta, dal, nudeln, photos = listOf(erdnuss.id))
+    @Test fun libraryPendingLandscape() = shoot("library_pending", loading, erdnuss, feta, dal, nudeln, photos = listOf(erdnuss.id), land = true)
+    @Test fun recipeLoading() = shoot("recipe_loading", loading, feta) { rule.onNodeWithText("TikTok-Video").performClick(); rule.waitForText("Rezept wird geladen…") }
+    @Test fun recipeLoadingLandscape() = shoot("recipe_loading", loading, feta, land = true) { rule.onNodeWithText("TikTok-Video").performClick(); rule.waitForText("Rezept wird geladen…") }
 
     private fun openDiscover() {
         rule.onNodeWithText("Entdecken").performClick()
