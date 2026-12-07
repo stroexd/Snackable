@@ -23,3 +23,90 @@
 - **Grenzfälle in der Liste:** Fitnesskoch Tim auf YouTube (nur 1 Short in 30 Tagen, auf TikTok aktiv). Mrs Flury und Marcel Paa sind Schweizer Creator (Hochdeutsch, CH-Begriffe wie „Guetzli“). Mama Balkan bringt Balkanküche, teils mit Verweis auf das Langvideo.
 - **Werbung:** Viele Beschreibungen beginnen mit „Anzeige“ oder „Werbung“ (OptiGriller, Henssler, Sally, Foodwerk). Das Rezept steht trotzdem meist darunter.
 - **Drittanbieter-Listen** (Heepsy, iqfluence, Modash) sind stark verrauscht: viele Mukbang-, Test- oder Comedy-Accounts ohne Rezepte (z. B. theschnuggs, sternekochemanuel.1, einfacherezepte.6, basnaskueche0). Sie wurden nur als Kandidatenquelle genutzt.
+
+## K1 Instagram-Reels (Sprint 8b, Stand 2026-12-07)
+
+**Ergebnis:** 8 Creator, 50 Reels in `app/src/main/assets/creators.json` (je Creator neueste zuerst; das Datum folgt aus der Shortcode-ID).
+
+**Methode (wie ein Mensch kuratiert, kein Auslesen von Profilen):**
+- **Finden:** Websuche nach „<Anzeigename> on Instagram“. Treffer sind meist Pinterest-Pins, die ein Reel gespeichert haben. Die öffentliche Pin-Seite nennt das Quell-Reel (`instagram.com/reel/<code>/`). Dazu kommen: eine einzelne Websuche (DuckDuckGo, HTML-Version) nach Reels von @mrsflury, ein Reel, das Mrs Flury auf ihrer Rezeptseite einbettet (mrsflury.com, „Gebrannte Mandeln“), und die 4 gemessenen Chefkoch-Reels aus §6.3. DuckDuckGo zeigte ab der dritten Anfrage eine Bot-Abfrage. Ich habe sie nicht umgangen und die Suchmaschine danach nicht mehr benutzt.
+- **Ohne Ertrag:** Sitemaps der Creator-Websites (Emmi, Staupitopia, Einfach Malene, Hier kocht Alex, VeganeWunder, Sally, Sandra, Einfach Backen, Leckerschmecker, Foodwerk): je 30 neueste Rezeptseiten, keine eingebetteten Reels. Bei Mrs Flury war es 1 von 120 Seiten. Link-in-Bio-Seiten (oetker.de/insta, mrsflury.com/insta-2b1, lnk.bio/leckerschmecker, ZauberTopf „Insta-Favorites“) enthalten keine Reel-Links.
+- **Prüfen:** Jedes Kandidaten-Reel habe ich einzeln über das offizielle Embed `https://www.instagram.com/reel/<code>/embed/captioned/` in Chromium ohne Login geöffnet, mit 6–9 s Abstand. Die Variante `captioned` ist nur zum Lesen der Caption da. Die App nutzt `/embed/`. Aufgenommen wurde ein Reel nur, wenn alle vier Bedingungen erfüllt sind: das Embed lädt ohne Login, der Inhaber im Embed ist der eingetragene Handle, es ist ein Video (Tonzeile oder Play-Knopf im Embed) und es zeigt Essen bzw. ein Rezept.
+- **Zutatenliste in der Caption:** bei 45 von 50 Reels. Ausnahme ist Leckerschmecker (5 Reels): Die Caption verlinkt das Rezept auf leckerschmecker.me, die Videos zeigen das Rezept vollständig. Sie wurden aufgenommen, weil sonst nur 7 Creator zusammenkämen. Beim Speichern ist dort eher „Ohne Rezept“ zu erwarten (G3 in Gerätetest 2 beobachten).
+
+| Creator (Handle) | Reels | Quelle |
+|---|---|---|
+| chefkoch | 5 | 2 der 4 Reels aus §6.3, dazu 3 Pinterest-Pins |
+| hensslersschnellenummer | 4 | Pinterest-Pins |
+| dr.oetker_deutschland | 7 | Pinterest-Pins |
+| mrsflury | 18 | eine Websuche (DuckDuckGo), 1 Pin, 1 Einbettung auf mrsflury.com |
+| veganewunder | 8 | Pinterest-Pins („Chris Washington on Instagram“) |
+| leckerschmecker.me | 5 | Pinterest-Pins |
+| fitnesskoch_tim | 2 | Pinterest-Pins („Tim Waida“) |
+| zaubertopfclub | 1 | Pinterest-Pin; der IG-Handle von ZauberTopf ist `zaubertopfclub`, nicht `zaubertopf.de` wie in creators_kuration.json |
+
+**Ausgeschlossen (mit Grund):**
+- chefkoch `Dgpzt0RRZ1K`, `DgiLEtUhU61` (Start-Reels aus §6.3): Werbung für CHEFKOCH PLUS („Kommentiere ‚Weihnachten‘“), kein Rezept in der Caption.
+- chefkoch `DCG9eZ3sRRV`, `DC1Ty8yvw8r`, dr.oetker_deutschland `DCMDormtGxG`, einfachbacken `B4iJOF6KJEx`: Foto-Beiträge, kein Video.
+- zaubertopfclub `CYBQNVMqCHd`: Karussell, kein Reel. `CnR-UB2Khea`: Küchentipp (Salat waschen), kein Rezept.
+- leckerschmecker.me `C66lkSqrAEr`: Embed meldet „Beitrag entfernt“. `C3fEzjvJQ_J`: zweites Video zum selben Rezept wie `C3xJ3ZxK7A7`. `C4BTQ0IBaxA`: weder Rezept noch Rezeptlink.
+- mrsflury `DeHzXq1PGxH`: Repost von `DWvObPwvsoj`. `CReBqnhHnOW`: Caption ohne Zutatenliste.
+- `DVqIxXfDIw9` (gefunden als Quelle bei highproteinjoe): Das Reel gehört @air_frying_kowa, nicht zur Kurationsliste.
+- **Nicht gefunden:** Für Emmi kocht einfach, Einfach Backen, Staupitopia, Hier kocht Alex, highproteinjoe, Sallys Welt, Einfach Malene, Muhi & Noemi und Sandras Kochblog ergab die Suche kein öffentlich verlinktes Reel. Bei Einfach Backen gab es nur ein Foto von 2019. Für mehr Reels und Creator braucht es einen Menschen mit Instagram-Account, der Profile von Hand durchsieht (nicht automatisiert), oder die Rechtsprüfung zu §6.3 (A).
+
+**Hinweise:** Die Verteilung ist ungleich (Mrs Flury 18, ZauberTopf 1). Der Round-Robin der App mischt pro Creator, daher kommt Mrs Flury nicht öfter, sondern nur länger. Viele Reels sind von 2024/25. Das ist unkritisch, weil Rezepte nicht veralten (§6.3). Das Embed kann einzelne Reels später sperren (Creator schaltet Einbettung ab, Löschung). Dann erscheint die Fehlerkarte, und die nächste Kuration entfernt das Reel.
+
+**Je Reel: Creator, Datum des Reels, Datum der Prüfung im Embed**
+
+| Handle | Reel | Reel vom | geprüft |
+|---|---|---|---|
+| chefkoch | `DgpG6nzg1m4` | 2026-12-07 | 2026-12-07 |
+| chefkoch | `Dgm6YBlRlGj` | 2026-12-06 | 2026-12-07 |
+| chefkoch | `DGXvgFrN-hY` | 2025-02-22 | 2026-12-07 |
+| chefkoch | `C7Wh_wAo931` | 2024-05-24 | 2026-12-07 |
+| chefkoch | `C3sUDKRohMp` | 2024-02-23 | 2026-12-07 |
+| hensslersschnellenummer | `DKrDUvDvUBc` | 2025-06-09 | 2026-12-07 |
+| hensslersschnellenummer | `DGxmpxct2b0` | 2025-03-04 | 2026-12-07 |
+| hensslersschnellenummer | `C-mg9sypbGj` | 2024-08-13 | 2026-12-07 |
+| hensslersschnellenummer | `C1wMR0gtD90` | 2024-01-06 | 2026-12-07 |
+| dr.oetker_deutschland | `DCYZTsut6nR` | 2024-11-15 | 2026-12-07 |
+| dr.oetker_deutschland | `DA7srZds0yJ` | 2024-10-10 | 2026-12-07 |
+| dr.oetker_deutschland | `DAYFC3bMjvL` | 2024-09-26 | 2026-12-07 |
+| dr.oetker_deutschland | `C_uqjXGMKKr` | 2024-09-10 | 2026-12-07 |
+| dr.oetker_deutschland | `C_KnboBMriv` | 2024-08-27 | 2026-12-07 |
+| dr.oetker_deutschland | `C_AiCYgMsVN` | 2024-08-23 | 2026-12-07 |
+| dr.oetker_deutschland | `C-4l4klMbES` | 2024-08-20 | 2026-12-07 |
+| mrsflury | `DgU0lY_oeFt` | 2026-11-29 | 2026-12-07 |
+| mrsflury | `DeofG-nMY1k` | 2026-10-18 | 2026-12-07 |
+| mrsflury | `DdgJYwGMc1t` | 2026-09-20 | 2026-12-07 |
+| mrsflury | `Dc1UJSVMREw` | 2026-09-03 | 2026-12-07 |
+| mrsflury | `DaVkGS9shbQ` | 2026-07-03 | 2026-12-07 |
+| mrsflury | `DYPZHCJsx74` | 2026-05-12 | 2026-12-07 |
+| mrsflury | `DYG3521MSBJ` | 2026-05-09 | 2026-12-07 |
+| mrsflury | `DW5iIw5h39w` | 2026-04-09 | 2026-12-07 |
+| mrsflury | `DWvObPwvsoj` | 2026-04-05 | 2026-12-07 |
+| mrsflury | `DKIApO9MYw3` | 2025-05-26 | 2026-12-07 |
+| mrsflury | `DJXEIVoMi9Z` | 2025-05-07 | 2026-12-07 |
+| mrsflury | `DHMLSOOMp6o` | 2025-03-14 | 2026-12-07 |
+| mrsflury | `DFSvyecMZbh` | 2025-01-26 | 2026-12-07 |
+| mrsflury | `DDSDZrNMr3J` | 2024-12-07 | 2026-12-07 |
+| mrsflury | `DBwfSHzMW57` | 2024-10-30 | 2026-12-07 |
+| mrsflury | `Co1mZKOvvbP` | 2023-02-19 | 2026-12-07 |
+| mrsflury | `Coc4MzpJscE` | 2023-02-09 | 2026-12-07 |
+| mrsflury | `Cb16kMCpPN4` | 2022-04-02 | 2026-12-07 |
+| veganewunder | `DIqR3FEq7q8` | 2025-04-20 | 2026-12-07 |
+| veganewunder | `C-PlHAXKEGs` | 2024-08-04 | 2026-12-07 |
+| veganewunder | `C9Mh7XsqsYn` | 2024-07-09 | 2026-12-07 |
+| veganewunder | `C0WRFovKTFr` | 2023-12-02 | 2026-12-07 |
+| veganewunder | `Cz5yzC4sUCL` | 2023-11-21 | 2026-12-07 |
+| veganewunder | `CmgaoQYgjac` | 2022-12-23 | 2026-12-07 |
+| veganewunder | `CjptyCbK4Da` | 2022-10-13 | 2026-12-07 |
+| veganewunder | `CJ023kAKjG-` | 2021-01-09 | 2026-12-07 |
+| leckerschmecker.me | `C8FQqkosfrV` | 2024-06-11 | 2026-12-07 |
+| leckerschmecker.me | `C6RY1cSMlY3` | 2024-04-27 | 2026-12-07 |
+| leckerschmecker.me | `C6Eg3GfPTOj` | 2024-04-22 | 2026-12-07 |
+| leckerschmecker.me | `C3xJ3ZxK7A7` | 2024-02-25 | 2026-12-07 |
+| leckerschmecker.me | `C2xeo1QCSKd` | 2024-01-31 | 2026-12-07 |
+| fitnesskoch_tim | `C9xYgjKs7Hn` | 2024-07-23 | 2026-12-07 |
+| fitnesskoch_tim | `C64MS34stiV` | 2024-05-12 | 2026-12-07 |
+| zaubertopfclub | `DMdMt53NY5t` | 2025-07-23 | 2026-12-07 |
