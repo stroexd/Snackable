@@ -121,4 +121,17 @@ class FeedMixTest {
         assertTrue(all.filter { it.platform == Platform.YOUTUBE }.all { it.playlist == "UUSH" + it.id.drop(2) })
         assertEquals(all.size, all.map { it.key }.toSet().size)
     }
+
+    // ---------- Sprint 8b TEST (AC 6.5-3) ----------
+
+    @Test fun `in 300 random mixes with at least 5 creators no window of 5 pages has a creator twice`() {
+        val rnd = java.util.Random(8)
+        val pool = yt + tt + ig
+        repeat(300) {
+            val creators = pool.shuffled(rnd).take(5 + rnd.nextInt(pool.size - 4))
+            val groups = creators.map { c -> if (c.platform == Platform.INSTAGRAM) igGroup(c).take(1 + rnd.nextInt(2)) else group(c, 1 + rnd.nextInt(12)) }
+            val out = spread(groups)
+            assertTrue("mix $it: ${out.map { o -> o.creatorKey }}", windowsOk(out))
+        }
+    }
 }

@@ -158,13 +158,14 @@ class FeedSourcesTest {
     // ---------- Sprint 8b C1/C4 ----------
 
     @Test fun `at most 4 youtube requests run at the same time`() = runBlocking {
-        var running = 0
-        var peak = 0
+        // Default dispatcher = several threads: the counters must be atomic, a plain ++ lost updates (TEST 8b: flaky, peak 3 or 5)
+        val running = java.util.concurrent.atomic.AtomicInteger()
+        val maxSeen = java.util.concurrent.atomic.AtomicInteger()
         val slow = object : YoutubePlaylistSource {
             override suspend fun playlist(playlist: String): List<String> {
-                running++; peak = maxOf(peak, running)
-                kotlinx.coroutines.delay(50)
-                running--
+                val now = running.incrementAndGet(); maxSeen.accumulateAndGet(now, ::maxOf)
+                kotlinx.coroutines.delay(200)
+                running.decrementAndGet()
                 return listOf("abcdefghijk")
             }
         }
@@ -173,7 +174,7 @@ class FeedSourcesTest {
             (1..12).map { n -> async(kotlinx.coroutines.Dispatchers.Default) { s.youtubeIds(Creator(Platform.YOUTUBE, "C$n", "UC$n", "UUSH$n")) } }
                 .awaitAll().forEach { assertEquals(listOf("abcdefghijk"), it.ids) }
         }
-        assertEquals(4, peak)
+        assertEquals(4, maxSeen.get())
     }
 
     @Test fun `a feed without any id rests the channel for 24 hours like an error`() = runBlocking {

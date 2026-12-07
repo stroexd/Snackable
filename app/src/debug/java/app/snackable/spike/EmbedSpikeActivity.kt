@@ -175,15 +175,17 @@ private fun Spike() {
         onRelease = { it.destroy(); if (web === it) web = null },
     )
 
-    @Composable fun controls(modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            VIEWS.forEachIndexed { i, name ->
-                SegmentedButton(
-                    selected = view == i, onClick = { if (view != i) { view = i; state = "–"; error = "–"; log.clear() } },
-                    shape = SegmentedButtonDefaults.itemShape(i, VIEWS.size),
-                ) { Text(name) }
-            }
+    @Composable fun tabs() = SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        VIEWS.forEachIndexed { i, name ->
+            SegmentedButton(
+                selected = view == i, onClick = { if (view != i) { view = i; state = "–"; error = "–"; log.clear() } },
+                shape = SegmentedButtonDefaults.itemShape(i, VIEWS.size),
+            ) { Text(name) }
         }
+    }
+
+    @Composable fun controls(modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        tabs()
         OutlinedTextField(
             value = inputs[view], onValueChange = { inputs[view] = it }, modifier = Modifier.fillMaxWidth(),
             label = { Text(if (view == 0) "Reel- oder Post-Link" else "Profil-Handle") }, singleLine = true, shape = Pill, colors = snackFieldColors(),
@@ -203,7 +205,8 @@ private fun Spike() {
         // One live WebView at a time: a new view gets a fresh one (key), the old one is destroyed in onRelease.
         androidx.compose.runtime.key(view) {
             if (view == 2) {
-                FeedLogView(scroll)
+                // The tabs stay on top, so "Reel" and "Profil" can be reached again from the Feed-Log (TEST 8b).
+                Column(scroll, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) { tabs(); FeedLogView(Modifier.fillMaxWidth()) }
             } else if (isShortScreen()) {
                 Row(scroll, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                     player(Modifier.heightIn(max = screenHeight() * 0.6f).aspectRatio(9f / 16f))

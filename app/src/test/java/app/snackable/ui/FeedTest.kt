@@ -69,6 +69,22 @@ class FeedLandscapeSwipeTest {
         rule.waitForIdle()
         assertEquals("b", session.pageId)
     }
+
+    /** D3: in landscape the card has no "Im Original öffnen" (the column has it) and the retry has no icon; Instagram has no mute in the column. */
+    @Test fun landscapeCardOnlyRetriesAndInstagramColumnHasNoMute() {
+        val surface = FakeSurface()
+        val f = FakeFeed(FeedState.Ready(listOf(yt("a"), ig("R1"))))
+        rule.setContent { SnackableTheme { FeedContent(f, surface, session, emptyList(), true, false, true) {} } }
+        rule.waitForIdle()
+        rule.runOnUiThread { surface.fail("a") }; rule.waitForIdle()
+        rule.onNodeWithText("Video spielt nicht").assertExists()
+        rule.onNodeWithText("Erneut versuchen").assertExists()
+        rule.onAllNodesWithContentDescription("Im Original öffnen auf YouTube").assertCountEquals(1)
+        rule.onNodeWithTag("stage").performTouchInput { swipeUp() }; rule.waitForIdle()
+        assertEquals("R1", session.pageId)
+        rule.onNodeWithContentDescription("Stumm").assertDoesNotExist()
+        rule.onNodeWithText("Tippe aufs Video zum Abspielen").assertExists()
+    }
 }
 
 /**
@@ -508,6 +524,51 @@ class FeedTest {
         rule.onNodeWithText("Rezept speichern").performClick() // a tap without movement stays a tap
         rule.waitForIdle()
         assertEquals(1, feed.saved.size)
+    }
+
+    // ---------- Sprint 8b TEST (AC 6.5-1, D1 rules 3 and 9, AC 6.5-8) ----------
+
+    @Test fun aModerateFlickOfTenPercentPages() {
+        // 10 % (≈ 89 dp) in 400 ms ≈ 220 dp/s: over 120 dp/s, under the 400 dp/s of the pager default (the device test 1 finding)
+        show()
+        swipeShare(rule.onNodeWithTag("player-a"), 0.10f, 400)
+        assertEquals("b", session.pageId)
+    }
+
+    @Test fun aHorizontalDragStaysWithThePlayerAndDoesNotPage() {
+        show()
+        rule.onNodeWithTag("player-a").performTouchInput { swipe(center, Offset(centerX - width * 0.4f, centerY - 6f), 300) }
+        rule.waitForIdle()
+        assertEquals("a", session.pageId)
+        assertEquals("the seek drag reached the player", 1, surface.drags["a"] ?: 0)
+    }
+
+    @Test fun aVerticalDragNeverReachesThePlayer() {
+        show()
+        swipeShare(rule.onNodeWithTag("player-a"), 0.30f, 300)
+        assertEquals("b", session.pageId)
+        assertEquals(0, surface.drags["a"] ?: 0)
+    }
+
+    @Test fun videoLaedtAppearsOnlyAfterOneSecondWithoutReady() {
+        rule.mainClock.autoAdvance = false
+        feed.state.value = FeedState.Ready(listOf(yt("q"), yt("r")))
+        rule.setContent { SnackableTheme { CompositionLocalProvider(LocalPosterSource provides posters) { FeedContent(feed, surface, session, emptyList(), true, false, true) {} } } }
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithContentDescription("Video lädt").assertExists()
+        rule.onNodeWithText("Video lädt…").assertDoesNotExist()
+        rule.mainClock.advanceTimeBy(700)
+        rule.onNodeWithText("Video lädt…").assertExists()
+        rule.runOnUiThread { surface.ready("q") }
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithText("Video lädt…").assertDoesNotExist()
+    }
+
+    @Test fun offlineInstagramPageHasNoTapHint() {
+        online.value = false
+        show(FeedState.Ready(listOf(ig("R1"))))
+        rule.onNodeWithText("Keine Verbindung").assertExists()
+        rule.onNodeWithText("Tippe aufs Video zum Abspielen").assertDoesNotExist()
     }
 
     @Test fun swipeTargetFollowsRule4() {
