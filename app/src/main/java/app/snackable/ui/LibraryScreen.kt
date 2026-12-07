@@ -1,5 +1,6 @@
 package app.snackable.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,11 +26,13 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -58,6 +62,7 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.snackable.R
 import app.snackable.Screen
 import app.snackable.SnackableViewModel
 import app.snackable.data.Recipe
@@ -110,7 +115,17 @@ fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
-                    Wordmark(Modifier.padding(start = Spacing.xxs, top = Spacing.md, bottom = Spacing.md).semantics { heading() })
+                    val wordmark = Modifier.padding(start = Spacing.xxs, top = Spacing.md, bottom = Spacing.md).semantics { heading() }
+                    if (density.fontScale >= 1.5f) {
+                        // Huge text: the entry moves under the wordmark (DESIGN.md §4.1).
+                        Wordmark(Modifier.padding(start = Spacing.xxs, top = Spacing.md).semantics { heading() })
+                        DiscoverEntry(vm::openDiscover, Modifier.padding(top = Spacing.xs, bottom = Spacing.xs))
+                    } else {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Wordmark(wordmark)
+                            DiscoverEntry(vm::openDiscover)
+                        }
+                    }
                     TextField(
                         value = query,
                         onValueChange = { query = it },
@@ -166,6 +181,21 @@ fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
                 else -> items(shown, key = { it.id }) { RecipeCard(it) { vm.open(Screen.Detail(it.id)) } }
             }
         }
+    }
+}
+
+/** Secondary entry to "Entdecken": an outlined pill; the FAB stays the one primary action. */
+@Composable
+private fun DiscoverEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        contentPadding = PaddingValues(start = Spacing.sm, end = Spacing.md),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+    ) {
+        Icon(painterResource(R.drawable.ic_explore), contentDescription = null, Modifier.size(18.dp))
+        Text("Entdecken", Modifier.padding(start = Spacing.xs))
     }
 }
 
@@ -230,7 +260,8 @@ private fun EmptyLibrary() {
         }
         Text("Noch keine Rezepte", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         Text(
-            "Teile ein Kochvideo aus TikTok, Instagram oder YouTube mit Snackable oder füge den Link hier ein. " +
+            "Entdecke Kochvideos im Browser und speichere sie mit einem Tipp. " +
+                "Oder teile ein Video aus TikTok, Instagram oder YouTube mit Snackable oder füge den Link hier ein. " +
                 "Übernommen wird nur, was in der Beschreibung steht.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

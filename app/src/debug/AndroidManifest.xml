@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Debug builds only (Sprint 7): own launcher entry for the embed spike, no entry in the app's UI, nothing in the release APK. -->
+    <application>
+        <activity
+            android:name=".spike.EmbedSpikeActivity"
+            android:exported="true"
+            android:label="Embed-Spike"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

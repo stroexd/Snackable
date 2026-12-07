@@ -37,6 +37,8 @@ import java.net.UnknownHostException
 sealed interface Screen {
     data object Library : Screen
     data object Add : Screen
+    /** "Entdecken": search a platform in a Custom Tab (§4.7). */
+    data object Discover : Screen
     data class Detail(val id: Long) : Screen
     data class Cook(val id: Long) : Screen
     /** id == null edits the unsaved draft from the Add screen. */
@@ -76,6 +78,9 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var snackbar by mutableStateOf<String?>(null)
 
+    /** Entdecken's search term: kept for the life of the process only (nothing to store), starts with "Rezept". */
+    var discoverQuery by mutableStateOf("Rezept")
+
     var addUrl by mutableStateOf("")
     var addState by mutableStateOf<AddState>(AddState.Input)
         private set
@@ -102,6 +107,7 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
 
     fun open(screen: Screen) { stack = stack + screen }
     fun back() { if (stack.size > 1) stack = stack.dropLast(1) }
+    fun openDiscover() = open(Screen.Discover)
 
     // ---------- persistence ----------
 

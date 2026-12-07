@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.snackable.ui.AddScreen
 import app.snackable.ui.CookScreen
+import app.snackable.ui.DiscoverScreen
 import app.snackable.ui.EditScreen
 import app.snackable.ui.FillScreen
 import app.snackable.ui.LibraryScreen
@@ -93,6 +94,7 @@ private fun App(vm: SnackableViewModel) {
                 when (screen) {
                     Screen.Library -> LibraryScreen(recipes, vm)
                     Screen.Add -> AddScreen(vm)
+                    Screen.Discover -> DiscoverScreen(vm)
                     is Screen.Detail -> find(screen.id)?.let { RecipeScreen(it, vm) }
                     is Screen.Cook -> find(screen.id)?.let { CookScreen(it, vm) }
                     is Screen.Fill -> find(screen.id)?.let { FillScreen(it, vm) }

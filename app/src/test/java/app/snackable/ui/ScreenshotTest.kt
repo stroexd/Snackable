@@ -74,6 +74,15 @@ class ScreenshotTest {
     @Test fun recipeLandscape() = shoot("recipe_photo", feta, dal, nudeln, photos = listOf(feta.id), land = true) { openFeta() }
 
     @Test fun libraryEmpty() = shoot("library_empty")
+    @Test fun libraryFont200() = shoot("library_font200", feta, dal, nudeln, modes = listOf("light"), fontScale = 2f)
+
+    private fun openDiscover() {
+        rule.onNodeWithText("Entdecken").performClick()
+        rule.waitForText("So geht’s")
+    }
+    @Test fun discover() = shoot("discover", feta) { openDiscover() }
+    @Test fun discoverLandscape() = shoot("discover", feta, land = true) { openDiscover() }
+    @Test fun discoverFont200() = shoot("discover_font200", feta, modes = listOf("light"), fontScale = 2f) { openDiscover() }
     @Test fun libraryFilled() = shoot("library", feta, dal, nudeln, photos = listOf(dal.id))
 
     @Test fun addIdle() = shoot("add_idle") { rule.onNodeWithContentDescription("Rezept hinzufügen").performClick() }
