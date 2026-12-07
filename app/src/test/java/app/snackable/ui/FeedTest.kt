@@ -2,6 +2,7 @@ package app.snackable.ui
 
 import android.content.Intent
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -16,6 +17,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -101,11 +104,15 @@ class FeedTest {
 
     @After fun tearDown() { rule.mainClock.autoAdvance = true }
 
+    private val posters = FakePosters()
+
     private fun show(state: FeedState = FeedState.Ready(all)) {
         feed.state.value = state
         rule.setContent {
             SnackableTheme {
-                if (shown.value) FeedContent(feed, surface, session, recipes.value, online.value, touchExploring.value, resumed.value) { backs++ }
+                CompositionLocalProvider(LocalPosterSource provides posters) {
+                    if (shown.value) FeedContent(feed, surface, session, recipes.value, online.value, touchExploring.value, resumed.value) { backs++ }
+                }
             }
         }
         rule.waitForIdle()
@@ -136,6 +143,7 @@ class FeedTest {
     @Test fun allSourcesOutHasNoRetryButBackAndTheShareHint() {
         show(FeedState.Unavailable)
         rule.onNodeWithText("Feed gerade nicht verfügbar").assertExists()
+        rule.onNodeWithText("YouTube, TikTok und Instagram liefern gerade keine Videos. Probier es später noch einmal.").assertExists()
         rule.onNodeWithText("Erneut versuchen").assertDoesNotExist()
         rule.onNodeWithText("Zur Bibliothek").performClick()
         assertEquals(1, backs)
@@ -289,7 +297,7 @@ class FeedTest {
     @Test fun playerErrorShowsTheCardWithOriginalSavingStaysActiveAndSwipingWorks() {
         show()
         rule.runOnUiThread { surface.fail("a") }; rule.waitForIdle()
-        rule.onNodeWithText("Video nicht verfügbar").assertExists()
+        rule.onNodeWithText("Video spielt nicht").assertExists()
         rule.onNodeWithText("Rezept speichern").assertIsEnabled()
         rule.onNodeWithText("Im Original öffnen").performClick()
         val started = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
@@ -297,6 +305,96 @@ class FeedTest {
         assertEquals(a.url, started.dataString)
         rule.onNodeWithTag("stage").performTouchInput { swipeUp() }; rule.waitForIdle()
         assertEquals("b", session.pageId)
+    }
+
+    @Test fun failedCardRetryBuildsANewPlayerAndTheCardComesBackWhenItFailsAgain() {
+        show()
+        rule.runOnUiThread { surface.fail("a") }; rule.waitForIdle()
+        rule.onNodeWithText("Video spielt nicht").assertExists()
+        rule.onNodeWithTag("player-a").assertDoesNotExist()
+        rule.onNodeWithText("Erneut versuchen").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Video spielt nicht").assertDoesNotExist()
+        rule.onNodeWithTag("player-a").assertExists() // loading again, with a new player
+        rule.runOnUiThread { surface.fail("a") }; rule.waitForIdle()
+        rule.onNodeWithText("Video spielt nicht").assertExists()
+        rule.onAllNodesWithContentDescription("Im Original öffnen auf YouTube").assertCountEquals(2) // card and bar
+    }
+
+    // ---------- C7: poster ----------
+
+    private val withPoster = listOf(yt("p").copy(posterUrl = "https://poster/p.jpg"), yt("q"))
+
+    @Test fun posterShowsWhileLoadingAndGoesWhenThePlayerIsReady() {
+        show(FeedState.Ready(withPoster))
+        rule.onNodeWithTag("poster").assertExists()
+        assertEquals(listOf("https://poster/p.jpg"), posters.requests)
+        rule.onNodeWithContentDescription("Video lädt").assertExists()
+        rule.runOnUiThread { surface.ready("p") }; rule.waitForIdle()
+        rule.onNodeWithTag("poster").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Video lädt").assertDoesNotExist()
+    }
+
+    @Test fun noPosterUrlMeansNoRequestAndNoPoster() {
+        show(FeedState.Ready(listOf(yt("q"))))
+        rule.onNodeWithTag("poster").assertDoesNotExist()
+        assertEquals(emptyList<String>(), posters.requests)
+        rule.onNodeWithContentDescription("Video lädt").assertExists()
+    }
+
+    @Test fun failedPosterLoadIsNoError() {
+        val none = FakePosters(answer = false)
+        rule.setContent { SnackableTheme { CompositionLocalProvider(LocalPosterSource provides none) { FeedContent(FakeFeed(FeedState.Ready(withPoster)), surface, session, emptyList(), true, false, true) {} } } }
+        rule.waitForIdle()
+        rule.onNodeWithTag("poster").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Video lädt").assertExists()
+    }
+
+    @Test fun posterAndBadgeGoWhenTheCardComes() {
+        show(FeedState.Ready(withPoster))
+        rule.runOnUiThread { surface.fail("p") }; rule.waitForIdle()
+        rule.onNodeWithTag("poster").assertDoesNotExist()
+        rule.onNodeWithText("Video spielt nicht").assertExists()
+    }
+
+    // ---------- C6: Instagram ----------
+
+    private val reel = ig("R1")
+
+    @Test fun instagramPageHasHandleLineHintAndNoMuteSwitch() {
+        show(FeedState.Ready(listOf(reel, yt("y"))))
+        rule.onNodeWithText("Instagram · @chefkoch").assertExists()
+        rule.onNodeWithText("Tippe aufs Video zum Abspielen").assertExists()
+        rule.onNodeWithContentDescription("Video 1: Chefkoch, Instagram. Zum Abspielen aufs Video doppeltippen.").assertExists()
+        rule.onNodeWithContentDescription("Stumm").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Im Original öffnen auf Instagram").assertExists()
+        swipeUpOnStage("R1")
+        rule.onNodeWithContentDescription("Stumm").assertExists() // YouTube again
+        rule.onNodeWithText("Tippe aufs Video zum Abspielen").assertDoesNotExist()
+    }
+
+    @Test fun instagramHintGoesWithTheCardAndSaveStaysActive() {
+        show(FeedState.Ready(listOf(reel)))
+        rule.runOnUiThread { surface.fail("R1") }; rule.waitForIdle()
+        rule.onNodeWithText("Video spielt nicht").assertExists()
+        rule.onNodeWithText("Tippe aufs Video zum Abspielen").assertDoesNotExist()
+        rule.onNodeWithText("Rezept speichern").assertIsEnabled()
+    }
+
+    @Test fun instagramSavesTheReelLink() {
+        show(FeedState.Ready(listOf(reel)))
+        rule.onNodeWithText("Rezept speichern").performClick(); rule.waitForIdle()
+        assertEquals(setOf("R1"), feed.saved)
+        rule.onNodeWithText("Gespeichert").assertExists()
+    }
+
+    @Test fun mutedSessionStaysMutedForTheNextVideoAfterInstagram() {
+        show(FeedState.Ready(listOf(yt("y"), reel, yt("z"))))
+        rule.onNodeWithContentDescription("Stumm").performClick()
+        swipeUpOnStage("y")
+        rule.onNodeWithContentDescription("Stumm").assertDoesNotExist()
+        swipeUpOnStage("R1")
+        rule.onNodeWithContentDescription("Stumm").assertExists()
+        assertTrue(surface.live.getValue("z").silent)
     }
 
     @Test fun originalIconOpensTheVideoLink() {

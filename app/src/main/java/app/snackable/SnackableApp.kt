@@ -17,7 +17,7 @@ class SnackableApp : Application() {
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "0"
         val sources = FeedSources(
             RssYoutubePlaylistSource(version), HttpTiktokEmbedSource(version), File(filesDir, "feed_cache.json"),
-            isOnline = { isOnline(this) }, log = { android.util.Log.i("SnackableFeed", it) },
+            isOnline = { isOnline(this) }, log = FeedLog::add,
         )
         FeedRepository(
             creators = assets.open("creators.json").bufferedReader().use { parseCreators(it.readText()) },

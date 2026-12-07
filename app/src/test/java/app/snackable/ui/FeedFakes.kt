@@ -30,6 +30,18 @@ fun yt(id: String, name: String = "Anna") = FeedItem(Platform.YOUTUBE, id, "http
 fun tt(id: String, name: String = "Ben", handle: String = "ben") =
     FeedItem(Platform.TIKTOK, id, "https://www.tiktok.com/@$handle/video/$id", name, "@$handle")
 
+fun ig(code: String, name: String = "Chefkoch", handle: String = "@chefkoch") =
+    FeedItem(Platform.INSTAGRAM, code, "https://www.instagram.com/reel/$code/", name, handle)
+
+/** A poster source without network: hands out a small bitmap for every URL and records what was asked. */
+class FakePosters(private val answer: Boolean = true) : PosterSource {
+    val requests = mutableListOf<String>()
+    override suspend fun load(url: String, widthPx: Int): androidx.compose.ui.graphics.ImageBitmap? {
+        requests += url
+        return if (answer) androidx.compose.ui.graphics.ImageBitmap(9, 16) else null
+    }
+}
+
 /** The library entry a quick save of [item] leaves behind (what the button reads its state from). */
 fun savedAs(item: FeedItem) = Recipe(
     id = item.videoId.hashCode().toLong(), title = "${item.platform.label}-Video", servings = null, totalMinutes = null, ingredients = emptyList(),

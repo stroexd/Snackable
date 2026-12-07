@@ -96,6 +96,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.Image
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -265,7 +277,7 @@ private const val SHARE_HINT = "Tippe in TikTok, Instagram oder YouTube bei eine
 
 @Composable
 private fun UnavailablePage(land: Boolean, onBack: () -> Unit) = MessagePage(
-    "Feed gerade nicht verfügbar", "YouTube und TikTok liefern gerade keine Videos. Probier es später noch einmal.",
+    "Feed gerade nicht verfügbar", "YouTube, TikTok und Instagram liefern gerade keine Videos. Probier es später noch einmal.",
     "Speichern geht trotzdem: $SHARE_HINT", "Zur Bibliothek", onBack, land, onBack,
 )
 
@@ -433,6 +445,8 @@ private fun VideoPage(item: FeedItem, index: Int, current: Boolean, near: Boolea
         }
     }
     val original = { openOriginal(context, item) }
+    val hasMute = item.platform != Platform.INSTAGRAM // Instagram plays only by the user's own tap in the embed: a mute switch would lie
+    val hint = item.platform == Platform.INSTAGRAM && !failed && !offline // nothing to tap on a card
     val actions = PageActions(env.onBack, { env.session.muted = it }, original, save)
 
     PageFrame(
@@ -444,18 +458,15 @@ private fun VideoPage(item: FeedItem, index: Int, current: Boolean, near: Boolea
                         R.drawable.ic_cloud_off, "Keine Verbindung", "Das Video lädt, sobald du wieder online bist.", null,
                         "Erneut versuchen", if (land) null else R.drawable.ic_refresh, { failed = false; attempt++ }, land,
                     )
-                    failed -> StageMessage(
-                        R.drawable.ic_videocam_off, "Video nicht verfügbar",
-                        if (land) "Es darf hier nicht abgespielt werden oder wurde entfernt." else "Der Creator erlaubt das Abspielen hier nicht, oder das Video wurde entfernt.",
-                        if (land) "Öffne es im Original oder wisch weiter." else "Wisch weiter zum nächsten Video.",
-                        if (land) null else "Im Original öffnen", R.drawable.ic_open_in_new, original, land,
-                    )
+                    failed -> PlayFailedCard(item.platform.label, land, { failed = false; attempt++ }, original)
                     else -> {
                         if (near && (index in slots || slots.size < MAX_PLAYERS)) key(attempt) {
                             DisposableEffect(Unit) { slots += index; onDispose { slots -= index } }
                             env.surface.Content(item, Modifier.fillMaxSize(), { ready = true }, { failed = true }, { player = it })
                         }
-                        if (!ready) LoadingStage()
+                        AnimatedVisibility(!ready, Modifier.fillMaxSize(), enter = EnterTransition.None, exit = fadeOut(tween(Durations.SHORT))) {
+                            LoadingStage(item.posterUrl)
+                        }
                     }
                 }
             }
@@ -464,8 +475,8 @@ private fun VideoPage(item: FeedItem, index: Int, current: Boolean, near: Boolea
             Column(Modifier.fillMaxWidth().padding(top = Spacing.xxs, bottom = Spacing.xs)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = Sizes.minTouch).padding(horizontal = Spacing.xxs), verticalAlignment = Alignment.CenterVertically) {
                     BackButton(actions.back)
-                    CreatorBlock(item, index, current, pager, Modifier.weight(1f).padding(start = Spacing.xxs), 1)
-                    MuteSwitch(muted, actions.mute)
+                    CreatorBlock(item, index, current, pager, Modifier.weight(1f).padding(start = Spacing.xxs), 1, hint)
+                    if (hasMute) MuteSwitch(muted, actions.mute)
                     OriginalButton(item, actions.original)
                 }
                 Spacer(Modifier.height(Spacing.xxs))
@@ -476,7 +487,7 @@ private fun VideoPage(item: FeedItem, index: Int, current: Boolean, near: Boolea
             RailColumn(
                 top = { BackRow(actions.back) },
                 bottom = {
-                    CreatorBlock(item, index, current, pager, Modifier.fillMaxWidth(), 2)
+                    CreatorBlock(item, index, current, pager, Modifier.fillMaxWidth(), 2, hint)
                     Spacer(Modifier.height(Spacing.md))
                     SaveButton(label, !offline, actions.save, Modifier)
                     Spacer(Modifier.height(Spacing.xs))
@@ -486,7 +497,7 @@ private fun VideoPage(item: FeedItem, index: Int, current: Boolean, near: Boolea
                             Text("Im Original öffnen", Modifier.padding(start = Spacing.xs))
                         }
                         Spacer(Modifier.weight(1f))
-                        MuteSwitch(muted, actions.mute)
+                        if (hasMute) MuteSwitch(muted, actions.mute)
                     }
                 },
             )
@@ -572,16 +583,62 @@ private fun Stage(modifier: Modifier, content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * Poster (Fit, no crop, fades in when it has loaded; none = plain stage) under a round badge with the spinner and, from 1 s,
+ * "Video lädt…". The poster is no player: it only sits over the not yet ready WebView and goes with it (D3).
+ */
 @Composable
-private fun LoadingStage() {
+private fun LoadingStage(posterUrl: String?) {
     var slow by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(1000); slow = true }
+    val source = LocalPosterSource.current
+    val widthPx = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.roundToPx() }
+    val poster by produceState<ImageBitmap?>(null, posterUrl, source) { value = posterUrl?.let { runCatching { source.load(it, widthPx) }.getOrNull() } }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        AnimatedVisibility(poster != null, Modifier.fillMaxSize(), enter = fadeIn(tween(Durations.SHORT)), exit = ExitTransition.None) {
+            poster?.let { Image(it, null, Modifier.fillMaxSize().testTag("poster"), contentScale = ContentScale.Fit) }
+        }
+        Column(
+            Modifier.clip(RoundedCornerShape(24.dp)).background(MaterialTheme.snack.stage.copy(alpha = 0.85f)).padding(Spacing.sm)
+                .semantics(mergeDescendants = true) { contentDescription = "Video lädt" },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            CircularProgressIndicator(Modifier.size(32.dp), color = MaterialTheme.colorScheme.primary)
+            if (slow) Text("Video lädt…", Modifier.padding(top = Spacing.xs), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/**
+ * One card for "gesperrt" and "lädt nicht" (player error or 15 s without ready): retry (new player, `attempt++`) and the original.
+ * Landscape: only retry (the column has the original). From font scale 1.5 the text and the hint go, so it fits without scrolling.
+ */
+@Composable
+private fun PlayFailedCard(platform: String, land: Boolean, onRetry: () -> Unit, onOriginal: () -> Unit) {
+    val big = LocalDensity.current.fontScale >= 1.5f
     Column(
-        Modifier.fillMaxSize().semantics(mergeDescendants = true) { contentDescription = "Video lädt" },
+        Modifier.fillMaxSize().padding(if (land) Spacing.md else Spacing.xl).semantics { liveRegion = LiveRegionMode.Polite },
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CircularProgressIndicator(Modifier.size(32.dp), color = MaterialTheme.colorScheme.primary)
-        if (slow) Text("Video lädt…", Modifier.padding(top = Spacing.sm), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(painterResource(R.drawable.ic_videocam_off), null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Video spielt nicht", Modifier.padding(top = Spacing.sm).semantics { heading() }, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        if (!big) Text(
+            if (land) "Es lädt gerade nicht oder darf hier nicht laufen."
+            else "Es lädt gerade nicht, wurde entfernt, oder der Creator erlaubt das Abspielen hier nicht.",
+            Modifier.padding(top = Spacing.sm), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+        )
+        FilledTonalButton(onRetry, Modifier.padding(top = Spacing.md).heightIn(min = Sizes.feedButton)) {
+            if (!land) Icon(painterResource(R.drawable.ic_refresh), null, Modifier.size(18.dp))
+            Text("Erneut versuchen", Modifier.padding(start = if (land) 0.dp else Spacing.xs))
+        }
+        if (!land) TextButton(onOriginal, Modifier.padding(top = Spacing.xs).heightIn(min = Sizes.minTouch).semantics { contentDescription = "Im Original öffnen auf $platform" }) {
+            Icon(painterResource(R.drawable.ic_open_in_new), null, Modifier.size(18.dp))
+            Text("Im Original öffnen", Modifier.padding(start = Spacing.xs))
+        }
+        if (!big) Text(
+            if (land) "Öffne es im Original oder wisch weiter." else "Wisch weiter zum nächsten Video.",
+            Modifier.padding(top = Spacing.sm), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -621,14 +678,17 @@ private fun BackRow(onBack: () -> Unit) {
     }
 }
 
-/** "Pfannenglück" / "YouTube" or "TikTok · @handle". One node for TalkBack; the live region announces it when the page snaps in. */
+/**
+ * "Pfannenglück" / "YouTube" or "TikTok · @handle" / "Instagram · @handle"; Instagram has a third line with the hint to tap the video.
+ * One node for TalkBack; the live region announces it when the page snaps in.
+ */
 @Composable
-private fun CreatorBlock(item: FeedItem, index: Int, current: Boolean, pager: PagerState, modifier: Modifier, nameLines: Int) {
+private fun CreatorBlock(item: FeedItem, index: Int, current: Boolean, pager: PagerState, modifier: Modifier, nameLines: Int, hint: Boolean = false) {
     val scope = rememberCoroutineScope()
-    val sub = if (item.platform == Platform.TIKTOK) "${item.platform.label} · ${item.creatorHandle}" else item.platform.label
+    val sub = if (item.platform != Platform.YOUTUBE && item.creatorHandle.isNotBlank()) "${item.platform.label} · ${item.creatorHandle}" else item.platform.label
     Column(
         modifier.semantics(mergeDescendants = true) {
-            contentDescription = "Video ${index + 1}: ${item.creatorName}, ${item.platform.label}"
+            contentDescription = "Video ${index + 1}: ${item.creatorName}, ${item.platform.label}" + if (hint) ". Zum Abspielen aufs Video doppeltippen." else ""
             if (current) liveRegion = LiveRegionMode.Polite
             customActions = buildList {
                 if (index > 0) add(CustomAccessibilityAction("Vorheriges Video") { scope.launch { pager.animateScrollToPage(index - 1) }; true })
@@ -638,6 +698,13 @@ private fun CreatorBlock(item: FeedItem, index: Int, current: Boolean, pager: Pa
     ) {
         Text(item.creatorName, style = MaterialTheme.typography.titleMedium, maxLines = nameLines, overflow = TextOverflow.Ellipsis)
         Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (hint) Row {
+            Icon(painterResource(R.drawable.ic_touch_app), null, Modifier.size(16.dp).padding(top = 1.dp), tint = MaterialTheme.colorScheme.onSurface)
+            Text(
+                "Tippe aufs Video zum Abspielen", Modifier.padding(start = Spacing.xxs),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 2,
+            )
+        }
     }
 }
 
