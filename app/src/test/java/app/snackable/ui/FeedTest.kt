@@ -571,6 +571,15 @@ class FeedTest {
         rule.onNodeWithText("Tippe aufs Video zum Abspielen").assertDoesNotExist()
     }
 
+    @Test fun goingToTheBackgroundTellsTheFeedOnce() {
+        show()
+        assertEquals(0, feed.backgrounds)
+        resumed.value = false; rule.waitForIdle()
+        assertEquals(1, feed.backgrounds)
+        resumed.value = true; rule.waitForIdle()
+        assertEquals(1, feed.backgrounds)
+    }
+
     @Test fun swipeTargetFollowsRule4() {
         val h = 1000f; val minFlick = 24f; val vel = 120f
         fun t(d: Float, v: Float) = swipeTarget(d, v, h, minFlick, vel)

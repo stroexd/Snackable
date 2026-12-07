@@ -58,6 +58,8 @@ class FakeFeed(initial: FeedState, private val onSaved: (FeedItem) -> Unit = {})
     var nextResult: QuickSaveResult? = null
     override fun retry() { retries++ }
     override fun markSeen(videoId: String) { seen += videoId }
+    var backgrounds = 0
+    override fun background() { backgrounds++ }
     override fun saveFromFeed(item: FeedItem): QuickSaveResult {
         nextResult?.let { return it }
         return if (saved.add(item.videoId)) { onSaved(item); QuickSaveResult.SAVED } else QuickSaveResult.ALREADY_SAVED
