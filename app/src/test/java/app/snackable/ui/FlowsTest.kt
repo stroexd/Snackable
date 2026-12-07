@@ -313,16 +313,6 @@ class FlowsTest {
         rule.onNodeWithText("Cremige Feta-Pasta").assertIsDisplayed()
     }
 
-    @Test fun shareIntentOpensAddWithUrl() {
-        offline()
-        val intent = Intent(Intent.ACTION_SEND).setClass(org.robolectric.RuntimeEnvironment.getApplication(), MainActivity::class.java)
-            .setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Schau mal 😍 https://vm.tiktok.com/ZMabc/ lecker!")
-        val s = launch(intent)
-        rule.onNodeWithText("Rezept hinzufügen").assertIsDisplayed()
-        rule.waitForText("Keine Internetverbindung.") // started automatically
-        s.onActivity { assertEquals("https://vm.tiktok.com/ZMabc/", ViewModelProvider(it)[SnackableViewModel::class.java].addUrl) }
-    }
-
     @Test fun touchTargetsAtLeast48dp() {
         seed(feta, dal, nudeln)
         launch()

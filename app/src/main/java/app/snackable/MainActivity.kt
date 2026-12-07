@@ -1,6 +1,5 @@
 package app.snackable
 
-import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -31,7 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import app.snackable.extract.firstUrl
 import app.snackable.ui.AddScreen
 import app.snackable.ui.CookScreen
 import app.snackable.ui.EditScreen
@@ -53,7 +51,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = clear, navigationBarStyle = clear)
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
-        if (savedInstanceState == null) handleShare(intent)
         setContent { SnackableTheme { App(vm) } }
         // Keyboard/D-pad launch (non-touch mode): the window's first focus would land in the search field and open the IME.
         // Let the content frame take that focus instead; Tab/arrows still move into the UI from there.
@@ -64,16 +61,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        handleShare(intent)
-    }
-
-    private fun handleShare(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_SEND) return
-        val url = intent.getStringExtra(Intent.EXTRA_TEXT)?.let(::firstUrl) ?: return
-        vm.shared(url)
-    }
 }
 
 @Composable

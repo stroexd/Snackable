@@ -19,7 +19,10 @@ import java.io.File
 // Shared bits for the Robolectric GUI and screenshot tests: seed the real store, launch the real activity.
 
 val store get() = File(RuntimeEnvironment.getApplication().filesDir, "recipes.json")
-fun seed(vararg recipes: Recipe) = saveRecipes(store, recipes.toList())
+fun seed(vararg recipes: Recipe) {
+    saveRecipes(store, recipes.toList())
+    (RuntimeEnvironment.getApplication() as app.snackable.SnackableApp).store.reloadFromFile() // the process-wide store caches the list
+}
 fun stored() = loadRecipes(store)
 
 /** A stand-in food photo (warm board + tomatoes) stored the way the app stores thumbnails. */
@@ -68,6 +71,7 @@ fun warmUpNativeGraphics() {
 fun clearStore() {
     warmUpNativeGraphics()
     store.delete()
+    (RuntimeEnvironment.getApplication() as app.snackable.SnackableApp).store.reloadFromFile()
     File(RuntimeEnvironment.getApplication().filesDir, "thumbs").deleteRecursively()
 }
 

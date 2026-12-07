@@ -38,6 +38,25 @@ class RecipeTest {
         assertEquals(recipe.copy(websiteUrl = null, ingredients = listOf(recipe.ingredients[0].copy(sourceLine = "")) + recipe.ingredients.drop(1)), r)
     }
 
+    @Test fun quickSaveFieldsRoundTripAndOldFilesLoad() {
+        val pending = recipe.copy(videoKey = "youtube:abc123XYZ_-", pending = true, loadAttempts = 1, ingredients = emptyList(), steps = emptyList())
+        assertEquals(pending, recipeFromJson(pending.toJson()))
+        val old = recipe.toJson().apply { remove("videoKey"); remove("pending"); remove("loadAttempts") } // file from before Sprint 7
+        val r = recipeFromJson(old)
+        assertNull(r.videoKey)
+        assertFalse(r.pending)
+        assertEquals(0, r.loadAttempts)
+        assertEquals(recipe, r)
+    }
+
+    @Test fun withoutRecipeIsDerived() {
+        val bare = recipe.copy(ingredients = emptyList(), steps = emptyList())
+        assertTrue(bare.withoutRecipe)
+        assertFalse(bare.copy(pending = true).withoutRecipe) // still loading is not "Ohne Rezept"
+        assertFalse(bare.copy(steps = listOf("Kochen.")).withoutRecipe)
+        assertFalse(bare.copy(ingredients = recipe.ingredients).withoutRecipe)
+    }
+
     @Test fun saveLoadIsAtomic() {
         val dir = Files.createTempDirectory("store").toFile()
         val file = File(dir, "recipes.json")

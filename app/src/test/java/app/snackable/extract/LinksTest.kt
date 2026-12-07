@@ -45,4 +45,28 @@ class LinksTest {
         assertEquals("https://www.instagram.com/reel/C1abc/", instagramOpenUrl("https://instagram.com/koch/reel/C1abc/?igsh=x"))
         assertEquals("https://vm.tiktok.com/ZMabc/", instagramOpenUrl("https://vm.tiktok.com/ZMabc/"))
     }
+
+    @Test fun canonicalKeys() = mapOf(
+        "https://www.youtube.com/shorts/abc123XYZ_-?feature=share" to "youtube:abc123XYZ_-",
+        "https://youtu.be/abc123XYZ_-?si=x" to "youtube:abc123XYZ_-",
+        "https://m.youtube.com/watch?feature=x&v=abc123XYZ_-" to "youtube:abc123XYZ_-",
+        "https://www.tiktok.com/@koch/video/7312345678901234567?is_from_webapp=1" to "tiktok:7312345678901234567",
+        "https://tiktok.com/@koch.chef/video/7312345678901234567" to "tiktok:7312345678901234567",
+        "https://www.instagram.com/reel/C1abc_-d/?igsh=x" to "instagram:C1abc_-d",
+        "https://www.instagram.com/reels/C1abc_-d/" to "instagram:C1abc_-d",
+        "https://www.instagram.com/p/C1abc_-d/" to "instagram:C1abc_-d",
+        "https://instagram.com/koch/reel/C1abc_-d/" to "instagram:C1abc_-d",
+        // short links carry no id before their redirect is resolved; non-video pages never have one
+        "https://vm.tiktok.com/ZMabc/" to null,
+        "https://vt.tiktok.com/ZSabc/" to null,
+        "https://www.tiktok.com/t/ZTabc/" to null,
+        "https://www.tiktok.com/search?q=Rezept" to null,
+        "https://www.tiktok.com/@koch" to null,
+        "https://www.tiktok.com/@koch/video/abc" to null,
+        "https://www.instagram.com/explore/tags/rezept/" to null,
+        "https://www.instagram.com/koch_profil/" to null,
+        "https://m.youtube.com/results?search_query=Rezept+shorts" to null,
+        "https://example.com/video/123" to null,
+        "" to null,
+    ).forEach { (url, want) -> assertEquals(url, want, canonicalVideoKey(url)) }
 }

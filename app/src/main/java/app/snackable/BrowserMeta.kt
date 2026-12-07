@@ -8,6 +8,10 @@ import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import app.snackable.data.Source
+import app.snackable.extract.instagramOpenUrl
+import app.snackable.extract.instagramSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -57,4 +61,13 @@ suspend fun browserMeta(context: Context, url: String, timeoutMs: Long = 15_000)
         CookieManager.getInstance().run { removeAllCookies(null); flush() }
         WebStorage.getInstance().deleteAllData()
     }
+}
+
+/** Instagram: plain requests only get the login wall; a real (invisible) browser still gets the caption. */
+suspend fun instagramViaBrowser(context: Context, url: String): Source? = try {
+    browserMeta(context, instagramOpenUrl(url))?.let { instagramSource(it.first, it.second, url) }
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    null // no WebView on this device, or still no caption: the manual way stays
 }

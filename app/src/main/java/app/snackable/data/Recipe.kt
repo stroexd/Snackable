@@ -27,7 +27,16 @@ data class Recipe(
     val favorite: Boolean = false,
     val createdAt: Long = 0,
     val websiteUrl: String? = null, // creator's recipe page the data came from (schema.org JSON-LD), if any
+    /** Canonical video id ("youtube:<id>", "tiktok:<id>", "instagram:<shortcode>"); null = not known (yet, or older recipes). */
+    val videoKey: String? = null,
+    /** Sofort speichern: saved with the link only, the recipe is still being loaded in the background. */
+    val pending: Boolean = false,
+    /** Loads started for a [pending] recipe; counts the ones a process death interrupted (see RecipeStore). */
+    val loadAttempts: Int = 0,
 )
+
+/** "Ohne Rezept": loading is over (or never happens) and there is neither an ingredient nor a step. Derived, never stored. */
+val Recipe.withoutRecipe get() = !pending && ingredients.isEmpty() && steps.isEmpty()
 
 /** What a platform gives us about a video, before any recipe extraction. */
 data class Source(
@@ -86,6 +95,7 @@ fun Recipe.toJson(): JSONObject = JSONObject()
     .put("sourceUrl", sourceUrl).put("platform", platform.name)
     .put("thumbnailUrl", thumbnailUrl ?: JSONObject.NULL).put("rawText", rawText)
     .put("favorite", favorite).put("createdAt", createdAt).put("websiteUrl", websiteUrl ?: JSONObject.NULL)
+    .put("videoKey", videoKey ?: JSONObject.NULL).put("pending", pending).put("loadAttempts", loadAttempts)
 
 fun recipeFromJson(o: JSONObject) = Recipe(
     id = o.getLong("id"),
@@ -102,6 +112,9 @@ fun recipeFromJson(o: JSONObject) = Recipe(
     favorite = o.optBoolean("favorite"),
     createdAt = o.optLong("createdAt"),
     websiteUrl = o.optStringOrNull("websiteUrl"),
+    videoKey = o.optStringOrNull("videoKey"),
+    pending = o.optBoolean("pending"),
+    loadAttempts = o.optInt("loadAttempts"),
 )
 
 fun ingredientFromJson(o: JSONObject) = Ingredient(

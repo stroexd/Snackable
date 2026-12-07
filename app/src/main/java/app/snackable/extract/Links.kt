@@ -46,3 +46,23 @@ private val IG_POST = Regex("""^https?://(?:www\.)?instagram\.com/(?:[\w.]+/)?(?
  * post itself with its caption (also for photo posts). Tracking parameters are dropped.
  */
 fun instagramOpenUrl(url: String): String = IG_POST.find(url.trim())?.let { "https://www.instagram.com/reel/${it.groupValues[1]}/" } ?: url
+
+/**
+ * Canonical video id from any supported link form, or null: "youtube:<id>", "tiktok:<numeric id>", "instagram:<shortcode>"
+ * (`/p/`, `/reel/` and `/reels/` of one shortcode are the same video). Pure, no network: TikTok short links
+ * (`vm.`/`vt.`/`/t/`) carry no id until their redirect is resolved, see [resolveVideoKey].
+ */
+fun canonicalVideoKey(url: String): String? {
+    youtubeId(url)?.let { return "youtube:$it" }
+    val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return null
+    val host = uri.host?.lowercase() ?: return null
+    val segs = uri.path.orEmpty().split('/').filter { it.isNotEmpty() }
+    return when {
+        host == "tiktok.com" || host.endsWith(".tiktok.com") ->
+            segs.getOrNull(2)?.takeIf { segs[1] == "video" && it.all(Char::isDigit) }?.let { "tiktok:$it" }
+        host == "instagram.com" || host.endsWith(".instagram.com") ->
+            (if (segs.getOrNull(0) in IG_KINDS) segs.getOrNull(1) else if (segs.getOrNull(1) in IG_KINDS) segs.getOrNull(2) else null)
+                ?.takeIf { Regex("""[\w-]+""").matches(it) }?.let { "instagram:$it" }
+        else -> null
+    }
+}

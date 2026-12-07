@@ -59,6 +59,32 @@ fun http(
     throw IOException("too many redirects")
 }
 
+/**
+ * Follows the redirects of [url] (headers only, no page body) and returns the canonical key of where it ends up.
+ * For `vm.`/`vt.` short links; null if the target is no video link or the network fails.
+ */
+fun resolveVideoKey(url: String): String? {
+    canonicalVideoKey(url)?.let { return it }
+    var current = url
+    return runCatching {
+        repeat(6) {
+            val c = URL(current).openConnection() as HttpURLConnection
+            try {
+                c.instanceFollowRedirects = false
+                c.connectTimeout = 10_000
+                c.readTimeout = 10_000
+                PAGE_HEADERS.forEach(c::setRequestProperty)
+                val location = c.getHeaderField("Location")
+                if (c.responseCode in 300..399 && location != null) current = URL(URL(current), location).toString()
+                else return@runCatching canonicalVideoKey(current)
+            } finally {
+                c.disconnect()
+            }
+        }
+        canonicalVideoKey(current)
+    }.getOrNull()
+}
+
 /** Network entry point: URL → Source. Throws IOException (offline/unreachable) or NeedsManualText. */
 fun fetchSource(url: String): Source = when (detectPlatform(url)) {
     Platform.YOUTUBE -> {

@@ -11,14 +11,11 @@ import app.snackable.data.Platform
 import app.snackable.data.Recipe
 import app.snackable.data.Source
 import app.snackable.data.fillFrom
-import app.snackable.data.loadRecipes
-import app.snackable.data.saveRecipes
 import app.snackable.extract.NeedsManualText
+import app.snackable.extract.canonicalVideoKey
 import app.snackable.extract.detectPlatform
 import app.snackable.extract.fetchSource
 import app.snackable.extract.recipeFrom
-import app.snackable.extract.instagramOpenUrl
-import app.snackable.extract.instagramSource
 import app.snackable.ui.downloadThumb
 import app.snackable.ui.fillSummary
 import app.snackable.ui.previewThumbFile
@@ -29,11 +26,8 @@ import app.snackable.ui.thumbFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.ConnectException
@@ -70,14 +64,13 @@ sealed interface FillState {
 }
 
 class SnackableViewModel(app: Application) : AndroidViewModel(app) {
-    private val file = File(app.filesDir, "recipes.json")
+    private val store = (app as SnackableApp).store
     private val filesDir = app.filesDir
     /** A photo picked in Edit waits here until "Speichern" (a discarded edit leaves the recipe's photo alone). */
     val pendingPhoto = File(app.cacheDir, "pending.webp")
-    private val writeLock = Mutex() // fair lock: file writes happen in call order
 
-    private val _recipes = MutableStateFlow<List<Recipe>?>(null) // null = still loading
-    val recipes: StateFlow<List<Recipe>?> = _recipes
+    /** The process-wide store (see [RecipeStore]): quick saves from the Custom Tab/share sheet change it without this ViewModel. */
+    val recipes: StateFlow<List<Recipe>?> = store.recipes
 
     var stack by mutableStateOf(listOf<Screen>(Screen.Library))
         private set
@@ -94,19 +87,15 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
         private set
     private var fillJob: Job? = null
 
-    private val loadJob = viewModelScope.launch {
-        val list = withContext(Dispatchers.IO) {
-            clearPhotoScratch(app.cacheDir) // nothing in there survives a restart anyway (all of it is screen state)
-            app.deleteSharedPreferences("settings") // API key from the AI-era builds: no longer used, do not keep a secret around
-            try {
-                loadRecipes(file)
-            } catch (_: Exception) {
-                // Never overwrite a file we could not read: park it so the next save does not destroy it.
-                file.renameTo(File(file.path + ".broken-" + System.currentTimeMillis()))
-                emptyList()
+    init {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                clearPhotoScratch(app.cacheDir) // nothing in there survives a restart anyway (all of it is screen state)
+                app.deleteSharedPreferences("settings") // API key from the AI-era builds: no longer used, do not keep a secret around
+                store.ensureLoaded()
+                store.resumePending() // recipes whose loading a process death cut off
             }
         }
-        _recipes.value = list
     }
 
     // ---------- navigation ----------
@@ -117,14 +106,7 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- persistence ----------
 
     private suspend fun mutate(transform: (List<Recipe>) -> List<Recipe>) {
-        loadJob.join()
-        val next = transform(_recipes.value.orEmpty())
-        _recipes.value = next
-        try {
-            writeLock.withLock { withContext(Dispatchers.IO) { saveRecipes(file, next) } }
-        } catch (_: Exception) {
-            snackbar = "Speichern fehlgeschlagen – ist der Speicher voll?"
-        }
+        if (!store.mutate(transform)) snackbar = QuickSaveTexts.FAILED
     }
 
     private fun update(transform: (List<Recipe>) -> List<Recipe>) {
@@ -134,9 +116,8 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
     /** Saves a new recipe and shows it. The thumbnail is stored once now, so it survives expiring CDN links. */
     fun saveNew(recipe: Recipe, edit: Boolean = false, photoPicked: Boolean = false) {
         viewModelScope.launch {
-            loadJob.join()
-            val id = (_recipes.value.orEmpty().maxOfOrNull { it.id } ?: 0) + 1
-            mutate { listOf(recipe.copy(id = id, createdAt = System.currentTimeMillis())) + it }
+            // The key makes "Schon gespeichert" work for recipes added here too (a short link has none until it is resolved).
+            val id = store.add(recipe.copy(createdAt = System.currentTimeMillis(), videoKey = recipe.videoKey ?: canonicalVideoKey(recipe.sourceUrl)))
             launch(Dispatchers.IO) {
                 val target = thumbFile(filesDir, id)
                 val preview = recipe.thumbnailUrl?.let { previewThumbFile(getApplication<Application>().cacheDir, it) }
@@ -187,13 +168,6 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- add flow ----------
 
-    /** From the share sheet: open Add with the link and start right away. */
-    fun shared(url: String) {
-        addUrl = url
-        stack = listOf(Screen.Library, Screen.Add)
-        startAdd(url)
-    }
-
     /** "Rezept hinzufügen" starts fresh: an empty link field, unless a load is still running in the background. */
     fun openAdd() {
         if (addState !is AddState.Loading) {
@@ -220,7 +194,7 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
             addState = AddState.Loading(1)
             extract(source)
         } catch (_: NeedsManualText) {
-            val viaBrowser = instagramViaBrowser(url)
+            val viaBrowser = instagramViaBrowser(getApplication(), url)
             if (viaBrowser != null) {
                 extract(viaBrowser)
             } else {
@@ -240,15 +214,6 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
                 )
             }
         }
-    }
-
-    /** Instagram: plain requests only get the login wall; a real (invisible) browser still gets the caption. */
-    private suspend fun instagramViaBrowser(url: String): Source? = try {
-        browserMeta(getApplication(), instagramOpenUrl(url))?.let { instagramSource(it.first, it.second, url) }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        null // no WebView on this device, or still no caption: the manual way stays
     }
 
     fun manualOpen(url: String, prefill: String) {
@@ -340,7 +305,7 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
     /** "Übernehmen": store the filled recipe, back to it, and say what was added. */
     fun applyFill(id: Long) {
         val preview = fillState as? FillState.Preview ?: return
-        val existing = _recipes.value?.firstOrNull { it.id == id } ?: return
+        val existing = recipes.value?.firstOrNull { it.id == id } ?: return
         back()
         update { list -> list.map { if (it.id == id) fillFrom(it, preview.parsed, preview.text) else it } }
         snackbar = fillSummary(existing, preview.parsed)
