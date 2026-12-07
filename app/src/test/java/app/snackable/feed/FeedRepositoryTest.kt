@@ -85,6 +85,21 @@ class FeedRepositoryTest {
         assertTrue(items.all { it.url.startsWith("https://www.youtube.com/shorts/") || it.url.startsWith("https://www.tiktok.com/@") })
     }
 
+    @Test fun `the first videos come from all start creators, not only the first two (device test 1)`() {
+        val items = ready(repo())
+        assertEquals(6, items.take(6).map { it.creatorKey }.toSet().size)
+    }
+
+    @Test fun `the rest of the start batch never moves the current or the next page`() {
+        val r = FeedRepository(
+            creators, FeedSources(yt, tt, tmp.root.resolve("cache-s.json"), now = { 1_700_000_000_000L }, isOnline = { true }, sleep = {}),
+            tmp.root.resolve("seen-s.json"), savedKeys = { emptySet() }, save = { QuickSaveResult.SAVED },
+            now = { 1_700_000_000_000L }, scope = CoroutineScope(Dispatchers.Unconfined),
+        )
+        val first = ready(r).take(2)
+        assertEquals(first, ready(r).take(2))
+    }
+
     @Test fun `saved videos do not appear in the feed`() {
         val probe = ready(repo("probe"))
         saved = setOf(probe[0].key, probe[1].key)

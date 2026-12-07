@@ -27,7 +27,7 @@ import java.time.ZoneId
 sealed interface FeedState {
     /** First load (or after [FeedRepository.retry]). */
     data object Loading : FeedState
-    /** [items] in feed order; only ever grows (the list under the pager is never reshuffled). */
+    /** [items] in feed order; only ever grows. Only while the start batch arrives is what lies after the current and next page mixed anew. */
     data class Ready(val items: List<FeedItem>) : FeedState
     /** No network: "Keine Verbindung" with "Erneut versuchen" ([FeedRepository.retry]). */
     data object Offline : FeedState
@@ -68,6 +68,7 @@ class FeedRepository(
     private var order = emptyMap<Platform, List<Creator>>()
     private val next = mutableMapOf(Platform.YOUTUBE to 0, Platform.TIKTOK to 0)
     private var list = emptyList<FeedItem>() // guarded by [work]
+    private val shownNow = HashSet<String>() // video ids shown in this process (guarded by [seenLock])
 
     /** The feed. The first read starts the first load. */
     val items: StateFlow<FeedState>
@@ -94,7 +95,7 @@ class FeedRepository(
      */
     private suspend fun start() {
         load(initial = true)
-        repeat(START_CREATORS - 1) { load(initial = false) }
+        repeat(START_CREATORS - 1) { load(initial = false, remix = true) }
     }
 
     /** Adds the next creator of each platform (if any). Does nothing while a load runs. */
@@ -110,6 +111,7 @@ class FeedRepository(
         val snapshot = synchronized(seenLock) {
             seen.remove(videoId)
             seen += videoId
+            shownNow += videoId
             while (seen.size > MAX_SEEN) seen.remove(seen.first())
             ++seenVersion to seen.toList()
         }
@@ -135,7 +137,11 @@ class FeedRepository(
     /** "Rezept speichern": the result is what the bar shows (SAVED → "Gespeichert", ALREADY_SAVED → "Schon gespeichert"). */
     fun saveFromFeed(item: FeedItem): QuickSaveResult = save(item.url)
 
-    private suspend fun load(initial: Boolean) {
+    /**
+     * [remix]: the rest of the start batch is mixed into what has not been shown yet (everything after the current and the
+     * next page, which the pager already holds), so the first videos are not only the first two creators (device test 1).
+     */
+    private suspend fun load(initial: Boolean, remix: Boolean = false) {
         if (!work.tryLock()) return
         try {
             if (!initial && _state.value !is FeedState.Ready) return
@@ -157,9 +163,13 @@ class FeedRepository(
                 y.await() to t.await()
             }
             sources.releaseYoutube()
-            val groups = interleave(yt, tt)
-            val fresh = mixFeed(groups, savedKeys(), synchronized(seenLock) { seen.toSet() }, list.map { it.key }.toSet(), list.lastOrNull()?.creatorKey)
-            list = list + fresh
+            val cut = if (!remix) list.size else synchronized(seenLock) { (list.indexOfLast { it.videoId in shownNow } + 2).coerceIn(0, list.size) }
+            val head = list.take(cut)
+            val waiting = list.drop(cut).groupBy { it.creatorKey }.values.toList()
+            val shownCreators = head.map { it.creatorKey }.toSet()
+            val groups = (waiting + interleave(yt, tt)).sortedBy { it.first().creatorKey in shownCreators } // new faces first
+            val fresh = mixFeed(groups, savedKeys(), synchronized(seenLock) { seen.toSet() }, head.map { it.key }.toSet(), head.lastOrNull()?.creatorKey)
+            list = head + fresh
             if (list.isNotEmpty()) _state.value = FeedState.Ready(list)
             else if (initial) _state.value = if (isOnline()) FeedState.Unavailable else FeedState.Offline
         } finally {

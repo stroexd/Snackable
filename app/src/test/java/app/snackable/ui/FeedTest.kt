@@ -328,8 +328,8 @@ class FeedTest {
         assertTrue("videoId:'aB-_9xscript'" in yt)
         assertTrue("playsinline:1" in yt && "iframe_api" in yt)
         val tt = tiktokPlayerHtml("7312345678901234567")
-        assertTrue("player/v1/7312345678901234567?" in tt && "x-tiktok-player" in tt && "autoplay=0" in tt)
-        assertEquals("https://app.snackable", EMBED_BASE)
+        assertTrue("player/v1/7312345678901234567?" in tt && "x-tiktok-player" in tt && "autoplay=1&muted=1" in tt)
+        assertEquals("https://app.snackable.debug", embedBase("app.snackable.debug"))
     }
 
     // ---------- Sprint 8 TEST (A1, AC 3) ----------

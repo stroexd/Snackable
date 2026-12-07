@@ -1,5 +1,6 @@
 package app.snackable
 
+import app.snackable.ui.embedBase
 import android.annotation.SuppressLint
 import android.app.Application
 import android.content.Context
@@ -76,7 +77,7 @@ class WebViewYoutubePlaylistSource(private val app: Application, private val tim
             }
             current = playlist.filter { c -> c.isLetterOrDigit() || c == '-' || c == '_' } to done
             try {
-                w.loadDataWithBaseURL("https://app.snackable", playlistHtml(playlist), "text/html", "utf-8", null)
+                w.loadDataWithBaseURL(embedBase(app.packageName), playlistHtml(playlist), "text/html", "utf-8", null)
                 withTimeoutOrNull(timeoutMs) { done.await() } ?: throw IOException("YouTube-Player: keine Antwort in $timeoutMs ms")
             } finally {
                 current = null

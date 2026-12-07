@@ -3,6 +3,7 @@ package app.snackable.ui
 import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Looper
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceError
@@ -34,8 +35,11 @@ fun interface PlayerSurface {
     fun Content(item: FeedItem, modifier: Modifier, onReady: () -> Unit, onError: () -> Unit, bind: (FeedPlayer?) -> Unit)
 }
 
-/** The referer YouTube wants for embeds: the application id as a domain (docs/vision/youtube.md, Spike 7/8). */
-internal const val EMBED_BASE = "https://app.snackable"
+/** The referer YouTube wants for embeds: the application id as a domain (docs/vision/youtube.md, Spike 7/8), so the debug build sends its own id. */
+internal fun embedBase(packageName: String) = "https://$packageName"
+
+/** A player that has not said "ready" by then shows "Video nicht verfügbar" instead of loading for ever (device test 1). */
+internal const val READY_TIMEOUT_MS = 25_000L
 
 private const val STAGE_HEX = "#17110D"
 
@@ -64,12 +68,16 @@ events:{onReady:function(){S.ready=true;Snack.event('ready');apply()},onError:fu
 </script></body></html>"""
 }
 
-/** TikTok: `player/v1` (documented) steered by postMessage; it reports onPlayerReady / onPlayerError. */
+/**
+ * TikTok: `player/v1` (documented) steered by postMessage; it reports onPlayerReady / onPlayerError.
+ * Only with `autoplay=1` does it ever send onPlayerReady (measured: with `autoplay=0` nothing comes, device test 1), so it
+ * starts muted and the page pauses / unmutes it right at ready, as asked for in `S`.
+ */
 internal fun tiktokPlayerHtml(id: String): String {
     val v = safe(id)
     return """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:$STAGE_HEX}iframe{border:0;width:100%;height:100%}</style></head><body>
-<iframe id="f" src="https://www.tiktok.com/player/v1/$v?controls=1&description=0&music_info=0&rel=0&loop=1&autoplay=0" allow="autoplay; fullscreen"></iframe>
+<iframe id="f" src="https://www.tiktok.com/player/v1/$v?controls=1&description=0&music_info=0&rel=0&loop=1&autoplay=1&muted=1" allow="autoplay; fullscreen"></iframe>
 <script>$SHARED_JS
 var F=document.getElementById('f');
 function send(t){F.contentWindow.postMessage({'x-tiktok-player':true,type:t},'*')}
@@ -106,6 +114,7 @@ object WebPlayerSurface : PlayerSurface {
                 val player = WebFeedPlayer(web)
                 holder[0] = player
                 val main = Handler(Looper.getMainLooper())
+                var isReady = false
                 web.apply {
                     setBackgroundColor(0xFF17110D.toInt())
                     settings.javaScriptEnabled = true
@@ -116,21 +125,26 @@ object WebPlayerSurface : PlayerSurface {
                     addJavascriptInterface(object {
                         @JavascriptInterface fun event(kind: String) {
                             main.post {
-                                if (kind == "ready") { ready.value(); player.push() } else if (kind.startsWith("error")) failed.value()
+                                if (kind == "ready") { isReady = true; ready.value(); player.push() } else if (kind.startsWith("error")) failed.value()
                             }
                         }
                     }, "Snack")
+                    CookieManager.getInstance().setAcceptThirdPartyCookies(this, true) // the players are iframes of youtube.com / tiktok.com
                     webViewClient = object : WebViewClient() {
-                        // The page never navigates away (logo taps etc.); "Im Original öffnen" is the way out.
-                        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+                        // The page never navigates away (logo taps etc.); "Im Original öffnen" is the way out. The players'
+                        // own frames navigate freely: blocking those stopped them from loading.
+                        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = request.isForMainFrame
                         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                             if (request.isForMainFrame) failed.value()
                         }
                     }
-                    loadDataWithBaseURL(EMBED_BASE, playerHtml(item), "text/html", "utf-8", null)
+                    loadDataWithBaseURL(embedBase(ctx.packageName), playerHtml(item), "text/html", "utf-8", null)
+                    val timeout = Runnable { if (!isReady) failed.value() }
+                    tag = timeout
+                    postDelayed(timeout, READY_TIMEOUT_MS) // removed with the view (onRelease)
                 }
             },
-            onRelease = { it.stopLoading(); it.destroy() },
+            onRelease = { (it.tag as? Runnable)?.let(it::removeCallbacks); it.stopLoading(); it.destroy() },
         )
         SideEffect { holder[0]?.let(bind) }
         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { bind(null) } }
