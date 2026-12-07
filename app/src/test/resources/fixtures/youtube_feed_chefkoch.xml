@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?playlist_id=UUSH0OcMVmcGhW0pf5diXEgheA"/>
+ <id>yt:playlist:UUSH0OcMVmcGhW0pf5diXEgheA</id>
+ <yt:playlistId>UUSH0OcMVmcGhW0pf5diXEgheA</yt:playlistId>
+ <yt:channelId>UC0OcMVmcGhW0pf5diXEgheA</yt:channelId>
+ <title>Short videos</title>
+ <author>
+  <name>Chefkoch</name>
+  <uri>https://www.youtube.com/channel/UC0OcMVmcGhW0pf5diXEgheA</uri>
+ </author>
+ <published>2020-09-01T10:07:36+00:00</published>
+  <entry>
+  <id>yt:video:9z5-MbB075w</id>
+  <yt:videoId>9z5-MbB075w</yt:videoId>
+  <yt:channelId>UC0OcMVmcGhW0pf5diXEgheA</yt:channelId>
+  <title>Der perfekte Pfannkuchen</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/9z5-MbB075w"/>
+  <author>
+   <name>Chefkoch</name>
+   <uri>https://www.youtube.com/channel/UC0OcMVmcGhW0pf5diXEgheA</uri>
+  </author>
+  <published>2026-12-07T10:00:08+00:00</published>
+  <updated>2026-12-07T12:22:10+00:00</updated>
+  <media:group>
+   <media:title>Der perfekte Pfannkuchen</media:title>
+   <media:content url="https://www.youtube.com/v/9z5-MbB075w?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/9z5-MbB075w/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Der perfekte Pfannkuchen
+
+Platz 1 der beliebtesten Rezepte der Chefkoch-Community
+
+Von Kindern geliebt und auch für Kochneulinge super geeignet. Der Teig klebt </media:description>
+   <media:community>
+    <media:starRating count="128" average="5.00" min="1" max="5"/>
+    <media:statistics views="5805"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:AEMFw-GDfWM</id>
+  <yt:videoId>AEMFw-GDfWM</yt:videoId>
+  <yt:channelId>UC0OcMVmcGhW0pf5diXEgheA</yt:channelId>
+  <title>Klassische Rinderrouladen: Zartes Fleisch &amp; die perfekte dunkle Sauce🔥 #christmasclassic #rouladen</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/AEMFw-GDfWM"/>
+  <author>
+   <name>Chefkoch</name>
+   <uri>https://www.youtube.com/channel/UC0OcMVmcGhW0pf5diXEgheA</uri>
+  </author>
+  <published>2026-12-06T13:00:03+00:00</published>
+  <updated>2026-12-06T17:14:40+00:00</updated>
+  <media:group>
+   <media:title>Klassische Rinderrouladen: Zartes Fleisch &amp; die perfekte dunkle Sauce🔥 #christmasclassic #rouladen</media:title>
+   <media:content url="https://www.youtube.com/v/AEMFw-GDfWM?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/AEMFw-GDfWM/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Nach 2 Stunden im Ofen zerfallen sie fast auf der Gabel. Speicher dir das Rezept unbedingt fürs nächste Wochenende ab! 📌
+
+👩🏼‍🍳 Zutaten für 8 Portionen:
+8 Rinder</media:description>
+   <media:community>
+    <media:starRating count="67" average="5.00" min="1" max="5"/>
+    <media:statistics views="3643"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:KE5dR6ZWtDw</id>
+  <yt:videoId>KE5dR6ZWtDw</yt:videoId>
+  <yt:channelId>UC0OcMVmcGhW0pf5diXEgheA</yt:channelId>
+  <title>Spekulatius-Tiramisu mit Bratapfel</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/KE5dR6ZWtDw"/>
+  <author>
+   <name>Chefkoch</name>
+   <uri>https://www.youtube.com/channel/UC0OcMVmcGhW0pf5diXEgheA</uri>
+  </author>
+  <published>2026-12-04T14:00:07+00:00</published>
+  <updated>2026-12-05T00:01:51+00:00</updated>
+  <media:group>
+   <media:title>Spekulatius-Tiramisu mit Bratapfel</media:title>
+   <media:content url="https://www.youtube.com/v/KE5dR6ZWtDw?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/KE5dR6ZWtDw/hqdefault.jpg" width="480" height="360"/>
+   <media:description>https://www.chefkoch.de/rezepte/3444811513192479/Bratapfel-Tiramisu-mit-Spekulatius.html
+
+🍎 BRATAPFEL-TIRAMISU MIT SPEKULATIUS: Du suchst noch nach dem perfekte</media:description>
+   <media:community>
+    <media:starRating count="132" average="5.00" min="1" max="5"/>
+    <media:statistics views="6685"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:tWiq3TryT6A</id>
+  <yt:videoId>tWiq3TryT6A</yt:videoId>
+  <yt:channelId>UC0OcMVmcGhW0pf5diXEgheA</yt:channelId>
+  <title>Herzoginkartoffeln 🤤 | Chefkoch</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/tWiq3TryT6A"/>
+  <author>
+   <name>Chefkoch</name>
+   <uri>https://www.youtube.com/channel/UC0OcMVmcGhW0pf5diXEgheA</uri>
+  </author>
+  <published>2026-12-03T14:00:06+00:00</published>
+  <updated>2026-12-03T23:26:22+00:00</updated>
+  <media:group>
+   <media:title>Herzoginkartoffeln 🤤 | Chefkoch</media:title>
+   <media:content url="https://www.youtube.com/v/tWiq3TryT6A?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i1.ytimg.com/vi/tWiq3TryT6A/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Herzoginkartoffeln ganz einfach selbst gemacht ☺️
+
+📌 Speichern &amp; Nachmachen!
+
+Einfach lecker Viki! Heute mit klassischen Herzoginkartoffeln. 😋 Perfekt für a</media:description>
+   <media:community>
+    <media:starRating count="402" average="5.00" min="1" max="5"/>
+    <media:statistics views="16736"/>
+   </media:community>
+  </media:group>
+ </entry>
+</feed>

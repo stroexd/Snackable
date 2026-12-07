@@ -16,7 +16,7 @@ class SnackableApp : Application() {
     val feed by lazy {
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "0"
         val sources = FeedSources(
-            WebViewYoutubePlaylistSource(this), HttpTiktokEmbedSource(version), File(filesDir, "feed_cache.json"),
+            RssYoutubePlaylistSource(version), HttpTiktokEmbedSource(version), File(filesDir, "feed_cache.json"),
             isOnline = { isOnline(this) }, log = { android.util.Log.i("SnackableFeed", it) },
         )
         FeedRepository(

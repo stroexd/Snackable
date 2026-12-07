@@ -10,7 +10,9 @@ import app.snackable.data.Creator
 import app.snackable.data.FeedItem
 import app.snackable.data.Platform
 import app.snackable.data.youtubeFeedItem
+import app.snackable.data.CREATOR_WINDOW
 import app.snackable.extract.HttpException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -28,10 +30,13 @@ import java.io.IOException
 class FeedRepositoryTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    private val creators = (1..6).map { Creator(Platform.YOUTUBE, "Y$it", "UC$it", "UUSH$it") } +
-        (1..6).map { Creator(Platform.TIKTOK, "T$it", "tt$it") }
+    private val yCreators = (1..6).map { Creator(Platform.YOUTUBE, "Y$it", "UC$it", "UUSH$it") }
+    private val tCreators = (1..6).map { Creator(Platform.TIKTOK, "T$it", "tt$it") }
+    private val iCreators = (1..2).map { Creator(Platform.INSTAGRAM, "I$it", "ig$it", reels = (1..4).map { r -> "Reel${it}x$r" }) }
+    private val creators = yCreators + tCreators + iCreators
     private val ytCalls = mutableListOf<String>()
     private val ttCalls = mutableListOf<String>()
+    private var ttGate: CompletableDeferred<Unit>? = null
     private var ytFails = false
     private var ytTimesOut = false
     private var ttFails = false
@@ -42,7 +47,7 @@ class FeedRepositoryTest {
     private fun ytIds(list: String) = (1..8).map { "${list.takeLast(1)}yyyyyyyyy$it".padEnd(11, 'y').take(11) }
     private fun ttHtml(handle: String): String {
         val n = handle.last()
-        val entries = (1..8).joinToString(",") { """{"id":"77000000000000000${n}$it"}""" }
+        val entries = (1..8).joinToString(",") { """{"id":"77000000000000000${n}$it","coverUrl":"https://cdn.example/c/$handle/$it"}""" }
         return """<script id="__FRONTITY_CONNECT_STATE__" type="application/json">{"source":{"data":{"/embed/@$handle":{"videoList":[$entries]}}}}</script>"""
     }
 
@@ -57,15 +62,16 @@ class FeedRepositoryTest {
     private val tt = object : TiktokEmbedSource {
         override suspend fun embedHtml(handle: String): String {
             ttCalls += handle
+            ttGate?.await()
             if (ttFails) throw HttpException(429)
             return ttHtml(handle)
         }
     }
 
-    private fun repo(name: String = "a", scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined)): FeedRepository {
+    private fun repo(name: String = "a", scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined), list: List<Creator> = creators): FeedRepository {
         val sources = FeedSources(yt, tt, tmp.root.resolve("cache-$name.json"), now = { 1_700_000_000_000L }, isOnline = { online }, sleep = {})
         return FeedRepository(
-            creators, sources, tmp.root.resolve("seen.json"), savedKeys = { saved }, save = { saveCalls += it; QuickSaveResult.SAVED },
+            list, sources, tmp.root.resolve("seen.json"), savedKeys = { saved }, save = { saveCalls += it; QuickSaveResult.SAVED },
             now = { 1_700_000_000_000L }, isOnline = { online }, scope = scope,
         )
     }
@@ -73,31 +79,74 @@ class FeedRepositoryTest {
     private fun ready(r: FeedRepository) = (r.items.value as FeedState.Ready).items
     private fun noRepeat(items: List<FeedItem>) = items.zipWithNext().none { (a, b) -> a.creatorKey == b.creatorKey }
 
-    @Test fun `start loads 3 creators per platform, mixed, never the same creator twice`() {
-        val r = repo()
-        val items = ready(r)
-        assertEquals(3, ytCalls.size)
-        assertEquals(3, ttCalls.size)
-        assertEquals(48, items.size)
-        assertTrue(noRepeat(items))
-        assertEquals(setOf(Platform.YOUTUBE, Platform.TIKTOK), items.take(2).map { it.platform }.toSet()) // alternating
-        assertEquals(6, items.map { it.creatorKey }.toSet().size)
-        assertTrue(items.all { it.url.startsWith("https://www.youtube.com/shorts/") || it.url.startsWith("https://www.tiktok.com/@") })
-    }
+    private fun windowsOk(items: List<FeedItem>) = items.windowed(CREATOR_WINDOW).all { w -> w.map { it.creatorKey }.toSet().size == w.size }
 
-    @Test fun `the first videos come from all start creators, not only the first two (device test 1)`() {
+    @Test fun `start asks every youtube channel once, has the instagram reels and then all tiktok creators`() {
         val items = ready(repo())
-        assertEquals(6, items.take(6).map { it.creatorKey }.toSet().size)
+        assertEquals(yCreators.map { it.playlist }.toSet(), ytCalls.toSet())
+        assertEquals(6, ytCalls.size)
+        assertEquals(tCreators.map { it.id }.sorted(), ttCalls.sorted()) // each exactly once
+        assertEquals(creators.size, items.map { it.creatorKey }.toSet().size)
+        assertEquals(setOf(Platform.YOUTUBE, Platform.TIKTOK, Platform.INSTAGRAM), items.map { it.platform }.toSet())
+        assertTrue(items.all { it.url.startsWith("https://www.youtube.com/shorts/") || it.url.startsWith("https://www.tiktok.com/@") || it.url.startsWith("https://www.instagram.com/reel/") })
     }
 
-    @Test fun `the rest of the start batch never moves the current or the next page`() {
-        val r = FeedRepository(
-            creators, FeedSources(yt, tt, tmp.root.resolve("cache-s.json"), now = { 1_700_000_000_000L }, isOnline = { true }, sleep = {}),
-            tmp.root.resolve("seen-s.json"), savedKeys = { emptySet() }, save = { QuickSaveResult.SAVED },
-            now = { 1_700_000_000_000L }, scope = CoroutineScope(Dispatchers.Unconfined),
-        )
-        val first = ready(r).take(2)
-        assertEquals(first, ready(r).take(2))
+    @Test fun `instagram needs no request, its reels come from the creator list`() {
+        val items = ready(repo(list = iCreators))
+        assertEquals(emptyList<String>(), ytCalls)
+        assertEquals(emptyList<String>(), ttCalls)
+        assertEquals(8, items.size)
+        assertTrue(noRepeat(items))
+        assertTrue(items.all { it.platform == Platform.INSTAGRAM && it.url == "https://www.instagram.com/reel/${it.videoId}/" && it.key == "instagram:${it.videoId}" })
+        assertTrue(items.all { it.posterUrl == null })
+    }
+
+    @Test fun `no creator twice within 5 pages and all platforms in the first 6 (AC 6_5-3)`() {
+        val items = ready(repo())
+        assertTrue(windowsOk(items))
+        assertEquals(setOf(Platform.YOUTUBE, Platform.TIKTOK, Platform.INSTAGRAM), items.take(6).map { it.platform }.toSet())
+        assertTrue(items.take(10).map { it.creatorKey }.toSet().size >= 8)
+    }
+
+    @Test fun `the first video is there before tiktok answered, tiktok comes in behind the first two pages`() {
+        val gate = CompletableDeferred<Unit>()
+        ttGate = gate
+        val r = repo()
+        val early = ready(r)
+        assertTrue(early.none { it.platform == Platform.TIKTOK })
+        assertEquals(1, ttCalls.size)
+        gate.complete(Unit)
+        val full = ready(r)
+        assertEquals(early.take(2), full.take(2))
+        assertTrue(full.take(6).any { it.platform == Platform.TIKTOK })
+        assertTrue(full.size > early.size)
+        assertTrue(windowsOk(full))
+    }
+
+    @Test fun `pages that were shown never move when tiktok arrives`() {
+        val gate = CompletableDeferred<Unit>()
+        ttGate = gate
+        val r = repo()
+        val early = ready(r)
+        early.take(5).forEach { r.markSeen(it.videoId) } // current = page 5, the pager holds page 6 too (index 5)
+        gate.complete(Unit)
+        assertEquals(early.take(6), ready(r).take(6))
+    }
+
+    @Test fun `youtube and tiktok items carry their poster, instagram has none`() {
+        val items = ready(repo())
+        assertTrue(items.filter { it.platform == Platform.YOUTUBE }.all { it.posterUrl == "https://i.ytimg.com/vi/${it.videoId}/oardefault.jpg" })
+        assertTrue(items.filter { it.platform == Platform.TIKTOK }.all { it.posterUrl!!.startsWith("https://cdn.example/c/${it.creatorHandle.drop(1)}/") })
+        assertTrue(items.filter { it.platform == Platform.INSTAGRAM }.all { it.posterUrl == null })
+    }
+
+    @Test fun `a second start within 12 hours asks nobody again for youtube and tiktok`() {
+        ready(repo("same"))
+        val y = ytCalls.size
+        val t = ttCalls.size
+        ready(repo("same"))
+        assertEquals(y, ytCalls.size)
+        assertEquals(t, ttCalls.size)
     }
 
     @Test fun `saved videos do not appear in the feed`() {
@@ -105,7 +154,6 @@ class FeedRepositoryTest {
         saved = setOf(probe[0].key, probe[1].key)
         val items = ready(repo("b"))
         assertFalse(items.any { it.key in saved })
-        assertEquals(46, items.size)
     }
 
     @Test fun `seen videos move to the end the next time`() {
@@ -113,55 +161,42 @@ class FeedRepositoryTest {
         val items = ready(first)
         items.take(3).forEach { first.markSeen(it.videoId) }
         val again = ready(repo("c"))
-        // The start comes in batches (first creator per platform at once, the rest right after), so seen videos move to
-        // the end of their batch (or drop out with the round-robin rest), never in front.
         val seenIds = items.take(3).map { it.videoId }.toSet()
-        assertTrue(again.take(6).none { it.videoId in seenIds })
-        assertTrue(noRepeat(again))
+        assertTrue(again.take(12).none { it.videoId in seenIds })
+        assertTrue(windowsOk(again))
     }
 
-    @Test fun `with fewer than 5 unseen videos left the next creators are loaded`() {
+    @Test fun `plenty unseen or not, the list under the pager only grows and tiktok is not asked twice`() {
         val r = repo()
         val items = ready(r)
-        assertEquals(3, ytCalls.size)
-        items.dropLast(4).forEach { r.markSeen(it.videoId) } // 4 unseen left
-        assertEquals(4, ytCalls.size)
-        assertEquals(4, ttCalls.size)
-        val grown = ready(r)
-        assertEquals(items.size + 16, grown.size)
-        assertEquals(items, grown.take(items.size)) // the list under the pager only grows
-        assertTrue(noRepeat(grown))
-    }
-
-    @Test fun `no new load while plenty is unseen`() {
-        val r = repo()
-        val items = ready(r)
-        items.take(10).forEach { r.markSeen(it.videoId) }
-        assertEquals(3, ytCalls.size)
+        items.dropLast(4).forEach { r.markSeen(it.videoId) } // 4 unseen left: loadMore runs, nothing new is left
+        assertEquals(6, ttCalls.size)
+        assertEquals(items, ready(r).take(items.size))
     }
 
     @Test fun `a blocked youtube still gives a feed from tiktok`() {
         ytFails = true
         val items = ready(repo())
         assertTrue(items.isNotEmpty())
-        assertTrue(items.all { it.platform == Platform.TIKTOK })
+        assertTrue(items.none { it.platform == Platform.YOUTUBE })
+        assertTrue(items.any { it.platform == Platform.TIKTOK })
     }
 
-    @Test fun `tiktok refusing leaves youtube and asks TikTok only once`() {
+    @Test fun `tiktok refusing leaves youtube and instagram and asks TikTok only once`() {
         ttFails = true
         val r = repo()
         val items = ready(r)
-        assertTrue(items.all { it.platform == Platform.YOUTUBE })
+        assertTrue(items.none { it.platform == Platform.TIKTOK })
         assertEquals(1, ttCalls.size)
     }
 
     @Test fun `all sources down is Unavailable, no connection is Offline, retry recovers`() {
         ytFails = true
         ttFails = true
-        val r = repo()
+        val r = repo(list = yCreators + tCreators)
         assertEquals(FeedState.Unavailable, r.items.value)
         online = false
-        val offline = repo("d")
+        val offline = repo("d", list = yCreators + tCreators)
         assertEquals(FeedState.Offline, offline.items.value)
         online = true
         ytFails = false
@@ -190,7 +225,7 @@ class FeedRepositoryTest {
         val r = repo()
         val items = ready(r)
         assertTrue(items.isNotEmpty())
-        assertTrue(items.all { it.platform == Platform.TIKTOK })
+        assertTrue(items.none { it.platform == Platform.YOUTUBE })
     }
 
     @Test fun `markSeen writes seen json off the caller thread, the newest list wins, no temp file is left`() {
@@ -222,7 +257,6 @@ class FeedRepositoryTest {
 
     @Test fun `a broken seen file is ignored`() {
         tmp.root.resolve("seen.json").writeText("[\"abc\", kaputt")
-        val items = ready(repo())
-        assertEquals(48, items.size)
+        assertTrue(ready(repo()).size > 50)
     }
 }

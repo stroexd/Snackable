@@ -1,4 +1,5 @@
 [
+ {"platform": "hinweis", "name": "Format Instagram (K1, von Hand pflegen)", "text": "Instagram-Eintrag: {\"platform\": \"instagram\", \"name\": \"Anzeigename\", \"handle\": \"chefkoch\", \"reels\": [\"Dgpzt0RRZ1K\", ...]}. handle ohne @. reels = Shortcodes aus instagram.com/reel/<code>/, neueste zuerst, nur Reels mit Zutatenliste, jedes im Browser angesehen. Die App ruft nichts bei Instagram ab. Ungueltige Codes, Duplikate und Eintraege ohne Reels werden ignoriert. Dieser Eintrag und jede andere unbekannte platform auch."},
  {"platform": "youtube", "name": "Chefkoch", "channelId": "UC0OcMVmcGhW0pf5diXEgheA", "playlist": "UUSH0OcMVmcGhW0pf5diXEgheA"},
  {"platform": "youtube", "name": "Einfach Backen", "channelId": "UCy09EjddvdmB-22lKH8ZZ2A", "playlist": "UUSHy09EjddvdmB-22lKH8ZZ2A"},
  {"platform": "youtube", "name": "Leckerschmecker", "channelId": "UC0VJr7Z-CAxtao2hEqbYsdw", "playlist": "UUSH0VJr7Z-CAxtao2hEqbYsdw"},
@@ -32,5 +33,6 @@
  {"platform": "tiktok", "name": "Staupitopia Zuckerfrei", "handle": "staupitopia_zuckerfrei"},
  {"platform": "tiktok", "name": "Alexander Flohr (Hier kocht Alex)", "handle": "hier_kocht_alex"},
  {"platform": "tiktok", "name": "Emmi kocht einfach", "handle": "emmikochteinfach.de"},
- {"platform": "tiktok", "name": "Malene | Rezeptvideos", "handle": "einfachmaleneblog"}
+ {"platform": "tiktok", "name": "Malene | Rezeptvideos", "handle": "einfachmaleneblog"},
+ {"platform": "instagram", "name": "Chefkoch", "handle": "chefkoch", "reels": ["Dgpzt0RRZ1K", "DgpG6nzg1m4", "Dgm6YBlRlGj", "DgiLEtUhU61"]}
 ]

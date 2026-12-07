@@ -4,10 +4,10 @@ import app.snackable.data.Creator
 import app.snackable.data.FeedItem
 import app.snackable.data.Platform
 import app.snackable.data.dayOrder
-import app.snackable.data.interleave
+import app.snackable.data.instagramFeedItem
 import app.snackable.data.mixFeed
 import app.snackable.data.parseCreators
-import app.snackable.data.roundRobin
+import app.snackable.data.spread
 import app.snackable.data.tiktokFeedItem
 import app.snackable.data.youtubeFeedItem
 import org.junit.Assert.assertEquals
@@ -33,38 +33,73 @@ class FeedMixTest {
         assertTrue((20_001L..20_030L).any { dayOrder(yt, it) != dayOrder(yt, 20_000) })
     }
 
-    @Test fun `interleave alternates platforms and appends the rest`() {
-        assertEquals(listOf(1, 10, 2, 20, 3), interleave(listOf(1, 2, 3), listOf(10, 20)))
+    private val ig = (1..2).map { Creator(Platform.INSTAGRAM, "I$it", "ig$it", reels = listOf("Reel${it}aaaa", "Reel${it}bbbb")) }
+    private fun igGroup(c: Creator) = c.reels.map { instagramFeedItem(c, it) }
+    private fun windowsOk(items: List<FeedItem>) = items.windowed(5).all { w -> w.map { it.creatorKey }.toSet().size == w.size }
+
+    @Test fun `spread lets the platforms take turns and keeps each creator newest first`() {
+        val out = spread(listOf(group(yt[0], 3), group(yt[1], 3), group(tt[0], 3), group(tt[1], 3), igGroup(ig[0]), igGroup(ig[1])))
+        assertEquals(listOf(Platform.YOUTUBE, Platform.TIKTOK, Platform.INSTAGRAM), out.take(3).map { it.platform })
+        assertEquals(listOf(Platform.YOUTUBE, Platform.TIKTOK, Platform.INSTAGRAM), out.drop(3).take(3).map { it.platform })
+        assertEquals(listOf("UC1-01", "UC1-02"), out.filter { it.creatorHandle == "UC1" }.map { it.videoId }.take(2))
     }
 
-    @Test fun `round robin takes one video per creator in turn, newest first, never the same creator twice`() {
-        val out = roundRobin(listOf(group(yt[0], 3), group(tt[0], 3), group(yt[1], 3)))
-        assertEquals(listOf("UC1", "t1", "UC2", "UC1", "t1", "UC2", "UC1", "t1", "UC2"), handles(out))
-        assertEquals("UC1-01", out[0].videoId) // newest of each creator first
-        assertTrue(noRepeat(out))
+    @Test fun `spread never repeats a creator within 5 pages once 5 creators delivered, and keeps all creators in`() {
+        val groups = yt.map { group(it, 15) } + tt.map { group(it, 10) } + ig.map(::igGroup)
+        val out = spread(groups)
+        assertTrue(windowsOk(out))
+        assertEquals(14, out.map { it.creatorKey }.toSet().size)
+        assertTrue(out.size > 100)
+        assertEquals(3, out.take(6).map { it.platform }.toSet().size) // all three platforms in the first 6
     }
 
-    @Test fun `a creator with many videos is not repeated once the others are used up`() {
-        val out = roundRobin(listOf(group(yt[0], 5), group(tt[0], 2)))
-        assertTrue(noRepeat(out))
-        assertEquals(5, out.size) // yt, tt, yt, tt, yt; the lone rest of yt would repeat the creator
+    @Test fun `spread respects the pages before it and the shown order is untouched`() {
+        val before = listOf(youtubeFeedItem(yt[0], "a"), tiktokFeedItem(tt[0], "7700000000000000001"))
+        val out = spread(yt.map { group(it, 4) } + tt.map { group(it, 4) }, recent = before)
+        assertTrue(windowsOk(before + out))
     }
 
-    @Test fun `the creator of the previous item does not start the next batch`() {
-        val out = roundRobin(listOf(group(yt[0], 2), group(tt[0], 2)), previous = youtubeFeedItem(yt[0], "x").creatorKey)
-        assertEquals("@t1", out.first().creatorHandle)
-        assertTrue(noRepeat(out))
+    @Test fun `with fewer than 5 creators the window shrinks, a lone creator never follows itself`() {
+        assertEquals(10, spread(listOf(group(yt[0], 5), group(tt[0], 5))).size)
+        assertTrue(spread(listOf(group(yt[0], 5), group(tt[0], 2))).zipWithNext().none { (a, b) -> a.creatorKey == b.creatorKey })
+        assertEquals(1, spread(listOf(group(yt[0], 5))).size)
+    }
+
+    @Test fun `instagram items use the canonical reel link, the handle with at, no poster`() {
+        val item = instagramFeedItem(ig[0], "Dgpzt0RRZ1K")
+        assertEquals("https://www.instagram.com/reel/Dgpzt0RRZ1K/", item.url)
+        assertEquals("@ig1", item.creatorHandle)
+        assertEquals("instagram:Dgpzt0RRZ1K", item.key)
+        assertEquals(null, item.posterUrl)
+    }
+
+    @Test fun `a youtube item has the 9 to 16 poster, a feed item without poster still builds the old way`() {
+        assertEquals("https://i.ytimg.com/vi/abc123XYZ_-/oardefault.jpg", youtubeFeedItem(yt[0], "abc123XYZ_-").posterUrl)
+        assertEquals(null, FeedItem(Platform.YOUTUBE, "a", "u", "n", "h").posterUrl)
+    }
+
+    @Test fun `creators json parses instagram entries, drops bad codes, duplicates and entries without reels`() {
+        val all = parseCreators("""[
+          {"platform":"instagram","name":"Chefkoch","handle":"@chefkoch","reels":["Dgpzt0RRZ1K","Dgpzt0RRZ1K","x y","DgpG6nzg1m4"]},
+          {"platform":"instagram","name":"Leer","handle":"leer","reels":[]},
+          {"platform":"instagram","name":"Ohne","handle":"ohne"},
+          {"platform":"instagram","name":"Ohne Handle","reels":["Dgpzt0RRZ1K"]},
+          {"platform":"hinweis","name":"x"}]""")
+        assertEquals(1, all.size)
+        assertEquals(Creator(Platform.INSTAGRAM, "Chefkoch", "chefkoch", reels = listOf("Dgpzt0RRZ1K", "DgpG6nzg1m4")), all[0])
+        assertEquals("INSTAGRAM:chefkoch", all[0].key)
     }
 
     @Test fun `saved videos are left out, seen ones go to the end`() {
         val a = group(yt[0], 3)
         val b = group(tt[0], 3)
-        val c = group(yt[1], 2)
-        val out = mixFeed(listOf(a, b, c), saved = setOf(a[0].key), seen = setOf(b[0].videoId))
+        val others = listOf(yt[1], yt[2], tt[1], tt[2]).map { group(it, 3) }
+        val out = mixFeed(listOf(a, b) + others, saved = setOf(a[0].key), seen = setOf(b[0].videoId))
         assertFalse(out.any { it.key == a[0].key })
-        assertEquals(b[0].videoId, out.last().videoId)
-        assertEquals(7, out.size)
-        assertTrue(noRepeat(out))
+        val seenAt = out.indexOfFirst { it.videoId == b[0].videoId }
+        assertTrue(seenAt > 0)
+        assertTrue(out.drop(seenAt).all { it.videoId == b[0].videoId })
+        assertTrue(windowsOk(out))
     }
 
     @Test fun `videos that are already in the feed are not added again`() {
@@ -74,11 +109,14 @@ class FeedMixTest {
         assertFalse(out.any { it.key in skip })
     }
 
-    @Test fun `curated list holds 17 youtube and 17 tiktok creators, no Instagram, no Fitnesskoch Tim on YouTube`() {
+    @Test fun `curated list holds 17 youtube, 17 tiktok and the instagram creators with their 4 start reels`() {
         val all = parseCreators(File("src/main/assets/creators.json").readText())
         assertEquals(17, all.count { it.platform == Platform.YOUTUBE })
         assertEquals(17, all.count { it.platform == Platform.TIKTOK })
-        assertEquals(34, all.size)
+        val insta = all.filter { it.platform == Platform.INSTAGRAM }
+        assertEquals(listOf("chefkoch"), insta.map { it.id })
+        assertEquals(listOf("Dgpzt0RRZ1K", "DgpG6nzg1m4", "Dgm6YBlRlGj", "DgiLEtUhU61"), insta[0].reels)
+        assertEquals(35, all.size) // the "hinweis" entry with the format is no creator
         assertFalse(all.any { it.platform == Platform.YOUTUBE && it.name == "Fitnesskoch Tim" })
         assertTrue(all.filter { it.platform == Platform.YOUTUBE }.all { it.playlist == "UUSH" + it.id.drop(2) })
         assertEquals(all.size, all.map { it.key }.toSet().size)
