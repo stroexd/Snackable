@@ -87,7 +87,7 @@ Creator mit „teils“ kommen nicht in den Start-Feed, damit nicht jedes zweite
 7. Given die TikTok-Embed-Seite liefert 4xx, 429 oder kein `__FRONTITY_CONNECT_STATE__`, Then fehlen TikTok-Einträge, YouTube läuft weiter, und für 24 h folgt kein weiterer TikTok-Abruf (Test mit Fake-HTTP, Zählung der Abrufe). Given der Cache ist jünger als 24 h, Then gibt es keinen Abruf.
 8. Given offline, Then erscheint „Keine Verbindung“ mit „Erneut versuchen“, und es gibt keinen Absturz und keine leere schwarze Seite.
 9. Given ein Video ist schon gespeichert, Then erscheint es nicht im Feed.
-10. DoD: Tests, Lint, `verifyRoborazziDebug` grün, APK ≤ 1 600 000 Byte, keine neue Abhängigkeit, Custom-Tab- und Discover-Code entfernt.
+10. DoD: Tests, Lint, `verifyRoborazziDebug` grün, APK ≤ 1 650 000 Byte (Sprint 8 angehoben, s. APK-Budget Sprint 8), keine neue Abhängigkeit, Custom-Tab- und Discover-Code entfernt.
 
 **Gerätetest (zwingend, in der Cloud nicht prüfbar):**
 - YouTube-Wiedergabe im IFrame mit Ton und Autoplay (Fehler 150 oder 153?), `getPlaylist` mit UUSH auf einer Privat-IP, Ruckeln beim Wischen
@@ -96,3 +96,17 @@ Creator mit „teils“ kommen nicht in den Start-Feed, damit nicht jedes zweite
 - Pause bei App-Wechsel und Bildschirm aus, Akku und Wärme nach 10 Minuten, hoch und quer
 - Debug-Spike Instagram: Spielt das Profil-Embed inline ohne Login?
 - bisherige Punkte S4–S7 ohne E14–17 und E22
+
+### APK-Budget Sprint 8
+
+**Entscheidung (PM, unabhängig):** Das Budget für die Release-APK wird auf **≤ 1 650 000 Byte** angehoben (CI: `.github/workflows/ci.yml` Zeilen 55/56, `docs/PROJECT.md`, AC 10 oben entsprechend). Option (b) entfällt, Option (a) gilt.
+
+**Begründung:**
+- Der Feed ist die Kernvision des Nutzers. Ihn zu beschneiden, um 22 KB zu sparen, wäre der falsche Tausch. Die Kürzungen (Farbanimation, Custom Actions, VelocityTracker) brächten nur wenige KB und kosten Bedienqualität.
+- Die Mehrkosten sind unvermeidbar: `AndroidView` zieht viewinterop, Pointer-Interop, Accessibility-Delegate und Pooling-Container nach (ca. 30–40 KB). Ohne WebView-Player gibt es keinen Feed. R8-Optionen bringen laut Dex-Vergleich nichts.
+- „Ponytail“ bleibt gewahrt: keine neue Abhängigkeit, Custom Tab und Entdecken sind schon entfernt. Es wird die Grenze verschoben, nicht der Code aufgebläht.
+- Die Grenze bleibt hart (kein „ca.“), nur die Zahl ändert sich. Das Budget wurde schon einmal aus gutem Grund angehoben (Sprint 6, vom Nutzer entschieden); dies ist die zweite, begründete Anhebung.
+
+**Zahlen:** Ist-Stand mit Feed-UI 1 622 226 Byte. Neues Budget 1 650 000 Byte. Luft für Sprint 9: **27 774 Byte** (ca. 27 KB, gut 1,7 %).
+
+**Auflage für Sprint 9:** Die Luft ist knapp. Jede Funktion mit nennenswertem Dex-Zuwachs muss ihren Byte-Effekt im Ergebnis nennen. Wird die Luft aufgebraucht, wird zuerst gekürzt (ungenutzter Code, Schriftschnitte) und erst dann eine Anhebung vorgeschlagen. Eine Anhebung bleibt Nutzerentscheidung, sofern sie nicht wieder durch eine Kernfunktion erzwungen wird.

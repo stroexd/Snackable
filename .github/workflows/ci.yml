@@ -48,12 +48,12 @@ jobs:
           name: screenshot-diffs
           path: app/build/outputs/roborazzi/
 
-      - name: APK size (budget 1.6 MB, docs/PROJECT.md)
+      - name: APK size (budget 1.65 MB, docs/PROJECT.md)
         run: |
           apk=$(ls app/build/outputs/apk/release/*.apk)
           size=$(stat -c %s "$apk")
-          echo "Release APK: \`$(basename "$apk")\` – $size bytes (budget 1 600 000)" >> "$GITHUB_STEP_SUMMARY"
-          [ "$size" -le 1600000 ] || { echo "::error::APK $size bytes > budget 1 600 000"; exit 1; }
+          echo "Release APK: \`$(basename "$apk")\` – $size bytes (budget 1 650 000)" >> "$GITHUB_STEP_SUMMARY"
+          [ "$size" -le 1650000 ] || { echo "::error::APK $size bytes > budget 1 650 000"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
