@@ -78,6 +78,8 @@ class FakeSurface : PlayerSurface {
     val live = mutableMapOf<String, FakePlayer>()
     var maxLive = 0
     val taps = mutableMapOf<String, Int>()
+    /** Drags that reached the player untouched (nobody consumed them before it), e.g. a horizontal seek. */
+    val drags = mutableMapOf<String, Int>()
     private val ready = mutableMapOf<String, () -> Unit>()
     private val errors = mutableMapOf<String, () -> Unit>()
 
@@ -101,7 +103,7 @@ class FakeSurface : PlayerSurface {
         SideEffect { bind(player) }
         DisposableEffect(Unit) { onDispose { bind(null) } }
         Box(
-            modifier.testTag("player-$id").background(Color(0xFF4A423C)).pointerInput(Unit) { swallowLikeAWebView { taps[id] = (taps[id] ?: 0) + 1 } },
+            modifier.testTag("player-$id").background(Color(0xFF4A423C)).pointerInput(Unit) { swallowLikeAWebView({ taps[id] = (taps[id] ?: 0) + 1 }) { drags[id] = (drags[id] ?: 0) + 1 } },
             contentAlignment = Alignment.Center,
         ) { Text("Player ${item.videoId}", color = Color(0xFFF7EDE6)) }
     }
@@ -111,7 +113,7 @@ class FakeSurface : PlayerSurface {
  * Like the WebView in its AndroidView: every touch on the player is taken (consumed), so the pager's own drag never sees
  * it. Only a parent that looks earlier (PointerEventPass.Initial, A2) can page; a touch it takes is no tap.
  */
-private suspend fun PointerInputScope.swallowLikeAWebView(onTap: () -> Unit) = awaitEachGesture {
+private suspend fun PointerInputScope.swallowLikeAWebView(onTap: () -> Unit, onDrag: () -> Unit = {}) = awaitEachGesture {
     val down = awaitFirstDown(requireUnconsumed = false)
     var stolen = down.isConsumed
     down.consume()
@@ -120,7 +122,7 @@ private suspend fun PointerInputScope.swallowLikeAWebView(onTap: () -> Unit) = a
         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
         if (change.isConsumed) stolen = true
         if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) moved = true
-        if (!change.pressed) { if (!moved && !stolen) onTap(); break }
+        if (!change.pressed) { if (!stolen) { if (moved) onDrag() else onTap() }; break }
         change.consume()
     }
 }

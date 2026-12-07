@@ -10,7 +10,6 @@ import app.snackable.data.Creator
 import app.snackable.data.FeedItem
 import app.snackable.data.Platform
 import app.snackable.data.youtubeFeedItem
-import app.snackable.data.CREATOR_WINDOW
 import app.snackable.extract.HttpException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -37,6 +36,9 @@ class FeedRepositoryTest {
     private val ytCalls = mutableListOf<String>()
     private val ttCalls = mutableListOf<String>()
     private var ttGate: CompletableDeferred<Unit>? = null
+    private var ytGate: CompletableDeferred<Unit>? = null
+    private var ytInFlight = 0
+    private var ytPeak = 0
     private var ytFails = false
     private var ytTimesOut = false
     private var ttFails = false
@@ -54,6 +56,7 @@ class FeedRepositoryTest {
     private val yt = object : YoutubePlaylistSource {
         override suspend fun playlist(playlist: String): List<String> {
             ytCalls += playlist
+            ytGate?.let { ytInFlight++; ytPeak = maxOf(ytPeak, ytInFlight); it.await(); ytInFlight-- }
             if (ytFails) throw IOException("150")
             if (ytTimesOut) return withTimeout(0) { emptyList() }
             return ytIds(playlist)
@@ -79,7 +82,8 @@ class FeedRepositoryTest {
     private fun ready(r: FeedRepository) = (r.items.value as FeedState.Ready).items
     private fun noRepeat(items: List<FeedItem>) = items.zipWithNext().none { (a, b) -> a.creatorKey == b.creatorKey }
 
-    private fun windowsOk(items: List<FeedItem>) = items.windowed(CREATOR_WINDOW).all { w -> w.map { it.creatorKey }.toSet().size == w.size }
+    private fun windowsOk(items: List<FeedItem>) = items.windowed(5) // AC 6.5-3 says 5, not whatever the constant says
+        .all { w -> w.map { it.creatorKey }.toSet().size == w.size }
 
     @Test fun `start asks every youtube channel once, has the instagram reels and then all tiktok creators`() {
         val items = ready(repo())
@@ -258,5 +262,20 @@ class FeedRepositoryTest {
     @Test fun `a broken seen file is ignored`() {
         tmp.root.resolve("seen.json").writeText("[\"abc\", kaputt")
         assertTrue(ready(repo()).size > 50)
+    }
+
+    // ---------- Sprint 8b TEST ----------
+
+    @Test fun `the start asks the youtube feeds in parallel, 4 at a time, not one after the other (AC 6_5-2)`() {
+        val gate = CompletableDeferred<Unit>()
+        ytGate = gate
+        val r = repo()
+        r.items
+        assertEquals("4 feeds in flight while none has answered", 4, ytPeak)
+        assertEquals(FeedState.Loading, r.items.value)
+        gate.complete(Unit)
+        val items = ready(r)
+        assertEquals(6, ytCalls.size)
+        assertEquals(yCreators.map { "YOUTUBE:${it.id}" }.toSet(), items.filter { it.platform == Platform.YOUTUBE }.map { it.creatorKey }.toSet())
     }
 }
