@@ -3,6 +3,7 @@ package app.snackable.feed
 import app.snackable.FeedRepository
 import app.snackable.FeedSources
 import app.snackable.FeedState
+import app.snackable.YOUTUBE_START_MS
 import app.snackable.QuickSaveResult
 import app.snackable.TiktokEmbedSource
 import app.snackable.YoutubePlaylistSource
@@ -65,18 +66,30 @@ class FeedRepositoryTest {
     private val tt = object : TiktokEmbedSource {
         override suspend fun embedHtml(handle: String): String {
             ttCalls += handle
+            ttTimes += clock
             ttGate?.await()
             if (ttFails) throw HttpException(429)
             return ttHtml(handle)
         }
     }
 
-    private fun repo(name: String = "a", scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined), list: List<Creator> = creators): FeedRepository {
-        val sources = FeedSources(yt, tt, tmp.root.resolve("cache-$name.json"), now = { 1_700_000_000_000L }, isOnline = { online }, sleep = {})
+    private var clock = 1_700_000_000_000L // moves with the 2 s pauses of the TikTok limit
+    private val ttTimes = mutableListOf<Long>()
+
+    private fun repo(name: String = "a", scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined), list: List<Creator> = creators, youtubeStartMs: Long = 4_000): FeedRepository {
+        val sources = FeedSources(yt, tt, tmp.root.resolve("cache-$name.json"), now = { clock }, isOnline = { online }, sleep = { clock += it })
         return FeedRepository(
             list, sources, tmp.root.resolve("seen.json"), savedKeys = { saved }, save = { saveCalls += it; QuickSaveResult.SAVED },
-            now = { 1_700_000_000_000L }, isOnline = { online }, scope = scope,
+            now = { 1_700_000_000_000L }, isOnline = { online }, scope = scope, youtubeStartMs = youtubeStartMs,
         )
+    }
+
+    /** Waits (real time, at most 3 s) for [FeedState.Ready]: with a cap the start itself waits on a timer. */
+    private fun awaitReady(r: FeedRepository): FeedRepository {
+        r.items
+        val end = System.nanoTime() + 3_000_000_000L
+        while (r.items.value !is FeedState.Ready && System.nanoTime() < end) Thread.sleep(10)
+        return r
     }
 
     private fun ready(r: FeedRepository) = (r.items.value as FeedState.Ready).items
@@ -85,12 +98,13 @@ class FeedRepositoryTest {
     private fun windowsOk(items: List<FeedItem>) = items.windowed(5) // AC 6.5-3 says 5, not whatever the constant says
         .all { w -> w.map { it.creatorKey }.toSet().size == w.size }
 
-    @Test fun `start asks every youtube channel once, has the instagram reels and then all tiktok creators`() {
+    @Test fun `start asks every youtube channel once, has the instagram reels and then exactly 3 tiktok creators`() {
         val items = ready(repo())
         assertEquals(yCreators.map { it.playlist }.toSet(), ytCalls.toSet())
         assertEquals(6, ytCalls.size)
-        assertEquals(tCreators.map { it.id }.sorted(), ttCalls.sorted()) // each exactly once
-        assertEquals(creators.size, items.map { it.creatorKey }.toSet().size)
+        assertEquals(3, ttCalls.size) // §6.6 a: not all 6 (17)
+        assertEquals(3, ttCalls.toSet().size)
+        assertEquals(creators.size - 3, items.map { it.creatorKey }.toSet().size)
         assertEquals(setOf(Platform.YOUTUBE, Platform.TIKTOK, Platform.INSTAGRAM), items.map { it.platform }.toSet())
         assertTrue(items.all { it.url.startsWith("https://www.youtube.com/shorts/") || it.url.startsWith("https://www.tiktok.com/@") || it.url.startsWith("https://www.instagram.com/reel/") })
     }
@@ -170,12 +184,93 @@ class FeedRepositoryTest {
         assertTrue(windowsOk(again))
     }
 
-    @Test fun `plenty unseen or not, the list under the pager only grows and tiktok is not asked twice`() {
+    private fun tiktokAhead(r: FeedRepository, current: FeedItem) =
+        ready(r).dropWhile { it.videoId != current.videoId }.drop(1).count { it.platform == Platform.TIKTOK && !r.isSeen(it.videoId) }
+
+    @Test fun `after the start exactly 3 tiktok requests, 2 s apart, the next one only when fewer than 5 unseen tiktok videos lie ahead (§6_6 a)`() {
         val r = repo()
         val items = ready(r)
-        items.dropLast(4).forEach { r.markSeen(it.videoId) } // 4 unseen left: loadMore runs, nothing new is left
-        assertEquals(6, ttCalls.size)
-        assertEquals(items, ready(r).take(items.size))
+        assertEquals(3, ttCalls.size)
+        assertTrue(ttTimes.zipWithNext().all { (a, b) -> b - a >= 2_000 })
+        val tiktok = items.filter { it.platform == Platform.TIKTOK }
+        // viewing pages that leave 5 or more unseen TikTok videos ahead asks nobody
+        items.take(3).forEach { r.markSeen(it.videoId) }
+        assertTrue(tiktokAhead(r, items[2]) >= 5)
+        assertEquals(3, ttCalls.size)
+        // viewing on until fewer than 5 are ahead loads exactly one more creator
+        val asked = ttCalls.size
+        for (item in ready(r)) {
+            r.markSeen(item.videoId)
+            if (ttCalls.size > asked) break
+        }
+        assertEquals(4, ttCalls.size)
+        assertTrue(tiktok.isNotEmpty())
+        assertTrue(ttTimes.zipWithNext().all { (a, b) -> b - a >= 2_000 })
+        // and the next one only after that creator's videos are used up, too
+        for (item in ready(r)) r.markSeen(item.videoId)
+        assertEquals(6, ttCalls.size) // only 6 creators exist in this test
+        assertTrue(ttTimes.zipWithNext().all { (a, b) -> b - a >= 2_000 })
+    }
+
+    @Test fun `when the app goes to the background the loading stops, a shown page starts it again`() {
+        val gate = CompletableDeferred<Unit>()
+        ttGate = gate
+        val r = repo()
+        val early = ready(r)
+        assertEquals(1, ttCalls.size) // the first TikTok creator is on its way
+        r.background()
+        gate.complete(Unit)
+        assertEquals("the start loop ended after the request in flight", 1, ttCalls.size)
+        early.forEach { r.markSeen(it.videoId) } // pages are shown again, in the end fewer than 5 TikTok videos are ahead
+        assertTrue(ttCalls.size > 1)
+    }
+
+    @Test fun `the list under the pager only grows when more tiktok arrives`() {
+        val r = repo()
+        val items = ready(r)
+        items.take(20).forEach { r.markSeen(it.videoId) }
+        assertEquals(items.take(22), ready(r).take(22))
+    }
+
+    // ---------- §6.6 b: the 4 s cap for the YouTube start ----------
+
+    @Test fun `the cap is 4 seconds`() = assertEquals(4_000L, YOUTUBE_START_MS)
+
+    @Test fun `one youtube channel hangs, the feed is Ready at the cap with the others and instagram, the late one comes in behind page 2 (AC 6_5-2a)`() {
+        val hang = CompletableDeferred<Unit>()
+        ytGate = null
+        val hanging = object : YoutubePlaylistSource {
+            override suspend fun playlist(playlist: String): List<String> {
+                if (playlist == "UUSH3") hang.await()
+                return yt.playlist(playlist)
+            }
+        }
+        val sources = FeedSources(hanging, tt, tmp.root.resolve("cache-cap.json"), now = { clock }, isOnline = { online }, sleep = { clock += it })
+        val r = FeedRepository(creators, sources, tmp.root.resolve("seen-cap.json"), savedKeys = { saved }, save = { QuickSaveResult.SAVED },
+            now = { 1_700_000_000_000L }, isOnline = { online }, scope = CoroutineScope(Dispatchers.Unconfined), youtubeStartMs = 200)
+        val started = System.nanoTime()
+        awaitReady(r)
+        val waited = (System.nanoTime() - started) / 1_000_000
+        assertTrue("Ready after the cap, not after the hang ($waited ms)", r.items.value is FeedState.Ready && waited in 150..3_000)
+        val early = ready(r)
+        assertTrue(early.none { it.creatorHandle == "UC3" })
+        assertTrue(early.any { it.platform == Platform.INSTAGRAM })
+        assertEquals(5, early.filter { it.platform == Platform.YOUTUBE }.map { it.creatorKey }.toSet().size)
+        hang.complete(Unit)
+        val full = ready(r)
+        assertEquals(early.take(2), full.take(2))
+        assertTrue(full.any { it.creatorHandle == "UC3" })
+        assertTrue(full.indexOfFirst { it.creatorHandle == "UC3" } >= 2)
+        assertTrue(windowsOk(full))
+    }
+
+    @Test fun `nothing from youtube and instagram after the cap tiktok is asked until one answers, else Unavailable`() {
+        val hang = CompletableDeferred<Unit>()
+        ytGate = hang
+        val r = awaitReady(repo(list = yCreators + tCreators, youtubeStartMs = 100))
+        assertTrue(ready(r).all { it.platform == Platform.TIKTOK })
+        hang.complete(Unit)
+        assertTrue(ready(r).any { it.platform == Platform.YOUTUBE })
     }
 
     @Test fun `a blocked youtube still gives a feed from tiktok`() {

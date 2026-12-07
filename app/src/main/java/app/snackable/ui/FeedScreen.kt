@@ -149,6 +149,8 @@ interface FeedPort {
     /** The video is now the current one. */
     fun markSeen(videoId: String)
     fun saveFromFeed(item: FeedItem): QuickSaveResult
+    /** The feed screen left the foreground: no more TikTok requests until a page is shown again. */
+    fun background() {}
 }
 
 /** [FeedRepository] behind [FeedPort]; the repository is only created (and so only loads) when the screen first reads it. */
@@ -158,6 +160,7 @@ class RepositoryFeedPort(repo: () -> FeedRepository) : FeedPort {
     override fun retry() = r.retry()
     override fun markSeen(videoId: String) = r.markSeen(videoId)
     override fun saveFromFeed(item: FeedItem) = r.saveFromFeed(item)
+    override fun background() = r.background()
 }
 
 /** The feed's state for the life of the ViewModel: it survives rotation and leaving to the library and back (AC 4). */
@@ -243,6 +246,7 @@ fun FeedContent(
     online: Boolean, touchExploring: Boolean, resumed: Boolean, onBack: () -> Unit,
 ) {
     val env = FeedEnv(feed, surface, session, recipes, online, touchExploring, resumed, onBack)
+    LaunchedEffect(resumed) { if (!resumed) feed.background() } // Entscheidung §6.6 a: in the background no more TikTok requests
     val state by feed.items.collectAsState()
     BoxWithConstraints(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).windowInsetsPadding(SafeBars)

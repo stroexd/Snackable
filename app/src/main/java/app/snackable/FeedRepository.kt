@@ -12,14 +12,12 @@ import app.snackable.data.youtubeFeedItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import java.io.File
 import java.time.Instant
@@ -37,7 +35,11 @@ sealed interface FeedState {
     data object Unavailable : FeedState
 }
 
-const val MIN_UNSEEN = 5
+/** Entscheidung §6.6 (a): after the start at most this many TikTok creators; the next only when fewer than [MIN_TIKTOK_AHEAD] unseen TikTok videos lie behind the current page. */
+const val START_TIKTOK = 3
+const val MIN_TIKTOK_AHEAD = 5
+/** Entscheidung §6.6 (b): the feed appears after all YouTube feeds answered, at the latest after this long (ms). */
+const val YOUTUBE_START_MS = 4_000L
 const val MAX_SEEN = 2000
 private const val MAX_MISSES = 4 // TikTok creators in a row that gave nothing: stop this batch
 
@@ -56,6 +58,7 @@ class FeedRepository(
     private val now: () -> Long = System::currentTimeMillis,
     private val isOnline: () -> Boolean = { true },
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val youtubeStartMs: Long = YOUTUBE_START_MS,
 ) {
     private val _state = MutableStateFlow<FeedState>(FeedState.Loading)
     private val work = Mutex() // one batch at a time
@@ -68,6 +71,8 @@ class FeedRepository(
     private var started = false
     private var order = emptyMap<Platform, List<Creator>>()
     private var nextTiktok = 0
+    @Volatile private var generation = 0 // one per [begin]; late YouTube feeds of an older start are dropped
+    @Volatile private var inBackground = false // the app left the foreground: no more TikTok requests until the next page is shown
     private var list = emptyList<FeedItem>() // guarded by [work]
     private val shownNow = HashSet<String>() // video ids shown in this process (guarded by [seenLock])
 
@@ -91,25 +96,31 @@ class FeedRepository(
     }
 
     /**
-     * Entscheidung §6.4 Nr. 1: all YouTube channels (feeds, 4 at a time) and the Instagram reels of the APK at once, the first
-     * video as soon as one of them has something; then TikTok creator by creator in the background, each mixed in behind the
-     * current and the next page (TikTok keeps its limits: [FeedSources]).
+     * Entscheidung §6.4 Nr. 1 and §6.6: all YouTube channels (feeds, 4 at a time) and the Instagram reels of the APK at once;
+     * then [START_TIKTOK] TikTok creators one after the other, each mixed in behind the current and the next page. More
+     * TikTok creators come only through [loadMore] (TikTok keeps its limits: [FeedSources]).
      */
     private suspend fun start() {
         if (!begin()) return
-        while (more()) Unit
+        while (nextTiktok < START_TIKTOK && more()) Unit
     }
 
-    /** Adds the next TikTok creator (if any). Does nothing while a load runs. */
-    fun loadMore() {
-        scope.launch { if (work.tryLock()) try { addNext() } finally { work.unlock() } }
+    /** Adds the next TikTok creator (if any). Does nothing while a load runs or while the app is in the background. */
+    private fun loadMore() {
+        scope.launch { if (!inBackground && work.tryLock()) try { addNext() } finally { work.unlock() } }
+    }
+
+    /** The app left the foreground (feed screen stopped): no TikTok request is started until a page is shown again ([markSeen]). */
+    fun background() {
+        inBackground = true
     }
 
     /**
      * The video was shown (now the current one): remembered (at most [MAX_SEEN], newest kept) and moved to the end next time.
-     * When fewer than [MIN_UNSEEN] unseen videos are left in the feed, the next creators are loaded.
+     * When fewer than [MIN_TIKTOK_AHEAD] unseen TikTok videos lie behind it, the next TikTok creator is loaded.
      */
     fun markSeen(videoId: String) {
+        inBackground = false
         val snapshot = synchronized(seenLock) {
             seen.remove(videoId)
             seen += videoId
@@ -120,7 +131,7 @@ class FeedRepository(
         // Called on every page change (main thread): the file is written in [scope], newest list wins, via a temp file.
         scope.launch { writeSeen(snapshot.first, snapshot.second) }
         val ready = _state.value as? FeedState.Ready ?: return
-        if (unseen(ready.items) < MIN_UNSEEN) loadMore()
+        if (tiktokAhead(ready.items, videoId) < MIN_TIKTOK_AHEAD) loadMore()
     }
 
     private fun writeSeen(version: Int, ids: List<String>) {
@@ -134,12 +145,13 @@ class FeedRepository(
 
     fun isSeen(videoId: String) = synchronized(seenLock) { videoId in seen }
 
-    private fun unseen(items: List<FeedItem>) = synchronized(seenLock) { items.count { it.videoId !in seen } }
+    private fun tiktokAhead(items: List<FeedItem>, current: String) =
+        synchronized(seenLock) { items.drop(items.indexOfFirst { it.videoId == current } + 1).count { it.platform == Platform.TIKTOK && it.videoId !in seen } }
 
     /** "Rezept speichern": the result is what the bar shows (SAVED → "Gespeichert", ALREADY_SAVED → "Schon gespeichert"). */
     fun saveFromFeed(item: FeedItem): QuickSaveResult = save(item.url)
 
-    /** The first load: YouTube and Instagram, TikTok only when they gave nothing. False when there is no feed (state says why). */
+    /** The first load: YouTube (at most [youtubeStartMs] of waiting) and Instagram, TikTok only when they gave nothing. False when there is no feed (state says why). */
     private suspend fun begin(): Boolean = work.withLock {
         if (!isOnline()) {
             _state.value = FeedState.Offline
@@ -149,7 +161,18 @@ class FeedRepository(
         order = creators.groupBy { it.platform }.mapValues { dayOrder(it.value, day) }
         nextTiktok = 0
         list = emptyList()
-        val yt = coroutineScope { order[Platform.YOUTUBE].orEmpty().map { c -> async { sources.youtubeIds(c).ids.orEmpty().map { youtubeFeedItem(c, it) } } }.awaitAll() }
+        val gen = ++generation
+        // Started in the repository's scope, not in this call: a channel that is late keeps running after the cap (§6.6 b).
+        val results = java.util.concurrent.ConcurrentHashMap<String, List<FeedItem>>()
+        val jobs = order[Platform.YOUTUBE].orEmpty().map { c -> c to scope.launch { results[c.key] = sources.youtubeIds(c).ids.orEmpty().map { youtubeFeedItem(c, it) } } }
+        withTimeoutOrNull(youtubeStartMs) { jobs.forEach { it.second.join() } }
+        val done = HashMap(results)
+        val yt = jobs.mapNotNull { done[it.first.key] }
+        for ((c, job) in jobs.filter { it.first.key !in done }) scope.launch {
+            job.join()
+            val late = results[c.key]?.takeIf { it.isNotEmpty() } ?: return@launch
+            work.withLock { if (gen == generation && _state.value.let { it is FeedState.Ready || it is FeedState.Unavailable }) publish(listOf(late)) }
+        }
         val ig = order[Platform.INSTAGRAM].orEmpty().map { c -> c.reels.map { instagramFeedItem(c, it) } }
         val first = yt + ig
         if (first.any { it.isNotEmpty() }) publish(first) else addNext(untilSome = true)
@@ -159,7 +182,7 @@ class FeedRepository(
 
     /** One background step: the next TikTok creator. True while there may be more. */
     private suspend fun more(): Boolean = work.withLock {
-        _state.value is FeedState.Ready && isOnline() && nextTiktok < order[Platform.TIKTOK].orEmpty().size && run { addNext(); true }
+        _state.value is FeedState.Ready && isOnline() && !inBackground && nextTiktok < order[Platform.TIKTOK].orEmpty().size && run { addNext(); true }
     }
 
     /** Pulls the next TikTok creator ([untilSome]: the next ones until one gave videos, at most [MAX_MISSES] failures) and mixes it in. Holds [work]. */
