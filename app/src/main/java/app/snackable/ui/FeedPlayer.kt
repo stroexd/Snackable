@@ -1,9 +1,16 @@
 package app.snackable.ui
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.os.Message
+import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
+import android.webkit.WebChromeClient
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceError
@@ -15,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import app.snackable.FeedLog
 import app.snackable.data.FeedItem
 import app.snackable.data.Platform
 
@@ -39,7 +47,7 @@ fun interface PlayerSurface {
 internal fun embedBase(packageName: String) = "https://$packageName"
 
 /** A player that has not said "ready" by then shows "Video nicht verfügbar" instead of loading for ever (device test 1). */
-internal const val READY_TIMEOUT_MS = 25_000L
+internal const val READY_TIMEOUT_MS = 15_000L
 
 private const val STAGE_HEX = "#17110D"
 
@@ -87,7 +95,57 @@ if(d.type==='onPlayerReady'){S.ready=true;Snack.event('ready');apply()}else if(d
 </script></body></html>"""
 }
 
-internal fun playerHtml(item: FeedItem) = if (item.platform == Platform.TIKTOK) tiktokPlayerHtml(item.videoId) else youtubePlayerHtml(item.videoId)
+/**
+ * Instagram: the official reel embed as an iframe (no autoplay, one tap plays with sound, no control API; measured, Entscheidung Feed 6.3).
+ * Ready = first postMessage `LOADING`/`MEASURE` from instagram.com, or the iframe's load event, whichever comes first.
+ * Pause = reload: when `set(false, …)` follows a `set(true, …)` the iframe is loaded again, so no sound runs on. A page that was
+ * never current is not reloaded. Muting has no effect. Links in the embed are `target=_blank` (opened outside, see [externalTarget]).
+ */
+internal fun instagramPlayerHtml(code: String): String {
+    val v = safe(code)
+    return """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:$STAGE_HEX}#c{position:absolute;left:0;top:0;transform-origin:top left}iframe{border:0;display:block;width:100%;height:100%}</style></head><body>
+<div id="c"><iframe id="f" src="https://www.instagram.com/reel/$v/embed/" allow="autoplay; encrypted-media; fullscreen"></iframe></div>
+<script>$SHARED_JS
+var F=document.getElementById('f'),C=document.getElementById('c'),cur=false,H=0;
+/* The white embed card sits whole (no crop) and centred on the dark stage: width 326..540, height from MEASURE, scaled down to fit. */
+function layout(){var W=innerWidth,B=innerHeight,w=Math.min(540,Math.max(326,W)),h=H||B,s=Math.min(1,W/w,B/h);
+C.style.width=w+'px';C.style.height=h+'px';C.style.transform='scale('+s+')';
+C.style.left=((W-w*s)/2)+'px';C.style.top=((B-h*s)/2)+'px'}
+layout();addEventListener('resize',layout);
+function ready(){if(!S.ready){S.ready=true;Snack.event('ready')}}
+function apply(){if(S.play){cur=true}else if(cur){cur=false;F.setAttribute('src',F.getAttribute('src'))}}
+F.addEventListener('load',ready);
+window.addEventListener('message',function(e){if(e.origin!=='https://www.instagram.com')return;var d=e.data;
+if(typeof d==='string'){try{d=JSON.parse(d)}catch(x){return}}
+if(!d)return;
+if(d.type==='MEASURE'){var m=d.details&&d.details.height||d.height;if(m>0){H=m;layout()}ready()}else if(d.type==='LOADING')ready()});
+</script></body></html>"""
+}
+
+internal fun playerHtml(item: FeedItem) = when (item.platform) {
+    Platform.TIKTOK -> tiktokPlayerHtml(item.videoId)
+    Platform.INSTAGRAM -> instagramPlayerHtml(item.videoId)
+    else -> youtubePlayerHtml(item.videoId)
+}
+
+private val EXTERNAL_HOSTS = listOf("youtube.com", "youtu.be", "tiktok.com", "instagram.com", "instagr.am")
+
+/** The URL if the page may open it outside the app (http(s) on YouTube, TikTok or Instagram), else null: everything else stays blocked. */
+internal fun externalTarget(url: String?): Uri? {
+    val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return null
+    if (uri.scheme != "https" && uri.scheme != "http") return null
+    val host = uri.host?.lowercase() ?: return null
+    return uri.takeIf { EXTERNAL_HOSTS.any { host == it || host.endsWith(".$it") } }
+}
+
+/** Opens [url] outside the app if it is allowed ([externalTarget]); true if it was (the caller then drops the navigation either way). */
+private fun openOutside(ctx: Context, url: String?): Boolean {
+    val uri = externalTarget(url) ?: return false
+    FeedLog.add("extern öffnen ${uri.host}")
+    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    return true
+}
 
 /** Controller of one WebView: remembers what was asked for and sends it to the page (the page keeps it until the player is ready). */
 private class WebFeedPlayer(private val web: WebView) : FeedPlayer {
@@ -99,7 +157,7 @@ private class WebFeedPlayer(private val web: WebView) : FeedPlayer {
     fun push() { web.evaluateJavascript("window.snack&&snack.set($playing,$muted)", null) }
 }
 
-/** The real player: an official embed (YouTube IFrame API / TikTok player v1) in its own WebView, loaded with the app id as base URL. */
+/** The real player: an official embed (YouTube IFrame API / TikTok player v1 / Instagram reel embed) in its own WebView, loaded with the app id as base URL. */
 object WebPlayerSurface : PlayerSurface {
     @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface") // the embed players are JavaScript; the bridge only takes two event names
     @Composable
@@ -114,7 +172,11 @@ object WebPlayerSurface : PlayerSurface {
                 val player = WebFeedPlayer(web)
                 holder[0] = player
                 val main = Handler(Looper.getMainLooper())
+                val start = SystemClock.elapsedRealtime()
+                val label = "${item.platform.label} ${item.videoId}"
+                fun since() = "${SystemClock.elapsedRealtime() - start} ms"
                 var isReady = false
+                FeedLog.add("$label laden")
                 web.apply {
                     setBackgroundColor(0xFF17110D.toInt())
                     settings.javaScriptEnabled = true
@@ -122,24 +184,51 @@ object WebPlayerSurface : PlayerSurface {
                     settings.mediaPlaybackRequiresUserGesture = false // autoplay of the current page, with sound
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
+                    settings.setSupportMultipleWindows(true) // target=_blank of the embeds arrives in onCreateWindow
+                    settings.javaScriptCanOpenWindowsAutomatically = false
                     addJavascriptInterface(object {
                         @JavascriptInterface fun event(kind: String) {
                             main.post {
-                                if (kind == "ready") { isReady = true; ready.value(); player.push() } else if (kind.startsWith("error")) failed.value()
+                                if (kind == "ready") {
+                                    if (!isReady) FeedLog.add("$label ready ${since()}")
+                                    isReady = true; ready.value(); player.push()
+                                } else if (kind.startsWith("error")) { FeedLog.add("$label Fehler ${kind.removePrefix("error:")} ${since()}"); failed.value() }
                             }
                         }
                     }, "Snack")
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true) // the players are iframes of youtube.com / tiktok.com
+                    webChromeClient = object : WebChromeClient() {
+                        override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+                            if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) FeedLog.add("$label JS-Fehler ${m.message().take(160)}")
+                            return true
+                        }
+                        // Links with target=_blank: the original opens outside, nothing else is shown (a throw-away WebView only learns the URL).
+                        override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
+                            val sink = WebView(view.context)
+                            sink.webViewClient = object : WebViewClient() {
+                                override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { openOutside(view.context, r.url.toString()); main.post { v.destroy() }; return true }
+                                override fun onPageStarted(v: WebView, url: String?, favicon: android.graphics.Bitmap?) { openOutside(view.context, url); v.stopLoading(); main.post { v.destroy() } }
+                            }
+                            (resultMsg.obj as WebView.WebViewTransport).webView = sink
+                            resultMsg.sendToTarget()
+                            return true
+                        }
+                    }
                     webViewClient = object : WebViewClient() {
-                        // The page never navigates away (logo taps etc.); "Im Original öffnen" is the way out. The players'
-                        // own frames navigate freely: blocking those stopped them from loading.
-                        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = request.isForMainFrame
+                        // The page never shows another page: navigations of the main frame (logo, "Watch on TikTok") open the original
+                        // outside if it is YouTube, TikTok or Instagram, else they are dropped. The players' own frames navigate freely:
+                        // blocking those stopped them from loading.
+                        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                            if (!request.isForMainFrame) return false
+                            openOutside(view.context, request.url.toString())
+                            return true
+                        }
                         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                            if (request.isForMainFrame) failed.value()
+                            if (request.isForMainFrame) { FeedLog.add("$label Ladefehler ${error.errorCode} ${since()}"); failed.value() }
                         }
                     }
                     loadDataWithBaseURL(embedBase(ctx.packageName), playerHtml(item), "text/html", "utf-8", null)
-                    val timeout = Runnable { if (!isReady) failed.value() }
+                    val timeout = Runnable { if (!isReady) { FeedLog.add("$label Timeout ${since()}"); failed.value() } }
                     tag = timeout
                     postDelayed(timeout, READY_TIMEOUT_MS) // removed with the view (onRelease)
                 }

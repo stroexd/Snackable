@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import app.snackable.FeedLog
 import app.snackable.ui.SafeBars
 import app.snackable.ui.isShortScreen
 import app.snackable.ui.screenHeight
@@ -104,7 +105,7 @@ private fun instagramOembed(link: String): String {
     return org.json.JSONObject(body).getString("html")
 }
 
-private val VIEWS = listOf("Reel", "Profil")
+private val VIEWS = listOf("Reel", "Profil", "Feed-Log")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("SetJavaScriptEnabled")
@@ -201,7 +202,9 @@ private fun Spike() {
         val scroll = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.md)
         // One live WebView at a time: a new view gets a fresh one (key), the old one is destroyed in onRelease.
         androidx.compose.runtime.key(view) {
-            if (isShortScreen()) {
+            if (view == 2) {
+                FeedLogView(scroll)
+            } else if (isShortScreen()) {
                 Row(scroll, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                     player(Modifier.heightIn(max = screenHeight() * 0.6f).aspectRatio(9f / 16f))
                     controls(Modifier.weight(1f))
@@ -213,5 +216,24 @@ private fun Spike() {
                 }
             }
         }
+    }
+}
+
+/** Tab "Feed-Log": the lines of [FeedLog] (sources, players, JS errors of the real feed), newest at the bottom, copyable. */
+@Composable
+private fun FeedLogView(modifier: Modifier) {
+    var lines by remember { mutableStateOf(FeedLog.lines()) }
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val mono = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            FilledTonalButton(onClick = { lines = FeedLog.lines() }, modifier = Modifier.heightIn(min = 40.dp)) { Text("Aktualisieren") }
+            TextButton(onClick = {
+                scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Feed-Log", FeedLog.lines().joinToString("\n")))) }
+            }) { Text("Log kopieren") }
+        }
+        Text("${lines.size} Zeilen", style = mono)
+        lines.forEach { Text(it, style = mono) }
     }
 }
