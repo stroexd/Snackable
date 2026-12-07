@@ -124,11 +124,11 @@ fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
                     if (density.fontScale >= 1.5f) {
                         // Huge text: the entry moves under the wordmark (DESIGN.md §4.1).
                         Wordmark(Modifier.padding(start = Spacing.xxs, top = Spacing.md).semantics { heading() })
-                        DiscoverEntry(vm::openDiscover, Modifier.padding(top = Spacing.xs, bottom = Spacing.xs))
+                        FeedEntry(vm::openFeed, Modifier.padding(top = Spacing.xs, bottom = Spacing.xs))
                     } else {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             Wordmark(wordmark)
-                            DiscoverEntry(vm::openDiscover)
+                            FeedEntry(vm::openFeed)
                         }
                     }
                     TextField(
@@ -189,9 +189,9 @@ fun LibraryScreen(recipes: List<Recipe>?, vm: SnackableViewModel) {
     }
 }
 
-/** Secondary entry to "Entdecken": an outlined pill; the FAB stays the one primary action. */
+/** Secondary entry to the "Snack-Feed": an outlined pill; the FAB stays the one primary action. */
 @Composable
-private fun DiscoverEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun FeedEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier,
@@ -199,8 +199,8 @@ private fun DiscoverEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(start = Spacing.sm, end = Spacing.md),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
     ) {
-        Icon(painterResource(R.drawable.ic_explore), contentDescription = null, Modifier.size(18.dp))
-        Text("Entdecken", Modifier.padding(start = Spacing.xs))
+        Icon(painterResource(R.drawable.ic_snack_feed), contentDescription = null, Modifier.size(18.dp))
+        Text("Snack-Feed", Modifier.padding(start = Spacing.xs))
     }
 }
 
@@ -298,7 +298,7 @@ private fun EmptyLibrary() {
         }
         Text("Noch keine Rezepte", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         Text(
-            "Entdecke Kochvideos im Browser und speichere sie mit einem Tipp. " +
+            "Schau Kochvideos im Snack-Feed und speichere Rezepte mit einem Tipp. " +
                 "Oder teile ein Video aus TikTok, Instagram oder YouTube mit Snackable oder füge den Link hier ein. " +
                 "Übernommen wird nur, was in der Beschreibung steht.",
             style = MaterialTheme.typography.bodyLarge,

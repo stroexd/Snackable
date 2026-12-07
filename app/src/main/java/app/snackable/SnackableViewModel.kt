@@ -16,6 +16,8 @@ import app.snackable.extract.canonicalVideoKey
 import app.snackable.extract.detectPlatform
 import app.snackable.extract.fetchSource
 import app.snackable.extract.recipeFrom
+import app.snackable.ui.FeedPort
+import app.snackable.ui.FeedSession
 import app.snackable.ui.downloadThumb
 import app.snackable.ui.fillSummary
 import app.snackable.ui.previewThumbFile
@@ -37,8 +39,8 @@ import java.net.UnknownHostException
 sealed interface Screen {
     data object Library : Screen
     data object Add : Screen
-    /** "Entdecken": search a platform in a Custom Tab (§4.7). */
-    data object Discover : Screen
+    /** "Snack-Feed": one video per screen, vertical pager (§4.7). */
+    data object Feed : Screen
     data class Detail(val id: Long) : Screen
     data class Cook(val id: Long) : Screen
     /** id == null edits the unsaved draft from the Add screen. */
@@ -71,15 +73,16 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
     /** A photo picked in Edit waits here until "Speichern" (a discarded edit leaves the recipe's photo alone). */
     val pendingPhoto = File(app.cacheDir, "pending.webp")
 
-    /** The process-wide store (see [RecipeStore]): quick saves from the Custom Tab/share sheet change it without this ViewModel. */
+    /** The process-wide store (see [RecipeStore]): quick saves from the share sheet and the Snack-Feed change it without this ViewModel. */
     val recipes: StateFlow<List<Recipe>?> = store.recipes
 
     var stack by mutableStateOf(listOf<Screen>(Screen.Library))
         private set
     var snackbar by mutableStateOf<String?>(null)
 
-    /** Entdecken's search term: kept for the life of the process only (nothing to store), starts with "Rezept". */
-    var discoverQuery by mutableStateOf("Rezept")
+    /** The Snack-Feed's session state (position, mute, what was saved here); lives as long as this ViewModel. */
+    val feedSession = FeedSession()
+    val feedPort: FeedPort get() = (getApplication<Application>() as SnackableApp).feedPort
 
     var addUrl by mutableStateOf("")
     var addState by mutableStateOf<AddState>(AddState.Input)
@@ -107,7 +110,7 @@ class SnackableViewModel(app: Application) : AndroidViewModel(app) {
 
     fun open(screen: Screen) { stack = stack + screen }
     fun back() { if (stack.size > 1) stack = stack.dropLast(1) }
-    fun openDiscover() = open(Screen.Discover)
+    fun openFeed() = open(Screen.Feed)
 
     // ---------- persistence ----------
 

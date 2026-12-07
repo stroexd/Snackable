@@ -1,0 +1,94 @@
+package app.snackable.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import app.snackable.FeedState
+import app.snackable.QuickSaveResult
+import app.snackable.data.FeedItem
+import app.snackable.data.Platform
+import app.snackable.data.Recipe
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+// Fakes for the Snack-Feed tests: no WebView, no network. The surface records what the pager asks of each player.
+
+fun yt(id: String, name: String = "Anna") = FeedItem(Platform.YOUTUBE, id, "https://www.youtube.com/shorts/$id", name, "UC$id")
+fun tt(id: String, name: String = "Ben", handle: String = "ben") =
+    FeedItem(Platform.TIKTOK, id, "https://www.tiktok.com/@$handle/video/$id", name, "@$handle")
+
+/** The library entry a quick save of [item] leaves behind (what the button reads its state from). */
+fun savedAs(item: FeedItem) = Recipe(
+    id = item.videoId.hashCode().toLong(), title = "${item.platform.label}-Video", servings = null, totalMinutes = null, ingredients = emptyList(),
+    steps = emptyList(), tags = emptyList(), sourceUrl = item.url, platform = item.platform, thumbnailUrl = null, rawText = "",
+    videoKey = item.key, pending = true,
+)
+
+class FakeFeed(initial: FeedState, private val onSaved: (FeedItem) -> Unit = {}) : FeedPort {
+    val state = MutableStateFlow(initial)
+    override val items: StateFlow<FeedState> get() = state
+    var retries = 0
+    val seen = mutableListOf<String>()
+    val saved = mutableSetOf<String>()
+    var nextResult: QuickSaveResult? = null
+    override fun retry() { retries++ }
+    override fun markSeen(videoId: String) { seen += videoId }
+    override fun saveFromFeed(item: FeedItem): QuickSaveResult {
+        nextResult?.let { return it }
+        return if (saved.add(item.videoId)) { onSaved(item); QuickSaveResult.SAVED } else QuickSaveResult.ALREADY_SAVED
+    }
+}
+
+class FakePlayer(val id: String) : FeedPlayer {
+    var playing = false
+    var silent = false
+    val calls = mutableListOf<String>()
+    override fun play() { playing = true; calls += "play" }
+    override fun pause() { playing = false; calls += "pause" }
+    override fun setMuted(muted: Boolean) { silent = muted; calls += "mute=$muted" }
+}
+
+/** A stand-in for the WebView: records calls, counts live players, swallows touches like a WebView does (taps are counted). */
+class FakeSurface : PlayerSurface {
+    val live = mutableMapOf<String, FakePlayer>()
+    var maxLive = 0
+    val taps = mutableMapOf<String, Int>()
+    private val ready = mutableMapOf<String, () -> Unit>()
+    private val errors = mutableMapOf<String, () -> Unit>()
+
+    fun playing() = live.values.filter { it.playing }.map { it.id }.toSet()
+    fun ready(id: String) = ready.getValue(id)()
+    fun fail(id: String) = errors.getValue(id)()
+
+    @Composable
+    override fun Content(item: FeedItem, modifier: Modifier, onReady: () -> Unit, onError: () -> Unit, bind: (FeedPlayer?) -> Unit) {
+        val player = remember { FakePlayer(item.videoId) }
+        val id = item.videoId
+        val r = rememberUpdatedState(onReady)
+        val e = rememberUpdatedState(onError)
+        DisposableEffect(Unit) {
+            live[id] = player
+            maxLive = maxOf(maxLive, live.size)
+            ready[id] = { r.value() }
+            errors[id] = { e.value() }
+            onDispose { live.remove(id); ready.remove(id); errors.remove(id) }
+        }
+        SideEffect { bind(player) }
+        DisposableEffect(Unit) { onDispose { bind(null) } }
+        Box(
+            modifier.testTag("player-$id").background(Color(0xFF4A423C)).pointerInput(Unit) { detectTapGestures(onTap = { taps[id] = (taps[id] ?: 0) + 1 }) },
+            contentAlignment = Alignment.Center,
+        ) { Text("Player ${item.videoId}", color = Color(0xFFF7EDE6)) }
+    }
+}

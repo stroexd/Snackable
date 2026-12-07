@@ -93,13 +93,6 @@ class ScreenshotTest {
     @Test fun recipeLoading() = shoot("recipe_loading", loading, feta) { rule.onNodeWithText("TikTok-Video").performClick(); rule.waitForText("Rezept wird geladen…") }
     @Test fun recipeLoadingLandscape() = shoot("recipe_loading", loading, feta, land = true) { rule.onNodeWithText("TikTok-Video").performClick(); rule.waitForText("Rezept wird geladen…") }
 
-    private fun openDiscover() {
-        rule.onNodeWithText("Entdecken").performClick()
-        rule.waitForText("So geht’s")
-    }
-    @Test fun discover() = shoot("discover", feta) { openDiscover() }
-    @Test fun discoverLandscape() = shoot("discover", feta, land = true) { openDiscover() }
-    @Test fun discoverFont200() = shoot("discover_font200", feta, modes = listOf("light"), fontScale = 2f) { openDiscover() }
     @Test fun libraryFilled() = shoot("library", feta, dal, nudeln, photos = listOf(dal.id))
 
     @Test fun addIdle() = shoot("add_idle") { rule.onNodeWithContentDescription("Rezept hinzufügen").performClick() }

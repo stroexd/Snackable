@@ -2,6 +2,10 @@ package app.snackable
 
 import android.app.Application
 import app.snackable.data.parseCreators
+import app.snackable.ui.FeedPort
+import app.snackable.ui.PlayerSurface
+import app.snackable.ui.RepositoryFeedPort
+import app.snackable.ui.WebPlayerSurface
 import java.io.File
 
 /** Lives as long as the process, with or without an activity: owner of the recipe store (quick saves run without UI) and of the Snack-Feed's data. */
@@ -24,4 +28,9 @@ class SnackableApp : Application() {
             isOnline = { isOnline(this) },
         )
     }
+
+    /** What the Snack-Feed screen talks to: the [feed] above; tests put a fake here. */
+    var feedPort: FeedPort = RepositoryFeedPort { feed }
+    /** The embed players of the Snack-Feed pages: WebViews; tests put a fake here. */
+    var playerSurface: PlayerSurface = WebPlayerSurface
 }

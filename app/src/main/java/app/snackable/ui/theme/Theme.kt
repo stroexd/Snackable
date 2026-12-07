@@ -117,10 +117,10 @@ internal val DarkColors: ColorScheme = darkColorScheme(
 
 /**
  * What M3 roles don't cover: the six pastel tiles behind food stickers (picked per recipe, stable),
- * the sticker's die-cut edge, the cook-mode background and how much photos are dimmed in dark mode. Dark tiles are the same hues, deep and muted – not grey.
+ * the sticker's die-cut edge, the cook-mode background, the Snack-Feed stage (`stage`, the same dark in light and dark: it is the video's screen) and how much photos are dimmed in dark mode. Dark tiles are the same hues, deep and muted – not grey.
  */
 @Immutable
-data class SnackColors(val tiles: List<Color>, val die: Color, val cook: Color, val photoDim: Float)
+data class SnackColors(val tiles: List<Color>, val die: Color, val cook: Color, val photoDim: Float, val stage: Color = Color(0xFF17110D))
 
 private val LightSnack = SnackColors(
     tiles = listOf(0xFFFFE0CF, 0xFFD8E7FF, 0xFFFFEDB8, 0xFFD5EFCB, 0xFFFFD9D9, 0xFFE9E2F5).map(::Color),
@@ -243,6 +243,8 @@ object Sizes {
     val tileMinWidth = 160.dp      // library grid: adaptive columns, never narrower tiles
     val shortScreen = 480.dp       // below this height (landscape phone) screens switch to their compact layout
     val buttonHeight = 56.dp       // bottom button groups, extended FAB
+    val feedButton = 48.dp         // Snack-Feed: "Rezept speichern" (48, not 56: every 8 dp cost the player 4.5 dp of width)
+    val feedRail = 320.dp          // Snack-Feed in landscape: column next to the stage
     val contentMaxWidth = 640.dp   // reading measure on tablets / landscape
     val cookRail = 176.dp          // cook mode in landscape: left column with close, numeral and progress
     val cookStepMax = 30.sp        // cook-mode step text: largest size ...

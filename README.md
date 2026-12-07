@@ -10,7 +10,7 @@ Android-App, die aus Koch-Kurzvideos (YouTube Shorts, TikTok, Instagram) ein ges
 
 ## Was die App macht
 
-- **Entdecken** – Kochvideos auf TikTok, Instagram oder YouTube im Browser in Snackable durchscrollen und mit „Rezept speichern“ in der Leiste sofort speichern; das Rezept lädt im Hintergrund.
+- **Snack-Feed** – Kochvideos von YouTube und TikTok in der App durchwischen (offizielle Player, ohne Anmeldung) und mit „Rezept speichern“ sofort speichern; das Rezept lädt im Hintergrund.
 - **Link teilen oder einfügen** – Teilen aus YouTube, TikTok oder Instagram speichert mit einem Tipp, ohne die App zu verlassen; oder Link in Snackable einfügen.
 - **Fertig kochen, Foto machen** – am Ende des Kochmodus wird ein Foto vom eigenen Teller das Rezeptbild.
 - **Rezeptseite folgen** – verlinkt die Beschreibung eine Webseite („Rezept auf meinem Blog“), übernimmt Snackable deren schema.org-`Recipe` (JSON-LD) exakt.
@@ -59,14 +59,15 @@ CI: unter *Settings → Secrets and variables → Actions* die Secrets `SNACKABL
 ```
 app/src/main/java/app/snackable/
   MainActivity.kt         Theme, Screen-Umschaltung
-  SnackableApp.kt         Application: ein RecipeStore für App, Teilen und Custom Tab
+  SnackableApp.kt         Application: ein RecipeStore und der Feed für App, Teilen und Snack-Feed
   RecipeStore.kt          JSON-Datei-Store, Sofort-Speichern, Laden im Hintergrund, Wiederaufnahme
-  QuickSave.kt            Teilen (ShareActivity ohne UI) und „Rezept speichern“ aus dem Custom Tab (SaveReceiver)
-  CustomTab.kt, Discover.kt  Entdecken: Suchseiten im Custom Tab (ohne androidx.browser)
+  QuickSave.kt            Teilen (ShareActivity ohne UI)
+  FeedRepository.kt, FeedSources.kt, FeedWeb.kt  Snack-Feed: Daten (Creator-Liste, Video-IDs, Mischung, Cache)
   BrowserMeta.kt          Instagram-Beschreibung über eine unsichtbare WebView
   SnackableViewModel.kt   Navigation, Add-Flow, Speichern, Fotos
   data/Recipe.kt          Modell + JSON (org.json)
   extract/                Links, HTTP + Plattform-Parser, Heuristik, JSON-LD
+  ui/FeedScreen.kt, FeedPlayer.kt  Snack-Feed: Pager, Bühne, Leiste; Player (WebView) hinter einem kleinen Interface
   ui/                     Compose-Screens, gemeinsame Bausteine (Kit.kt), Foto-Store, Theme
 app/src/test/             JVM-Tests + Fixtures, Robolectric/Roborazzi, Live-Prüfung (von Hand)
 docs/                     Plan, Design, Recherche, Retros, Screenshots, Mockup-Generator
@@ -76,7 +77,7 @@ Abhängigkeiten: nur Compose (BOM), activity-compose, lifecycle-viewmodel-compos
 
 ## Datenschutz
 
-Kein Konto, kein Tracking, keine Analytics. Rezepte und Fotos liegen nur auf dem Gerät (`filesDir`, kein Cloud-Backup). Netzwerk nur, um den geteilten Link, die darin verlinkte Rezeptseite und das Vorschaubild zu laden.
+Kein Konto, kein Tracking, keine Analytics. Rezepte und Fotos liegen nur auf dem Gerät (`filesDir`, kein Cloud-Backup). Netzwerk nur, um den geteilten Link, die darin verlinkte Rezeptseite und das Vorschaubild zu laden, und für den Snack-Feed: Die Videos spielen in den offiziellen Playern von YouTube und TikTok (eigene WebViews, ohne Anmeldung; die Plattformen sehen diese Wiedergabe wie in jedem eingebetteten Player), die Video-Listen der kuratierten Creator werden zwischengespeichert, gesehene Video-IDs bleiben lokal. Berechtigungen: `INTERNET` und `ACCESS_NETWORK_STATE` (nur um „offline“ zu erkennen).
 
 ## Grenzen
 

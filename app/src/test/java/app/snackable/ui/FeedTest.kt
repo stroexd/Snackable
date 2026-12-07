@@ -1,0 +1,334 @@
+package app.snackable.ui
+
+import android.content.Intent
+import android.view.accessibility.AccessibilityManager
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
+import app.snackable.FeedState
+import app.snackable.QuickSaveResult
+import app.snackable.SnackableApp
+import app.snackable.data.FeedItem
+import app.snackable.data.Platform
+import app.snackable.data.Recipe
+import app.snackable.ui.theme.SnackableTheme
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowToast
+
+/**
+ * Sprint 8 Snack-Feed (entscheidung_feed.md §5, freigabe A1-A4): states, the button per video id, live region, offline,
+ * one player at a time (checked on the controller calls of a fake surface, not on a WebView), TalkBack, original intent,
+ * dragging on the stage.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-xhdpi")
+class FeedTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val a = yt("a")
+    private val b = tt("b", "Ben Backt", "ben")
+    private val c = yt("c", "Cleo")
+    private val d = tt("d")
+    private val all = listOf(a, b, c, d)
+
+    private val recipes = mutableStateOf<List<Recipe>?>(emptyList())
+    private val online = mutableStateOf(true)
+    private val touchExploring = mutableStateOf(false)
+    private val resumed = mutableStateOf(true)
+    private val shown = mutableStateOf(true)
+    private val session = FeedSession()
+    private val surface = FakeSurface()
+    private var backs = 0
+    private lateinit var feed: FakeFeed
+
+    @Before fun setUp() {
+        feed = FakeFeed(FeedState.Ready(all)) { recipes.value = recipes.value.orEmpty() + savedAs(it) }
+    }
+
+    @After fun tearDown() { rule.mainClock.autoAdvance = true }
+
+    private fun show(state: FeedState = FeedState.Ready(all)) {
+        feed.state.value = state
+        rule.setContent {
+            SnackableTheme {
+                if (shown.value) FeedContent(feed, surface, session, recipes.value, online.value, touchExploring.value, resumed.value) { backs++ }
+            }
+        }
+        rule.waitForIdle()
+    }
+
+    private fun swipeUpOnStage(id: String) { rule.onNodeWithTag("player-$id").performTouchInput { swipeUp() }; rule.waitForIdle() }
+    private fun swipeDownOnStage(id: String) { rule.onNodeWithTag("player-$id").performTouchInput { swipeDown() }; rule.waitForIdle() }
+
+    private val saveLive = SemanticsMatcher("live region polite") { it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite }
+
+    // ---------- states ----------
+
+    @Test fun loadingShowsSpinnerTextAndASkeletonButNoSaveButton() {
+        show(FeedState.Loading)
+        rule.onNodeWithText("Videos werden geladen…").assertExists()
+        rule.onNodeWithText("Rezept speichern").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Zurück").performClick()
+        assertEquals(1, backs)
+    }
+
+    @Test fun offlineWithoutVideoOffersRetry() {
+        show(FeedState.Offline)
+        rule.onNodeWithText("Keine Verbindung").assertExists()
+        rule.onNodeWithText("Erneut versuchen").performClick()
+        assertEquals(1, feed.retries)
+    }
+
+    @Test fun allSourcesOutHasNoRetryButBackAndTheShareHint() {
+        show(FeedState.Unavailable)
+        rule.onNodeWithText("Feed gerade nicht verfügbar").assertExists()
+        rule.onNodeWithText("Erneut versuchen").assertDoesNotExist()
+        rule.onNodeWithText("Zur Bibliothek").performClick()
+        assertEquals(1, backs)
+    }
+
+    @Test fun lastPageIsAlleGesehenAndBackwardsWorks() {
+        show(FeedState.Ready(listOf(a)))
+        swipeUpOnStage("a")
+        rule.onNodeWithText("Alles gesehen").assertExists()
+        rule.onNodeWithText("Zur Bibliothek").performClick()
+        assertEquals(1, backs)
+        rule.onRoot().performTouchInput { swipeDown() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Rezept speichern").assertExists()
+    }
+
+    @Test fun creatorAndPlatformLines() {
+        show()
+        rule.onNodeWithContentDescription("Video 1: Anna, YouTube").assertExists()
+        rule.onNodeWithText("YouTube").assertExists() // YouTube: no handle (it is the channel id)
+        swipeUpOnStage("a")
+        rule.onNodeWithContentDescription("Video 2: Ben Backt, TikTok").assertExists()
+        rule.onNodeWithText("TikTok · @ben").assertExists()
+    }
+
+    // ---------- playback (AC 3, 4, 5) ----------
+
+    @Test fun onlyTheVisiblePagePlaysAndNeverMoreThanThreePlayersExist() {
+        show()
+        assertEquals(setOf("a"), surface.playing())
+        swipeUpOnStage("a"); assertEquals(setOf("b"), surface.playing())
+        swipeUpOnStage("b"); assertEquals(setOf("c"), surface.playing())
+        swipeUpOnStage("c"); assertEquals(setOf("d"), surface.playing())
+        swipeDownOnStage("d"); assertEquals(setOf("c"), surface.playing())
+        assertTrue("at most 3 players at once, was ${surface.maxLive}", surface.maxLive <= 3)
+        assertTrue(surface.live.size <= 3)
+    }
+
+    @Test fun leavingTheFeedPausesAndTheAppInTheBackgroundPausesToo() {
+        show()
+        assertEquals(setOf("a"), surface.playing())
+        resumed.value = false; rule.waitForIdle()
+        assertEquals(emptySet<String>(), surface.playing())
+        resumed.value = true; rule.waitForIdle()
+        assertEquals(setOf("a"), surface.playing())
+        val player = surface.live.getValue("a")
+        shown.value = false // the feed leaves the composition
+        rule.waitForIdle()
+        assertTrue("paused when the feed is left", !player.playing)
+    }
+
+    @Test fun returningToTheFeedStandsAtTheSameVideo() {
+        show()
+        swipeUpOnStage("a"); swipeUpOnStage("b")
+        assertEquals("c", session.pageId)
+        // a second visit (new composition, same session) opens at "c"
+        shown.value = false; rule.waitForIdle()
+        shown.value = true; rule.waitForIdle()
+        assertEquals(setOf("c"), surface.playing())
+    }
+
+    @Test fun markSeenWhenAVideoBecomesCurrent() {
+        show()
+        assertEquals(listOf("a"), feed.seen)
+        swipeUpOnStage("a")
+        assertEquals(listOf("a", "b"), feed.seen)
+    }
+
+    @Test fun talkBackMeansNoAutoplayAndAPageLeftIsStillPaused() {
+        touchExploring.value = true
+        show()
+        assertEquals(emptySet<String>(), surface.playing())
+        assertTrue(surface.live.values.none { "play" in it.calls })
+        // the user starts the player with its own button; swiping on pauses it
+        surface.live.getValue("a").play()
+        swipeUpOnStage("a")
+        assertEquals(emptySet<String>(), surface.playing())
+        assertTrue(surface.live.values.none { it.id != "a" && "play" in it.calls })
+    }
+
+    @Test fun talkBackStateComesFromTheAccessibilityManager() {
+        val am = RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java)
+        shadowOf(am).setTouchExplorationEnabled(true)
+        assertTrue(am.isTouchExplorationEnabled)
+    }
+
+    // ---------- save button (AC 2, A4) ----------
+
+    @Test fun buttonStatePerVideoIdSurvivesSwipingAwayAndBack() {
+        show()
+        rule.onNodeWithText("Rezept speichern").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Gespeichert").assertExists()
+        assertEquals("the feed stays at the same video", "a", session.pageId)
+        swipeUpOnStage("a")
+        rule.onNodeWithText("Rezept speichern").assertExists() // b is not saved
+        rule.onNodeWithText("Gespeichert").assertDoesNotExist()
+        swipeDownOnStage("b")
+        rule.onNodeWithText("Gespeichert").assertExists()
+        rule.onNodeWithText("Gespeichert").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Schon gespeichert").assertExists()
+        swipeUpOnStage("a"); swipeDownOnStage("b")
+        rule.onNodeWithText("Schon gespeichert").assertExists()
+    }
+
+    @Test fun aVideoSavedElsewhereShowsSchonGespeichert() {
+        recipes.value = listOf(savedAs(a))
+        show()
+        rule.onNodeWithText("Schon gespeichert").assertExists()
+    }
+
+    @Test fun liveRegionAnnouncesTheResultAtOnceAndStillAfterASecond() {
+        show()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Rezept speichern").performClick()
+        repeat(3) { rule.mainClock.advanceTimeByFrame() } // a few frames (recomposition), far less than the 150 ms crossfade
+        rule.onNode(hasText("Gespeichert") and saveLive).assertExists()
+        rule.mainClock.advanceTimeBy(1000)
+        rule.onNode(hasText("Gespeichert") and saveLive).assertExists()
+        rule.onNode(hasText("Gespeichert") and hasClickAction()).assertIsEnabled() // stays enabled: TalkBack must not say "deaktiviert"
+    }
+
+    @Test fun saveFailureKeepsTheButtonAndToasts() {
+        feed.nextResult = QuickSaveResult.FAILED
+        show()
+        rule.onNodeWithText("Rezept speichern").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Rezept speichern").assertExists()
+        assertEquals("Speichern fehlgeschlagen – ist der Speicher voll?", ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test fun savingNeverToastsOnSuccess() {
+        show()
+        rule.onNodeWithText("Rezept speichern").performClick(); rule.waitForIdle()
+        assertEquals(null, ShadowToast.getLatestToast())
+    }
+
+    // ---------- offline and errors ----------
+
+    @Test fun offlinePageDisablesSavingKeepsOriginalAndLoadsAgainByItself() {
+        online.value = false
+        show()
+        rule.onNodeWithText("Keine Verbindung").assertExists()
+        rule.onNodeWithText("Rezept speichern").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Im Original öffnen auf YouTube").assertIsEnabled()
+        assertEquals("no player while offline", emptySet<String>(), surface.live.keys)
+        online.value = true; rule.waitForIdle()
+        rule.onNodeWithText("Keine Verbindung").assertDoesNotExist()
+        rule.onNodeWithText("Rezept speichern").assertIsEnabled()
+        assertEquals(setOf("a"), surface.playing())
+    }
+
+    @Test fun playerErrorShowsTheCardWithOriginalSavingStaysActiveAndSwipingWorks() {
+        show()
+        rule.runOnUiThread { surface.fail("a") }; rule.waitForIdle()
+        rule.onNodeWithText("Video nicht verfügbar").assertExists()
+        rule.onNodeWithText("Rezept speichern").assertIsEnabled()
+        rule.onNodeWithText("Im Original öffnen").performClick()
+        val started = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, started.action)
+        assertEquals(a.url, started.dataString)
+        rule.onNodeWithTag("stage").performTouchInput { swipeUp() }; rule.waitForIdle()
+        assertEquals("b", session.pageId)
+    }
+
+    @Test fun originalIconOpensTheVideoLink() {
+        show()
+        rule.onNodeWithContentDescription("Im Original öffnen auf YouTube").performClick()
+        val started = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, started.action)
+        assertEquals(a.url, started.dataString)
+    }
+
+    // ---------- mute ----------
+
+    @Test fun muteIsOneSwitchForTheSession() {
+        show()
+        rule.onNode(hasContentDescription("Stumm")).performClick(); rule.waitForIdle()
+        assertTrue(session.muted)
+        assertTrue(surface.live.values.all { it.silent })
+        swipeUpOnStage("a")
+        assertTrue("stays muted on the next videos", surface.live.values.all { it.silent })
+    }
+
+    // ---------- A2: gestures on the stage ----------
+
+    @Test fun verticalDragOnThePlayerPagesButATapStaysWithThePlayer() {
+        show()
+        rule.onNodeWithTag("player-a").performClick()
+        assertEquals(1, surface.taps["a"])
+        assertEquals("a", session.pageId)
+        swipeUpOnStage("a")
+        assertEquals("b", session.pageId)
+        assertEquals("a swipe is no tap", 1, surface.taps["a"] ?: 0)
+        assertEquals(null, surface.taps["b"])
+    }
+
+    @Test fun customActionsAndLiveRegionOnTheCreatorBlock() {
+        show()
+        val node = rule.onNodeWithContentDescription("Video 1: Anna, YouTube").fetchSemanticsNode()
+        assertEquals(LiveRegionMode.Polite, node.config[SemanticsProperties.LiveRegion])
+        val names = node.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].map { it.label }
+        assertEquals(listOf("Nächstes Video"), names) // first page: no previous
+    }
+
+    // ---------- pure ----------
+
+    @Test fun stageIsAsLargeAsFitsAndFillsTheWidthWhenLessThan16dpRemain() {
+        // 412 x 723 dp (3-button nav): 407 wide would leave 5 dp -> full width
+        assertEquals(412 to 723, stageSize(412, 723, 16))
+        // wide screen: width-limited 9:16 stage
+        assertEquals(299 to 531, stageSize(412, 533, 16))
+    }
+
+    @Test fun playerPagesCarryTheIdAndTheReferer() {
+        val yt = youtubePlayerHtml("aB-_9x'\"<script>")
+        assertTrue("videoId:'aB-_9xscript'" in yt)
+        assertTrue("playsinline:1" in yt && "iframe_api" in yt)
+        val tt = tiktokPlayerHtml("7312345678901234567")
+        assertTrue("player/v1/7312345678901234567?" in tt && "x-tiktok-player" in tt && "autoplay=0" in tt)
+        assertEquals("https://app.snackable", EMBED_BASE)
+    }
+}

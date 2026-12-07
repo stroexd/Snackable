@@ -1,6 +1,6 @@
-# Gerätetest 1 (Sprints 4–7)
+# Gerätetest 1 (Sprints 4–8)
 
-Gesammelter Gerätecheck nach UI-DoD (PROJECT.md §5) für alles, was Robolectric nicht sehen kann. Grundlage: Retro-Maßnahmen S5-4 und S6-5, Entscheidungen `docs/vision/entscheidungen.md` §4, Design-Freigabe Sprint 7 (Punkt 9).
+Gesammelter Gerätecheck nach UI-DoD (PROJECT.md §5) für alles, was Robolectric nicht sehen kann. Grundlage: Retro-Maßnahmen S5-4 und S6-5, Entscheidungen `docs/vision/entscheidungen.md` §4, Design-Freigabe Sprint 7 (Punkt 9), `docs/vision/entscheidung_feed.md` §5 und die Freigabe Sprint 8 (A1–A4).
 
 **Installation:** Die Test-APK ist ein Debug-Build (`app.snackable.debug`, Name „Snackable“ mit Endung „-debug“ in den App-Infos). Sie installiert sich **neben** einer vorhandenen Snackable-App, deren Rezepte bleiben unberührt; die Debug-App startet mit leerer Bibliothek. Zusätzlich erscheint ein zweites Symbol „Embed-Spike“ (nur im Debug-Build).
 
@@ -27,19 +27,28 @@ So meldest du: Nummer + ✔ / ✘ + ein Satz (bei ✘ gern ein Screenshot). Was 
 12. Rezept ohne Zutaten und Schritte **quer**: „Rezepttext einfügen“ steht oben in der Leiste.
 13. TalkBack auf dem Einfügen-Screen: Fehlermeldung und Laden werden vorgelesen.
 
-## E. Entdecken + Sofort speichern (Sprint 7)
-14. Bibliothek → „Entdecken“ → „Auf TikTok suchen“: Öffnet sich die Suche **im Browser innerhalb von Snackable** (Custom Tab) – auch wenn die TikTok-App installiert ist? Dasselbe für YouTube und Instagram. Springt irgendwo die Plattform-App auf: welche, wann?
-15. Findest du den Knopf „Rezept speichern“ in der Browser-Leiste **ohne** „So geht's“ zu lesen? Steht „Rezept speichern“ auch im ⋮-Menü?
-16. Durch Videos scrollen (TikTok-Suche, YouTube Shorts, Instagram-Reels), bei einem Video „Rezept speichern“ tippen: Toast „In Snackable gespeichert“ (hell und dunkel lesbar), der Browser bleibt offen. Wurde **das gerade sichtbare** Video gespeichert (nicht das vorige)?
-17. Auf einer Suchseite (kein Video offen) speichern: „Öffne zuerst ein Video“.
+## E. Sofort speichern per Teilen (Sprint 7)
 18. Dasselbe Video zweimal speichern: „Schon gespeichert“.
 19. Zurück in Snackable: Kachel zeigt erst „Rezept wird geladen…“, dann das fertige Rezept bzw. die Marke „Ohne Rezept“. Bleibt eine Kachel dauerhaft auf „lädt“?
 20. Instagram: Klappt Speichern auch, wenn du nur im Browser angemeldet bist? Wie viele der gespeicherten Reels bekommen ein Rezept?
 21. Aus der TikTok-/Instagram-/YouTube-App über „Teilen“ → Snackable: nur ein Toast, du bleibst in der App, das Rezept steht danach in der Bibliothek. Teilen von etwas ohne Video-Link: „Kein Video von TikTok, Instagram oder YouTube“.
-22. Entdecken-Screen quer mit offener Tastatur.
 
-## F. Embed-Spike (nur Debug, entscheidet Sprint 8)
-Symbol „Embed-Spike“ öffnen, je Tab (YouTube, TikTok, Instagram):
-23. Spielt das Video? Mit Ton? Lässt es sich mit den Knöpfen starten/pausieren?
-24. Fehler oder „Video nicht verfügbar“? Text der Statuszeile notieren.
-25. „Log kopieren“ und den Text mitschicken.
+## F. Snack-Feed (Sprint 8)
+Bibliothek → Pille „Snack-Feed“. Jeweils hell/dunkel, hoch und quer.
+23. YouTube-Video im Feed: spielt es im Player **mit Ton und von selbst**? Oder erscheint Fehler 150/153 („Video nicht verfügbar“)? Wie oft von 10 Videos? Lädt die Videoliste (Creator, `getPlaylist` mit UUSH) auf deinem Netz?
+24. TikTok-Video: spielt es mit Ton? Pausiert es beim Wegwischen? Erscheinen nach ca. 50 Videos Domain-Limits oder Fehlerkarten? Stört ein App-Banner?
+25. **Wischen auf dem Video selbst** (A2): Geht Hoch- und Runterwischen mitten auf YouTube- und auf TikTok-Videos zuverlässig auf das nächste/vorige? Bleiben ein Tipp (Pause/Play) und das Seitwärtsziehen der TikTok-Fortschrittsleiste beim Player? Ruckelt es beim Wischen?
+26. Kollidiert die TikTok-Steuerleiste unten (Fortschritt, Vollbild-Symbol) mit der Leiste darunter? Hat der YouTube-Player trotz `fs=0` noch ein Vollbild-Symbol, das nichts tut?
+27. Hochkant: reicht der Player bis zum Rand (kein Top-Balken), Leiste und „Rezept speichern“ voll sichtbar mit Gesten- und 3-Tasten-Navigation? Quer: Bühne links, Spalte rechts, ohne Anschnitt an Rundungen oder Kamera-Aussparung (beide Querlagen)?
+28. „Rezept speichern“: Knopf wird sofort „Gespeichert“ (kein Toast), der Feed bleibt am Video; zweiter Tipp „Schon gespeichert“. Zurück zur Bibliothek: Lädt-Kachel oben, danach Rezept bzw. „Ohne Rezept“. Quote „Ohne Rezept“ bei YouTube und TikTok notieren.
+29. Pausiert die Wiedergabe beim Wechsel in eine andere App, bei Bildschirm aus und beim Zurück zur Bibliothek? Bei Rückkehr steht der Feed am selben Video? Läuft nie Ton im Hintergrund?
+30. Stumm-Schalter: gilt für die folgenden Videos der Sitzung, Zustand hell/dunkel erkennbar?
+31. Flugmodus: Feed öffnen → „Keine Verbindung“ mit „Erneut versuchen“. Mitten im Feed Flugmodus an: Seite zeigt „Keine Verbindung“, „Rezept speichern“ ausgegraut; Flugmodus aus: lädt von selbst. Video nicht verfügbar → „Im Original öffnen“ öffnet das Video.
+32. Akku und Wärme nach 10 Minuten Feed? Wie lange bleibt die Bühne leer, bis der Player bereit ist (Entscheidung Thumbnail ja/nein)?
+33. TalkBack: Ansage des neuen Videos beim Seitenwechsel, Aktionen „Nächstes/Vorheriges Video“, „Gespeichert“ wird vorgelesen, kein Autoplay (Player über seine Play-Taste starten).
+
+## G. Embed-Spike (nur Debug)
+Symbol „Embed-Spike“ öffnen (nur noch Instagram, Ansicht „Reel“ und „Profil“):
+34. Reel: lädt das oEmbed, spielt das Reel nach einem Tipp?
+35. Profil (`chefkoch`): Spielt das Profil-Embed Reels **inline ohne Login**, oder führt ein Tipp auf `/accounts/login`? Statuszeile notieren.
+36. „Log kopieren“ und den Text mitschicken.
