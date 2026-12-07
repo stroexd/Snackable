@@ -3,8 +3,9 @@ package app.snackable
 import app.snackable.data.Creator
 import app.snackable.data.FeedItem
 import app.snackable.data.Platform
+import app.snackable.data.CREATOR_WINDOW
 import app.snackable.data.dayOrder
-import app.snackable.data.interleave
+import app.snackable.data.instagramFeedItem
 import app.snackable.data.mixFeed
 import app.snackable.data.tiktokFeedItem
 import app.snackable.data.youtubeFeedItem
@@ -12,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,10 +37,9 @@ sealed interface FeedState {
     data object Unavailable : FeedState
 }
 
-const val START_CREATORS = 3 // per platform, Entscheidung §2
 const val MIN_UNSEEN = 5
 const val MAX_SEEN = 2000
-private const val MAX_MISSES = 4 // creators in a row that gave nothing: stop this batch
+private const val MAX_MISSES = 4 // TikTok creators in a row that gave nothing: stop this batch
 
 /**
  * Entscheidung §2 "Snack-Feed": which videos in which order. Lives in [SnackableApp] (application scope, like the
@@ -66,7 +67,7 @@ class FeedRepository(
     private var seenWritten = 0 // guarded by [seenFile]
     private var started = false
     private var order = emptyMap<Platform, List<Creator>>()
-    private val next = mutableMapOf(Platform.YOUTUBE to 0, Platform.TIKTOK to 0)
+    private var nextTiktok = 0
     private var list = emptyList<FeedItem>() // guarded by [work]
     private val shownNow = HashSet<String>() // video ids shown in this process (guarded by [seenLock])
 
@@ -90,17 +91,18 @@ class FeedRepository(
     }
 
     /**
-     * First video as soon as the first creator of each platform answered, the rest of the start batch right after
-     * (Entscheidung §2: 3 per platform). Waiting for all 3 first could take ~40 s when YouTube channels time out.
+     * Entscheidung §6.4 Nr. 1: all YouTube channels (feeds, 4 at a time) and the Instagram reels of the APK at once, the first
+     * video as soon as one of them has something; then TikTok creator by creator in the background, each mixed in behind the
+     * current and the next page (TikTok keeps its limits: [FeedSources]).
      */
     private suspend fun start() {
-        load(initial = true)
-        repeat(START_CREATORS - 1) { load(initial = false, remix = true) }
+        if (!begin()) return
+        while (more()) Unit
     }
 
-    /** Adds the next creator of each platform (if any). Does nothing while a load runs. */
+    /** Adds the next TikTok creator (if any). Does nothing while a load runs. */
     fun loadMore() {
-        scope.launch { load(initial = false) }
+        scope.launch { if (work.tryLock()) try { addNext() } finally { work.unlock() } }
     }
 
     /**
@@ -137,59 +139,56 @@ class FeedRepository(
     /** "Rezept speichern": the result is what the bar shows (SAVED → "Gespeichert", ALREADY_SAVED → "Schon gespeichert"). */
     fun saveFromFeed(item: FeedItem): QuickSaveResult = save(item.url)
 
-    /**
-     * [remix]: the rest of the start batch is mixed into what has not been shown yet (everything after the current and the
-     * next page, which the pager already holds), so the first videos are not only the first two creators (device test 1).
-     */
-    private suspend fun load(initial: Boolean, remix: Boolean = false) {
-        if (!work.tryLock()) return
-        try {
-            if (!initial && _state.value !is FeedState.Ready) return
-            if (!isOnline()) {
-                if (initial) _state.value = FeedState.Offline
-                return
-            }
-            if (initial) {
-                val day = Instant.ofEpochMilli(now()).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
-                order = creators.groupBy { it.platform }.mapValues { dayOrder(it.value, day) }
-                next[Platform.YOUTUBE] = 0
-                next[Platform.TIKTOK] = 0
-                list = emptyList()
-            }
-            val count = 1 // the start batch is completed by [start]
-            val (yt, tt) = coroutineScope {
-                val y = async { pull(Platform.YOUTUBE, count) }
-                val t = async { pull(Platform.TIKTOK, count) }
-                y.await() to t.await()
-            }
-            sources.releaseYoutube()
-            val cut = if (!remix) list.size else synchronized(seenLock) { (list.indexOfLast { it.videoId in shownNow } + 2).coerceIn(0, list.size) }
-            val head = list.take(cut)
-            val waiting = list.drop(cut).groupBy { it.creatorKey }.values.toList()
-            val shownCreators = head.map { it.creatorKey }.toSet()
-            val groups = (waiting + interleave(yt, tt)).sortedBy { it.first().creatorKey in shownCreators } // new faces first
-            val fresh = mixFeed(groups, savedKeys(), synchronized(seenLock) { seen.toSet() }, head.map { it.key }.toSet(), head.lastOrNull()?.creatorKey)
-            list = head + fresh
-            if (list.isNotEmpty()) _state.value = FeedState.Ready(list)
-            else if (initial) _state.value = if (isOnline()) FeedState.Unavailable else FeedState.Offline
-        } finally {
-            work.unlock()
+    /** The first load: YouTube and Instagram, TikTok only when they gave nothing. False when there is no feed (state says why). */
+    private suspend fun begin(): Boolean = work.withLock {
+        if (!isOnline()) {
+            _state.value = FeedState.Offline
+            return false
         }
+        val day = Instant.ofEpochMilli(now()).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+        order = creators.groupBy { it.platform }.mapValues { dayOrder(it.value, day) }
+        nextTiktok = 0
+        list = emptyList()
+        val yt = coroutineScope { order[Platform.YOUTUBE].orEmpty().map { c -> async { sources.youtubeIds(c).ids.orEmpty().map { youtubeFeedItem(c, it) } } }.awaitAll() }
+        val ig = order[Platform.INSTAGRAM].orEmpty().map { c -> c.reels.map { instagramFeedItem(c, it) } }
+        val first = yt + ig
+        if (first.any { it.isNotEmpty() }) publish(first) else addNext(untilSome = true)
+        if (list.isEmpty()) _state.value = if (isOnline()) FeedState.Unavailable else FeedState.Offline
+        return list.isNotEmpty()
     }
 
-    /** The next [count] creators of [platform] that gave videos (a creator that gave nothing is passed over), as one list per creator. */
-    private suspend fun pull(platform: Platform, count: Int): List<List<FeedItem>> {
-        val all = order[platform].orEmpty()
+    /** One background step: the next TikTok creator. True while there may be more. */
+    private suspend fun more(): Boolean = work.withLock {
+        _state.value is FeedState.Ready && isOnline() && nextTiktok < order[Platform.TIKTOK].orEmpty().size && run { addNext(); true }
+    }
+
+    /** Pulls the next TikTok creator ([untilSome]: the next ones until one gave videos, at most [MAX_MISSES] failures) and mixes it in. Holds [work]. */
+    private suspend fun addNext(untilSome: Boolean = false) {
+        if (_state.value !is FeedState.Ready && !untilSome) return
+        val all = order[Platform.TIKTOK].orEmpty()
         val groups = ArrayList<List<FeedItem>>()
         var misses = 0
-        while (groups.size < count && next.getValue(platform) < all.size && misses < MAX_MISSES) {
-            val c = all[next.getValue(platform)]
-            next[platform] = next.getValue(platform) + 1
-            val pulled = if (platform == Platform.YOUTUBE) sources.youtubeIds(c) else sources.tiktokIds(c)
+        while (groups.isEmpty() && nextTiktok < all.size && misses < MAX_MISSES && isOnline()) {
+            val c = all[nextTiktok++]
+            val pulled = sources.tiktokIds(c)
             val ids = pulled.ids.orEmpty()
-            if (ids.isNotEmpty()) groups += ids.map { if (platform == Platform.YOUTUBE) youtubeFeedItem(c, it) else tiktokFeedItem(c, it) }
+            if (ids.isNotEmpty()) groups += ids.map { tiktokFeedItem(c, it, pulled.covers[it]) }
             else if (pulled.fetched) misses++
+            if (!untilSome) break
         }
-        return groups
+        if (groups.isNotEmpty()) publish(groups)
+    }
+
+    /**
+     * Mixes [groups] into the feed: everything after the current and the next page (the pager holds both already) is mixed
+     * anew with them, so the list under the pager only grows behind the pages that were shown.
+     */
+    private fun publish(groups: List<List<FeedItem>>) {
+        val cut = synchronized(seenLock) { (maxOf(list.indexOfLast { it.videoId in shownNow }, 0) + 2).coerceIn(0, list.size) }
+        val head = list.take(cut)
+        val waiting = list.drop(cut).groupBy { it.creatorKey }.values.toList()
+        val fresh = mixFeed(waiting + groups, savedKeys(), synchronized(seenLock) { seen.toSet() }, head.map { it.key }.toSet(), head.takeLast(CREATOR_WINDOW))
+        list = head + fresh
+        if (list.isNotEmpty()) _state.value = FeedState.Ready(list)
     }
 }

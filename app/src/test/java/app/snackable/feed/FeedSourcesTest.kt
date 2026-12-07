@@ -8,6 +8,8 @@ import app.snackable.data.Creator
 import app.snackable.data.Platform
 import app.snackable.extract.HttpException
 import app.snackable.fixture
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -151,6 +153,64 @@ class FeedSourcesTest {
         ttResult = { throw IOException("Unable to resolve host") }
         assertNull(s.tiktokIds(ttB).ids)
         assertEquals(0L, s.tiktokRestUntil())
+    }
+
+    // ---------- Sprint 8b C1/C4 ----------
+
+    @Test fun `at most 4 youtube requests run at the same time`() = runBlocking {
+        var running = 0
+        var peak = 0
+        val slow = object : YoutubePlaylistSource {
+            override suspend fun playlist(playlist: String): List<String> {
+                running++; peak = maxOf(peak, running)
+                kotlinx.coroutines.delay(50)
+                running--
+                return listOf("abcdefghijk")
+            }
+        }
+        val s = FeedSources(slow, tt, tmp.root.resolve("p.json"), now = { time }, sleep = {})
+        kotlinx.coroutines.coroutineScope {
+            (1..12).map { n -> async(kotlinx.coroutines.Dispatchers.Default) { s.youtubeIds(Creator(Platform.YOUTUBE, "C$n", "UC$n", "UUSH$n")) } }
+                .awaitAll().forEach { assertEquals(listOf("abcdefghijk"), it.ids) }
+        }
+        assertEquals(4, peak)
+    }
+
+    @Test fun `a feed without any id rests the channel for 24 hours like an error`() = runBlocking {
+        ytResult = { emptyList() }
+        val s = sources()
+        assertNull(s.youtubeIds(ytCreator).ids)
+        time += 23 * HOUR_MS
+        assertNull(s.youtubeIds(ytCreator).ids)
+        assertEquals(1, ytCalls)
+    }
+
+    @Test fun `an http error of the feed rests that channel only`() = runBlocking {
+        val other = Creator(Platform.YOUTUBE, "B", "UCb", "UUSHb")
+        val s = FeedSources(object : YoutubePlaylistSource {
+            override suspend fun playlist(playlist: String) = if (playlist == "UUSHb") throw HttpException(404) else listOf("abcdefghijk")
+        }, tt, tmp.root.resolve("q.json"), now = { time }, sleep = {})
+        assertNull(s.youtubeIds(other).ids)
+        assertEquals(listOf("abcdefghijk"), s.youtubeIds(ytCreator).ids)
+    }
+
+    @Test fun `the tiktok cover urls are kept in the 24 hour cache, also for a new process`() = runBlocking {
+        val first = sources().tiktokIds(ttA)
+        assertEquals("https://p19-common-sign.tiktokcdn-us.com/tos-no1a-p-0037-no/cover-b", first.covers["7716492519785172246"])
+        assertEquals(2, first.covers.size)
+        time += HOUR_MS
+        val again = sources().tiktokIds(ttA)
+        assertFalse(again.fetched)
+        assertEquals(first.covers, again.covers)
+        assertEquals(1, ttCalls.size)
+    }
+
+    @Test fun `sources log count and duration per fetch`() = runBlocking {
+        val lines = mutableListOf<String>()
+        val s = FeedSources(yt, tt, tmp.root.resolve("l.json"), now = { time }, sleep = {}, log = { lines += it })
+        s.youtubeIds(ytCreator)
+        s.tiktokIds(ttA)
+        assertEquals(listOf("YouTube Chefkoch: 30 IDs in 0 ms", "TikTok @chefkoch: 13 IDs in 0 ms"), lines)
     }
 
     // ---------- Sprint 8 TEST ----------
