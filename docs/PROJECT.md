@@ -226,7 +226,7 @@ Reihenfolge: D1 → (C1 ∥ T1) → C2 → C3 → C4 → T2 → C5 → C6 → T3
 - Jede neue nicht-triviale Logik (Parser, Skalierung, URL-Erkennung) hat mindestens einen Test.
 
 **Definition of Done (jede sichtbare UI-Änderung)** - seit Retro Sprint 1, siehe `docs/RETRO.md`
-- Vor dem Commit: `./gradlew testDebugUnitTest lintDebug assembleRelease` grün, Roborazzi-Screenshots neu aufgenommen.
+- Vor dem Commit: `./gradlew testDebugUnitTest lintDebug assembleRelease verifyRoborazziDebug` grün (Screenshots neu aufgenommen, Abweichungen angesehen und begründet); CI prüft dasselbe und das APK-Budget (seit Retro Sprint 6).
 - Auf einem echten Gerät geprüft: hoch und quer (beide Richtungen), Gesten- und 3-Tasten-Navigation, hell und dunkel, mit einem Bild-im-Bild-Fenster im Vordergrund. Nichts liegt unter System-Leisten oder in der Kamera-Aussparung, keine Hauptaktion ist verdeckt.
 - Testweise geänderte Geräte-Einstellungen sind zurückgestellt.
 

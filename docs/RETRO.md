@@ -177,3 +177,39 @@
 
 **Nachtrag CI-Absturz:** Der Retro-Commit (reine Doku) war in CI rot – derselbe Robolectric-Abbruch wie in Sprint 3 („JniConstants: Class not found: java/nio/FloatBuffer“), diesmal im Migrationstest. Ursache per gdb gemessen: Robolectrics native Grafik hat zwei einmalige Einrichtungen; Sprint 3 hatte nur die erste (erstes Bitmap) auf den Test-Thread vorgezogen. Die zweite (Klassensuche von `JniConstants`) startet erst beim ersten `BitmapFactory.decodeFile` – in der App auf `Dispatchers.IO` (`Thumb.kt`). Fix nur im Testcode (`UiKit.kt` `warmUpNativeGraphics()`, aus `clearStore()` und `launch()`), danach lokal 3× und in CI zweimal grün. Lehre: Der Sprint-3-Fix war eine Vermutung („Hintergrund-Thread fasst Bitmap an“), nicht gemessen; ein sporadischer Fehler gilt erst als behoben, wenn die Ursache belegt ist.
 
+
+## Sprint 6: Rezepttext nachträglich einfügen (06./07.12.2026, selbst geplant)
+
+**Ziel (Nutzer):** Nachdem ein Rezept ohne Zutaten oder Schritte gespeichert ist, den kopierten Text im Nachhinein parsen lassen. Nutzerentscheidungen vorab: nur Leeres füllen, „Original öffnen“ für alle Plattformen, Gerätecheck Sprint 4–6 gesammelt. Team: PM (Plan, drei Vorab-Fragen), DESIGN (Spec + 28 Mockups, acht offene Punkte ausdrücklich gemeldet), CODE (C1–C4), TEST (T1–T3), Koordinator (Freigaben, Nacharbeit, Merge).
+
+| Kennzahl | Vorher | Nachher |
+|---|---|---|
+| Tests (davon übersprungen) | 115 (1) | 155 (1) |
+| Screenshots | 16 Tests | 30 Tests, 25 neue Bilder |
+| Release-APK | 1 534 204 Byte | 1 550 588 Byte (Budget per Nutzerentscheidung ≤ 1,6 MB) |
+| Kontrast Text-Buttons (primary auf Creme) | 4,46 | 4,69 |
+| Kontrast deaktivierter Filled Button (hell / dunkel) | 2,30 / 3,08 | 3,65 / 4,89 |
+
+### Was gut lief
+- **Mockups vor Code** mit allen Zuständen, hoch/quer, hell/dunkel; DESIGN hat Lücken und Abweichungen vom PM-Plan als nummerierte Fragen gemeldet statt still zu entscheiden – der Nutzer konnte mit einem Wort freigeben.
+- **Gegenproben mit Absicht:** TEST hat 14 falsche Varianten in den Produktcode eingebaut (Ersetzen statt Füllen, Schließen übernimmt doch, „0 Schritte“ …); jede machte mindestens einen Test rot.
+- **Unabhängiges TEST fand einen alten Fehler:** Snackbars verschwanden seit ihrer Einführung nach wenigen Frames („Rezept gespeichert“ eingeschlossen). Ursache gemessen (der Effekt setzte seinen eigenen Schlüssel zurück), Fix eine Zeile.
+- **Kontrast-Schulden mitgenommen:** Text-Buttons und deaktivierte Buttons liegen jetzt über den eigenen Grenzen; Werte aus Screenshots nachgemessen (Retro-Maßnahme S5-3).
+- **Gemeinsame Bausteine:** Hinzufügen und Einfügen teilen Feld, Buttons, Karte, Fehlerfläche, Laden – der neue Screen kostet ~10 KB Dex.
+
+### Was schlecht lief (und warum)
+1. **Screenshots wurden nie verglichen.** Weder `testDebugUnitTest` (lokale DoD) noch CI rufen `verifyRoborazziDebug` auf; die Screenshot-Tests nehmen nur auf. „Screenshots geprüft“ hieß bisher: neu aufgenommen und angesehen. Eine unbemerkte Änderung wäre durchgerutscht.
+2. **Snackbar-Fehler seit Sprint 1 unentdeckt:** Kein Test prüfte, ob eine Meldung sichtbar *bleibt*; Robolectrics Uhr spult Wartezeiten ab, daher sah jeder Ablauf grün aus. Auf dem Gerät wäre es beim (immer noch offenen) Gerätecheck aufgefallen.
+3. **Mockup zeigte den gutmütigen Fall:** „Rezept leer“ quer war ohne Foto bzw. gescrollt gezeichnet; mit Foto lag die einzige Primäraktion unter der Falz. Erst die Robolectric-Screenshots zeigten es.
+4. **APK-Budget zu knapp gesetzt:** 1,55 MB ließ 16 KB Luft – genau eine Stufe der 16-KB-Ausrichtung der unkomprimierten Native-Lib. 10 KB Code reichten, um 588 Byte drüber zu liegen. Außerdem prüfte nichts das Budget automatisch.
+5. **Doku-Annahme statt Messung:** DESIGN.md nannte für die deaktivierte Fläche 12 % onSurface, material3 1.5 zeichnet ≈ 10 %.
+6. **Gerätecheck jetzt für drei Sprints offen** (T3 Sprint 4, Maßnahme S5-4, T4 Sprint 6).
+
+### Maßnahmen
+| # | Maßnahme | Status |
+|---|---|---|
+| 1 | CI vergleicht Screenshots (`verifyRoborazziDebug`, Diff-Bilder als Artefakt) und prüft das APK-Budget (≤ 1 600 000 Byte); lokale DoD: `testDebugUnitTest lintDebug assembleRelease verifyRoborazziDebug`. | umgesetzt (Sprint 6) |
+| 2 | Meldungen (Snackbar, liveRegion) mit angehaltener Testuhr prüfen: sichtbar nach dem Auslösen *und* noch nach z. B. 1 s. | umgesetzt für Snackbar (`FillFlowsTest.snackbarStaysReadable`) |
+| 3 | Mockups für quer immer im ungünstigsten Fall: mit Foto, langem Titel, ungescrollt, 3-Tasten-Leiste. | ab sofort (DESIGN) |
+| 4 | Größen-Budgets mit mindestens einer 16-KB-Stufe Luft festlegen. | ab sofort (PM) |
+| 5 | Gerätecheck Sprint 4–6 vor dem nächsten UI-Sprint (Liste S5-4, dazu: Snackbar über „Kochen“, Einfügen-Screen mit Tastatur hoch/quer, TalkBack auf dem Einfügen-Screen, Rezept leer quer). | offen (Nutzer) |
