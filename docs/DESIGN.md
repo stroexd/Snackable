@@ -59,7 +59,7 @@ Geprüfte Kontraste (WCAG 2.x, berechnet):
 | Pille „Entdecken“: Rand outline auf surface (Control ≥ 3) | 4.11 | 4.65 |
 | Plattform-Knöpfe: onSecondaryContainer auf secondaryContainer | 14.6 | 11.9 |
 | Plattform-Knöpfe: Fläche auf surface (der Text trägt, wie alle Tonal-Buttons) | 1.15 | 1.37 |
-| Plattform-Knopf deaktiviert: onSurface 55 % auf 10-%-Fläche (12 %) | 3.67 (3.60) | 4.94 (4.78) |
+| Plattform-Knopf deaktiviert (Tonal: onSurface 55 % auf der 12-%-Fläche, aus Screenshots gemessen) | 3.60 | 4.73 |
 | Suchfeld fokussiert: Rand + Label primary auf Karte | 4.93 | 6.57 |
 | Suchfeld: Label/Icon onSurfaceVariant auf Karte | 7.0 | 7.9 |
 | Schrittnummern: primary auf surface | 4.69 | 7.28 |
@@ -219,8 +219,6 @@ Zustände:
 - Ist das Laden fertig, wechselt der Inhalt per Crossfade 250 ms in den normalen Zustand bzw. in „Ohne Rezept“. Es gibt keine Snackbar und keinen Fokuswechsel.
 - Quer gibt es nichts Besonderes, denn ohne Foto ist der Hero nur 80 dp hoch und der Block liegt ungescrollt sichtbar (Mockup `c_rezept_laedt_quer_*`).
 
-**Ohne Rezept:** Das ist genau der Sprint-6-Fall „Beides fehlt“ (Block „Kein Rezept erkannt.“, Primär „Rezepttext einfügen“, quer in der Bar). Es gibt nichts Neues. Bei einem Platzhaltertitel lautet §4.2a entsprechend „In „TikTok-Video“ fehlen Zutaten und Schritte. …“. Das ist akzeptiert, der Titel lässt sich über „Bearbeiten“ ändern.
----
 **Ohne Rezept:** Das ist genau der Sprint-6-Fall „Beides fehlt“ (Block „Kein Rezept erkannt.“, Primär „Rezepttext einfügen“, quer in der Bar), neu ist nur die Marke auf der Kachel (§4.1). Bei einem Platzhaltertitel lautet §4.2a „In „TikTok-Video“ fehlen Zutaten und Schritte. …“. Das ist akzeptiert, der Titel lässt sich über „Bearbeiten“ ändern.
 
 Die Text-Buttons tragen das Objekt im Namen („Schritte selbst eintragen“), weil TalkBack sie auch einzeln vorliest.

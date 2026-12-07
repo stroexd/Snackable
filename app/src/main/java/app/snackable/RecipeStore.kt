@@ -111,7 +111,17 @@ class RecipeStore(
         return try { withContext(Dispatchers.IO) { writeLatest() }; true } catch (_: Exception) { false }
     }
 
-    private fun nextId(list: List<Recipe>) = (list.maxOfOrNull { it.id } ?: 0) + 1
+    /**
+     * Highest id handed out in this process. An id is never reused while a load may still be running for it: otherwise
+     * deleting a loading entry and saving the next one would give the next one the old id, and the old load would land
+     * in it (TEST Sprint 7). Loads die with the process, so the mark need not survive it. Guarded by [lock].
+     */
+    private var issued = 0L
+
+    private fun nextId(list: List<Recipe>): Long {
+        issued = maxOf((list.maxOfOrNull { it.id } ?: 0) + 1, issued + 1)
+        return issued
+    }
 
     // ---------- Sofort speichern ----------
 

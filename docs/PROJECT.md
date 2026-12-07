@@ -98,7 +98,7 @@ Leitlinie "ponytail": kleinste vollständige Lösung, keine Features auf Vorrat,
 - Given kein Netz, When ich lade, Then erscheint eine verständliche Fehlermeldung mit "Erneut versuchen".
 
 **US2 – Teilen aus anderen Apps.** Als Nutzer teile ich ein Video aus TikTok/Instagram/YouTube direkt an Snackable.
-- Given Snackable ist installiert, When ich im Share-Sheet einer anderen App "Snackable" wähle (`ACTION_SEND`, `text/plain`), Then öffnet sich der Add-Screen mit dem erkannten Link und startet automatisch.
+- Given Snackable ist installiert, When ich im Share-Sheet einer anderen App "Snackable" wähle (`ACTION_SEND`, `text/plain`), Then speichert Snackable den Link sofort (Toast „In Snackable gespeichert“), ich bleibe in der anderen App, und das Rezept lädt im Hintergrund (seit Sprint 7; vorher öffnete sich der Add-Screen). Ohne unterstützten Link: „Kein Video von TikTok, Instagram oder YouTube“, nichts wird gespeichert.
 - Given der geteilte Text enthält Link plus Begleittext ("Schau mal https://vm.tiktok.com/xyz"), Then wird nur die erste URL verwendet.
 
 **US3 – Rezept-Extraktion (ohne KI).**
@@ -289,6 +289,6 @@ Alles JVM-Unit-Tests (`app/src/test`), keine Netzwerkzugriffe, Fixtures in `src/
 - `website_recipe_plain.html` (Top-Level-Array, Instructions als String mit `<br>`, prep+cook, Bild-Array); `website_no_recipe.html` (kein Recipe, kaputtes JSON) → `null`.
 - `recipeLinks`: Social/Amazon/linktr.ee raus, „Rezept“-Zeile zuerst, max. 2; `minutes` ISO-8601.
 
-**GUI (Robolectric, `ui/FlowsTest.kt`) und Screenshots (Roborazzi → `docs/screenshots/`)** – u. a. keine Einstellungen, Suchfeld ohne Startfokus (auch im Nicht-Touch-Modus), Originalzeilen ein-/ausblenden, „Foto ändern“ startet den Photo-Picker, Thumbnail-Migration und alte JPEGs → mittiges 720-px-Quadrat als WebP, Start räumt Foto-Reste weg, Teilen öffnet den Hinzufügen-Screen, Touch-Ziele ≥ 48 dp, Löschen entfernt das Foto.
+**GUI (Robolectric, `ui/FlowsTest.kt`) und Screenshots (Roborazzi → `docs/screenshots/`)** – u. a. keine Einstellungen, Suchfeld ohne Startfokus (auch im Nicht-Touch-Modus), Originalzeilen ein-/ausblenden, „Foto ändern“ startet den Photo-Picker, Thumbnail-Migration und alte JPEGs → mittiges 720-px-Quadrat als WebP, Start räumt Foto-Reste weg, Teilen speichert sofort (`QuickSaveTest`, `QuickSaveRobustnessTest`), Touch-Ziele ≥ 48 dp, Löschen entfernt das Foto.
 
 **RecipeTest:** Mengenformat („1 ½“, „0,4“), Skalierung, `saveRecipes`/`loadRecipes`-Roundtrip (atomar) inkl. `amount = null`, Umlauten, `sourceLine`, `websiteUrl`; altes JSON ohne die neuen Felder lädt.

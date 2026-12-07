@@ -10,7 +10,8 @@ Android-App, die aus Koch-Kurzvideos (YouTube Shorts, TikTok, Instagram) ein ges
 
 ## Was die App macht
 
-- **Link teilen oder einfügen** – aus dem Share-Sheet von YouTube, TikTok, Instagram oder per Zwischenablage.
+- **Entdecken** – Kochvideos auf TikTok, Instagram oder YouTube im Browser in Snackable durchscrollen und mit „Rezept speichern“ in der Leiste sofort speichern; das Rezept lädt im Hintergrund.
+- **Link teilen oder einfügen** – Teilen aus YouTube, TikTok oder Instagram speichert mit einem Tipp, ohne die App zu verlassen; oder Link in Snackable einfügen.
 - **Fertig kochen, Foto machen** – am Ende des Kochmodus wird ein Foto vom eigenen Teller das Rezeptbild.
 - **Rezeptseite folgen** – verlinkt die Beschreibung eine Webseite („Rezept auf meinem Blog“), übernimmt Snackable deren schema.org-`Recipe` (JSON-LD) exakt.
 - **Offline-Parser** – sonst werden Zutaten und Schritte aus Titel, Beschreibung und ggf. YouTube-Untertiteln erkannt (DE/EN). Nur was wörtlich dasteht.
@@ -57,10 +58,14 @@ CI: unter *Settings → Secrets and variables → Actions* die Secrets `SNACKABL
 
 ```
 app/src/main/java/app/snackable/
-  MainActivity.kt         Share-Intent, Theme, Screen-Umschaltung
+  MainActivity.kt         Theme, Screen-Umschaltung
+  SnackableApp.kt         Application: ein RecipeStore für App, Teilen und Custom Tab
+  RecipeStore.kt          JSON-Datei-Store, Sofort-Speichern, Laden im Hintergrund, Wiederaufnahme
+  QuickSave.kt            Teilen (ShareActivity ohne UI) und „Rezept speichern“ aus dem Custom Tab (SaveReceiver)
+  CustomTab.kt, Discover.kt  Entdecken: Suchseiten im Custom Tab (ohne androidx.browser)
   BrowserMeta.kt          Instagram-Beschreibung über eine unsichtbare WebView
   SnackableViewModel.kt   Navigation, Add-Flow, Speichern, Fotos
-  data/Recipe.kt          Modell + JSON-Datei-Store (org.json)
+  data/Recipe.kt          Modell + JSON (org.json)
   extract/                Links, HTTP + Plattform-Parser, Heuristik, JSON-LD
   ui/                     Compose-Screens, gemeinsame Bausteine (Kit.kt), Foto-Store, Theme
 app/src/test/             JVM-Tests + Fixtures, Robolectric/Roborazzi, Live-Prüfung (von Hand)

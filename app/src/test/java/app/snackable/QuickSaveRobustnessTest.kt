@@ -25,7 +25,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -215,7 +214,6 @@ class QuickSaveRobustnessTest {
      * video's recipe (and downloads the old thumbnail to thumbs/<id>); the new entry stops being "lädt" too early, its own
      * load later only fills what is still empty. Repro: quick save A → delete A while loading → quick save B → A's load ends.
      */
-    @Ignore("BUG Sprint 7: id reuse after delete lets an old load write into the next saved entry; see KDoc, fix in RecipeStore (e.g. never reuse ids or match on sourceUrl in finish)")
     @Test fun loadOfADeletedEntryNeverLandsInTheNextOne() {
         val gates = mapOf(tiktok to CompletableDeferred<Loaded>(), shorts to CompletableDeferred())
         store.loader = { gates.getValue(it).await() }

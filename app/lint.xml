@@ -9,4 +9,6 @@
     <issue id="GradleDependency" severity="ignore" />
     <issue id="AndroidGradlePluginVersion" severity="ignore" />
     <issue id="NewerVersionAvailable" severity="ignore" />
+    <!-- UseKtx: core-ktx would be a new dependency for three one-line Uri/Bitmap helpers in CustomTab.kt. -->
+    <issue id="UseKtx" severity="ignore" />
 </lint>
