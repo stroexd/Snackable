@@ -96,6 +96,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -284,9 +289,11 @@ private fun FeedPager(items: List<FeedItem>, env: FeedEnv, land: Boolean) {
             item?.let { env.feed.markSeen(it.videoId) } // the repository loads more when fewer than 5 unseen are left
         }
     }
+    val zones = remember { SwipeZones() }
+    CompositionLocalProvider(LocalSwipeZones provides zones) {
     VerticalPager(
         state = pager,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().pagerSwipe(pager, zones),
         beyondViewportPageCount = 1, // previous, current, next: at most 3 WebViews
         flingBehavior = PagerDefaults.flingBehavior(pager, pagerSnapDistance = PagerSnapDistance.atMost(1)),
         key = { latest.value.getOrNull(it)?.videoId ?: "end" },
@@ -306,50 +313,83 @@ private fun FeedPager(items: List<FeedItem>, env: FeedEnv, land: Boolean) {
             }
         }
     }
+    }
+}
+
+/** Page change when the drag covers at least this share of the page height (DESIGN.md 4.7 "Wischgeste (D1)", AC 6.5-1). */
+internal const val SWIPE_DISTANCE_FRACTION = 0.15f
+
+/** Page change when the finger leaves faster than this (dp per second) in one direction. */
+internal const val SWIPE_VELOCITY_DP = 120
+
+/** A flick counts only from this distance (dp), so a twitch right after the touch slop does not page. */
+internal const val SWIPE_MIN_FLICK_DP = 24
+
+/** Where the swipe must leave a drag to something else: the landscape column while it scrolls (D1 rule 7). */
+internal class SwipeZones {
+    var pager: LayoutCoordinates? = null
+    val scrollableRails = mutableMapOf<Any, Rect>() // window coordinates
+}
+
+internal val LocalSwipeZones = staticCompositionLocalOf { SwipeZones() }
+
+/** Pure decision of D1 rule 4: [d] = start y - current y (px, up is positive), [v] = -velocity y (px/s). Returns the page offset -1, 0 or 1. */
+internal fun swipeTarget(d: Float, v: Float, height: Float, minFlickPx: Float, velocityPx: Float): Int {
+    val r = if (d > 0) 1 else if (d < 0) -1 else 0
+    return when {
+        r == 0 -> 0
+        abs(d) >= minFlickPx && v * r >= velocityPx -> r
+        abs(d) >= SWIPE_DISTANCE_FRACTION * height && v * r > -velocityPx -> r
+        else -> 0
+    }
 }
 
 /**
- * A1/A2: a vertical drag that starts on the stage (the player's WebView would swallow it) goes to the pager once it passes the
- * touch slop and is mostly vertical. Looked at in the Initial pass, before the player; taps and horizontal gestures are left alone.
+ * A1/A2/C5: a vertical drag anywhere in the feed (stage and bar) goes to the pager once it passes the touch slop and is mostly
+ * vertical. Sits on the fixed VerticalPager, not on a page: a page moves along with the drag, so its local coordinates would
+ * swallow the distance and the speed. Looked at in the Initial pass, before the player's WebView and the buttons (a drag that starts
+ * on a button pages and the button sees a cancelled press); taps and horizontal gestures are left alone. At most one page per gesture.
  */
 @Composable
-internal fun Modifier.pagerDragOnStage(pager: PagerState): Modifier {
+internal fun Modifier.pagerSwipe(pager: PagerState, zones: SwipeZones): Modifier {
     val scope = rememberCoroutineScope()
-    return pointerInput(pager) {
-    val flingSpeed = 300.dp.toPx()
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        val startPage = pager.currentPage
-        val tracker = VelocityTracker()
-        tracker.addPosition(down.uptimeMillis, down.position)
-        var total = Offset.Zero
-        var dragging = false
-        while (true) {
-            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
-            if (!change.pressed) break
-            tracker.addPosition(change.uptimeMillis, change.position)
-            val delta = change.positionChange()
-            if (!dragging) {
-                total += delta
-                if (total.getDistance() <= viewConfiguration.touchSlop) continue
-                if (abs(total.y) <= abs(total.x)) break // horizontal (seek bar etc.): the player's
-                dragging = true
-                pager.dispatchRawDelta(-total.y)
-            } else {
-                pager.dispatchRawDelta(-delta.y)
+    return onGloballyPositioned { zones.pager = it }.pointerInput(pager) {
+        val velocityPx = SWIPE_VELOCITY_DP.dp.toPx()
+        val minFlickPx = SWIPE_MIN_FLICK_DP.dp.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val inRail = zones.pager?.takeIf { it.isAttached }?.localToWindow(down.position)?.let { w -> zones.scrollableRails.values.any { w in it } } == true
+            val startPage = pager.currentPage
+            val height = size.height.toFloat()
+            val tracker = VelocityTracker()
+            tracker.addPosition(down.uptimeMillis, down.position)
+            var total = Offset.Zero
+            var applied = 0f
+            var dragging = false
+            fun follow(wanted: Float) { // one page in each direction at most
+                val next = wanted.coerceIn(-height, height)
+                pager.dispatchRawDelta(next - applied)
+                applied = next
             }
-            change.consume()
+            while (!inRail) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+                tracker.addPosition(change.uptimeMillis, change.position)
+                total += change.positionChange()
+                if (!dragging) {
+                    if (total.getDistance() <= viewConfiguration.touchSlop) continue
+                    if (abs(total.y) <= abs(total.x)) break // horizontal (seek bar etc.): the player's
+                    dragging = true
+                }
+                follow(-total.y)
+                change.consume()
+            }
+            if (dragging) {
+                val offset = swipeTarget(-total.y, -tracker.calculateVelocity().y, height, minFlickPx, velocityPx)
+                val target = (startPage + offset).coerceIn(0, pager.pageCount - 1)
+                scope.launch { pager.animateScrollToPage(target) }
+            }
         }
-        if (dragging) {
-            val v = tracker.calculateVelocity().y
-            val target = when {
-                v < -flingSpeed -> startPage + 1
-                v > flingSpeed -> startPage - 1
-                else -> pager.currentPage
-            }.coerceIn(0, pager.pageCount - 1)
-            scope.launch { pager.animateScrollToPage(target) }
-        }
-    }
     }
 }
 
@@ -398,7 +438,7 @@ private fun VideoPage(item: FeedItem, index: Int, current: Boolean, near: Boolea
     PageFrame(
         land = land,
         stage = {
-            Stage(Modifier.testTag("stage").pagerDragOnStage(pager)) {
+            Stage(Modifier.testTag("stage")) {
                 when {
                     offline -> StageMessage(
                         R.drawable.ic_cloud_off, "Keine Verbindung", "Das Video lädt, sobald du wieder online bist.", null,
@@ -502,8 +542,14 @@ private fun PageFrame(land: Boolean, stage: @Composable () -> Unit, bar: @Compos
 /** The landscape column: [top] fixed at the top, [bottom] at the bottom; when it is too tall only this column scrolls. */
 @Composable
 private fun RailColumn(top: @Composable ColumnScope.() -> Unit, bottom: @Composable ColumnScope.() -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    val scroll = rememberScrollState()
+    val zones = LocalSwipeZones.current
+    val key = remember { Any() }
+    DisposableEffect(Unit) { onDispose { zones.scrollableRails.remove(key) } }
+    BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { c ->
+        if (scroll.maxValue > 0 && c.isAttached) zones.scrollableRails[key] = c.boundsInWindow() else zones.scrollableRails.remove(key)
+    }) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
             Column(Modifier.heightIn(min = this@BoxWithConstraints.maxHeight).fillMaxWidth().padding(bottom = Spacing.sm), verticalArrangement = Arrangement.SpaceBetween) {
                 Column(content = top)
                 Column(content = bottom)
