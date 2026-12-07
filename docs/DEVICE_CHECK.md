@@ -1,4 +1,4 @@
-# Gerätetest 1 (Sprints 4–8)
+# Gerätetest (Sprints 4–8b)
 
 Gesammelter Gerätecheck nach UI-DoD (PROJECT.md §5) für alles, was Robolectric nicht sehen kann. Grundlage: Retro-Maßnahmen S5-4 und S6-5, Entscheidungen `docs/vision/entscheidungen.md` §4, Design-Freigabe Sprint 7 (Punkt 9), `docs/vision/entscheidung_feed.md` §5 und die Freigabe Sprint 8 (A1–A4).
 
@@ -59,3 +59,22 @@ Symbol „Embed-Spike“ öffnen (nur noch Instagram, Ansicht „Reel“ und „
 34. Reel: lädt das oEmbed, spielt das Reel nach einem Tipp?
 35. Profil (`chefkoch`): Spielt das Profil-Embed Reels **inline ohne Login**, oder führt ein Tipp auf `/accounts/login`? Statuszeile notieren.
 36. „Log kopieren“ und den Text mitschicken.
+
+## H. Gerätetest 2 (Sprint 8b)
+
+Nach Gerätetest 1 geändert: TikTok startet jetzt stumm und schaltet beim Bereit den Ton ein, YouTube-Listen kommen schneller, alle Creator gleich am Anfang, leichteres Wischen, Instagram ist im Feed, ein Vorschaubild statt leerer Bühne. Bitte die **neue Debug-APK** installieren (über die alte drüber). Zum Zählen hilft das Feed-Log (H10).
+
+37. **YouTube (G1):** Spielt ein YouTube-Video von selbst und mit Ton? Bei 10 YouTube-Videos: wie viele spielen, wie oft kommt die Karte „Video spielt nicht“?
+38. **TikTok (G2):** Spielt es nach dem Wischen von selbst **mit Ton** (ohne Tippen)? Sind die Nachbarvideos still? Wie oft kommt die Karte „Video spielt nicht“?
+39. **Instagram (G3):** Kommen Instagram-Seiten (unten steht „Instagram · @chefkoch“ und „Tippe aufs Video zum Abspielen“)? Startet ein Tipp aufs Video das Reel mit Ton? Hört der Ton beim Wegwischen **sofort** auf? Erscheint auf der Bühne nie eine Anmeldeseite? Tipp auf den Profilnamen in der Instagram-Karte: öffnet sich die Instagram-App oder der Browser (nicht die Seite in Snackable)? „Rezept speichern“ bei 4 Reels: wie viele bekommen ein Rezept?
+40. **Wischen (G4):** Blättert ein leichter Wisch über etwa ein Sechstel des Bildschirms? Ein kurzer, schneller Flick? Auch, wenn du auf der Leiste unten (Name, „Rezept speichern“) anfängst – ohne dass dabei gespeichert wird? Geht ein Tipp (Pause/Play) weiter, und das Seitwärtsziehen der TikTok-Fortschrittsleiste?
+41. **Vielfalt (G5):** Wie viele verschiedene Creator auf den ersten 10 Seiten? Sind unter den ersten 6 Seiten YouTube, TikTok und Instagram?
+42. **Menge (G6):** 3 Minuten zügig wischen: erscheint „Alles gesehen“?
+43. **Laden (G7):** Ist sofort ein Vorschaubild da (bei YouTube und TikTok; Instagram hat keins)? Wie oft steht „Video lädt…“ länger als 3 s? Nach „Video spielt nicht“ → „Erneut versuchen“: lädt es dann?
+44. **Rest aus Gerätetest 1 (G9):** Punkte 23–33f oben noch einmal, soweit nicht schon in 37–43 enthalten (vor allem 26, 27, 29, 31, 33, 33c–33f).
+45. **Feed-Log kopieren und mitschicken (G8)** – direkt nach dem Feed-Test, die Snackable-App dazwischen **nicht** aus der Liste der letzten Apps wegwischen (sonst ist das Log leer):
+    1. Home-Taste, dann das Symbol **„Embed-Spike“** öffnen (zweites Symbol, nur in der Debug-App).
+    2. Unter dem Video-Fenster auf den Reiter **„Feed-Log“** tippen (falls nicht sichtbar: etwas nach unten scrollen).
+    3. **„Log kopieren“** tippen.
+    4. Den Text in deine Nachricht einfügen (lange tippen → „Einfügen“) und mitschicken. Er enthält nur, welche Videos wie schnell geladen haben, Fehlercodes und Ladezeiten der Listen, keine persönlichen Daten.
+
