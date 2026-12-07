@@ -62,6 +62,21 @@ Ergebnis: C1–C4, T1, T2 erledigt; 115 Tests grün, Lint ohne Befund, CI grün,
 
 Ergebnis: C1–C4, T1–T3 erledigt. 155 Tests grün (+40; 14 absichtlich falsche Varianten des Produktcodes machen je mindestens einen Test rot), Lint ohne Befund, 25 neue Screenshots; bestehende Screenshots nur im Farbton geändert, dazu „Rezept laden“ deaktiviert kräftiger. TEST fand und PM behob: Snackbars verschwanden nach wenigen Frames statt nach ~4 s (schon seit „Rezept gespeichert“ – der Effekt setzte seinen eigenen Schlüssel zurück, bevor er zeigte); Rezept leer quer: „Rezepttext einfügen“ lag unter der Falz → in die Bar wie „Kochen“. Release-APK 1 550 588 Byte (+16 KB: ~10 KB Dex, Rest 16-KB-Ausrichtung der unkomprimierten `libandroidx.graphics.path.so`). Nutzerentscheidung: Budget ≤ 1,6 MB.
 
+**Vision „Snack-Feed“ (Nutzer, 07.12.2026):** „Ich möchte Instagram, YouTube Shorts oder TikTok gar nicht mehr öffnen, sondern auf die Kurzvideos mit Essensbezug direkt in Snackable zugreifen und scrollen können wie in diesen Apps, und sofort per Klick das Rezept speichern.“ Der Nutzer stellt keine Rückfragen-Runden mehr: offene Punkte entscheidet ein unabhängiger Entscheider-Agent (`docs/vision/entscheidungen.md`), Recherche in `docs/vision/youtube.md` und `docs/vision/tiktok_instagram_markt.md`.
+- Befund: Fremde Kurzvideos in der App *abspielen* geht offiziell (YouTube IFrame, TikTok `player/v1`, Instagram oEmbed ohne Token). Einen Entdecken-Feed nach Thema gibt es ohne Backend/Key bei keiner Plattform; ein In-App-Feed fremder TikTok-/Instagram-Videos ginge nur mit Regelbruch (Scraping). Daher: Entdecken im echten Browser (Custom Tab) mit „Rezept speichern“-Knopf, plus eigener Feed der gespeicherten Rezepte.
+- Roadmap: **S7** Entdecken + Sofort speichern (+ Embed-Spike im Debug-Build) → **Gerätetest 1** (S4–S7) → **S8** Mein Snack-Feed → Gerätetest 2. **S9** YouTube-Entdecken-Feed mit Data-API-Key: Backlog, nur wenn der Nutzer von sich aus einen Key als Build-Secret liefert (Quota 100 Suchen/Tag gesamt, 30-Tage-Refresh, Policy „core experience“).
+- Vor einem Store-Release Pflicht: Rechtsprüfung der heutigen Abrufwege (Instagram `og:description` per unsichtbarer WebView, YouTube Watch-Seite/`timedtext`).
+
+**Sprint 7 (07.12.2026): Entdecken + Sofort speichern.** Ziel: Kurzvideos im echten Browser durchscrollen und mit einem Tipp speichern, ohne Snackable oder den Browser zu verlassen.
+
+| ID | Rolle | Aufgabe | Akzeptanz |
+|---|---|---|---|
+| D1 | DESIGN | Spec + Mockups: Entdecken-Screen (Suchfeld „Rezept“, drei Plattform-Knöpfe), Bibliothek-Kachel „Lädt…“ / „Ohne Rezept“, Toast-Texte | Entscheider gibt frei |
+| C1 | CODE-A | Sofort-Speichern: Eintrag mit Link sofort dauerhaft, Laden danach im App-Prozess; nach Prozesstod wieder aufnehmen; kanonische Video-ID, „Schon gespeichert“; Einstieg per Custom-Tab-Aktion und Teilen (Toast, kein Screen) | Unit-/Robolectric-Tests |
+| C2 | CODE-B | Entdecken-Screen, Custom Tab per Intent-Extras (ohne `androidx.browser`), Aktionsknopf „Rezept speichern“, Kachel-Zustände, Debug-Screen „Embed-Spike“ (YouTube/TikTok/Instagram je ein Embed) | Screenshots |
+| T1 | TEST | AC 1–6 aus `docs/vision/entscheidungen.md` §4 S7, Roborazzi, APK ≤ 1,6 MB, keine neue Abhängigkeit | grün |
+| T2 | Nutzer | Gerätetest 1: Checkliste S4–S7 + Spike (siehe `docs/DEVICE_CHECK.md`) | offen |
+
 **Offen:**
 - Instagram-Weg über die WebView mit mehreren echten Reels auf dem Gerät nachmessen (Trefferquote, Dauer); der Live-Lauf `LiveLinksTest` kann ihn nicht prüfen, weil er ohne Android läuft.
 - linktr.ee-/Link-Sammlungen als Zwischenschritt zur Rezeptseite auflösen (derzeit bewusst ausgefiltert, siehe Out of Scope).
