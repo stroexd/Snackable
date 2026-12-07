@@ -44,8 +44,15 @@ Bibliothek → Pille „Snack-Feed“. Jeweils hell/dunkel, hoch und quer.
 29. Pausiert die Wiedergabe beim Wechsel in eine andere App, bei Bildschirm aus und beim Zurück zur Bibliothek? Bei Rückkehr steht der Feed am selben Video? Läuft nie Ton im Hintergrund?
 30. Stumm-Schalter: gilt für die folgenden Videos der Sitzung, Zustand hell/dunkel erkennbar?
 31. Flugmodus: Feed öffnen → „Keine Verbindung“ mit „Erneut versuchen“. Mitten im Feed Flugmodus an: Seite zeigt „Keine Verbindung“, „Rezept speichern“ ausgegraut; Flugmodus aus: lädt von selbst. Video nicht verfügbar → „Im Original öffnen“ öffnet das Video.
-32. Akku und Wärme nach 10 Minuten Feed? Wie lange bleibt die Bühne leer, bis der Player bereit ist (Entscheidung Thumbnail ja/nein)?
+32. Akku und Wärme nach 10 Minuten Feed – und nachdem die App mit offenem Feed 30 min im Hintergrund lag? Wie lange bleibt die Bühne leer, bis der Player bereit ist (Entscheidung Thumbnail ja/nein)?
 33. TalkBack: Ansage des neuen Videos beim Seitenwechsel, Aktionen „Nächstes/Vorheriges Video“, „Gespeichert“ wird vorgelesen, kein Autoplay (Player über seine Play-Taste starten).
+
+33a. Langsames Netz: Erscheint der Feed nach spätestens ca. 20 s, statt dauerhaft „Videos werden geladen…“ zu zeigen?
+33b. WLAN mit Anmeldeseite (Hotel, Bahn), noch nicht angemeldet: zeigt der Feed „Keine Verbindung“? Nach Anmeldung + „Erneut versuchen“ kommen auch TikTok-Videos?
+33c. 10× schnell hintereinander wischen: nie doppelter Ton, nichts hängt?
+33d. Video lädt noch (Spinner), sofort Home drücken: startet es im Hintergrund **nicht** mit Ton?
+33e. Drehen, während ein Video spielt: kein doppelter Ton, Feed bleibt am selben Video?
+33f. Feed bei 200 % Schrift, hoch und quer: Leiste wächst, Bühne bleibt ohne Anschnitt?
 
 ## G. Embed-Spike (nur Debug)
 Symbol „Embed-Spike“ öffnen (nur noch Instagram, Ansicht „Reel“ und „Profil“):
