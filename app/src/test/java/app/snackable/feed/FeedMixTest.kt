@@ -109,14 +109,17 @@ class FeedMixTest {
         assertFalse(out.any { it.key in skip })
     }
 
-    @Test fun `curated list holds 17 youtube, 17 tiktok and the instagram creators with their 4 start reels`() {
+    @Test fun `curated list holds 17 youtube, 17 tiktok and the K1 instagram creators with at least 50 reels`() {
         val all = parseCreators(File("src/main/assets/creators.json").readText())
         assertEquals(17, all.count { it.platform == Platform.YOUTUBE })
         assertEquals(17, all.count { it.platform == Platform.TIKTOK })
         val insta = all.filter { it.platform == Platform.INSTAGRAM }
-        assertEquals(listOf("chefkoch"), insta.map { it.id })
-        assertEquals(listOf("Dgpzt0RRZ1K", "DgpG6nzg1m4", "Dgm6YBlRlGj", "DgiLEtUhU61"), insta[0].reels)
-        assertEquals(35, all.size) // the "hinweis" entry with the format is no creator
+        assertTrue(insta.size >= 8) // K1: mindestens 8 Creator
+        val codes = insta.flatMap { it.reels }
+        assertTrue(codes.size >= 50) // K1: zusammen mindestens 50 Reels
+        assertEquals(codes.size, codes.toSet().size)
+        assertTrue(insta.all { c -> c.reels.isNotEmpty() && !c.id.startsWith("@") })
+        assertEquals(34 + insta.size, all.size) // the "hinweis" entry with the format is no creator
         assertFalse(all.any { it.platform == Platform.YOUTUBE && it.name == "Fitnesskoch Tim" })
         assertTrue(all.filter { it.platform == Platform.YOUTUBE }.all { it.playlist == "UUSH" + it.id.drop(2) })
         assertEquals(all.size, all.map { it.key }.toSet().size)
