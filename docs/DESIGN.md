@@ -66,6 +66,22 @@ Geprüfte Kontraste (WCAG 2.x, berechnet):
 \* Spinner auf Pastell: hell primary #D03812 auf den sechs Tönen 3.80–4.24 (min. #FFD9D9), dunkel #FF7A55 5.47–5.87 (min. #3A2721). Alle liegen über 3 (Control).
 Alle Textpaare ≥ 4.5, Controls ≥ 3. Unter 3 liegen nur Flächen ohne Informationsgehalt, die Text oder Rand tragen. Nach der Umsetzung aus den Roborazzi-Screenshots nachmessen (Retro S5-3), besonders die deaktivierten Tonal-Knöpfe: material3 kann die Tonal-Fläche anders als die Filled-Fläche zeichnen.
 
+**Kontraste Sprint 8b** (WCAG 2.x, berechnet aus Theme.kt mit der Formel aus WCAG 2.1 „relative luminance“; Plakette als Mischung `#17110D` α 0,85 über dem ungünstigsten Poster-Pixel):
+| Paar | Hell | Dunkel |
+|---|---|---|
+| Instagram-Hinweis + Icon: onSurface auf surface (Leiste) | 16.7 | 16.2 |
+| Plattformzeile „Instagram · @handle“: onSurfaceVariant auf surface | 6.6 | 8.8 |
+| Plakette über weißem Poster (`#3A3531`): Text „Video lädt…“ `#C2AE9F` / Spinner `#FF7A55` | 5.68 / 4.71 | gleich (Bühne) |
+| Plakette über gelbem Poster `#FFD400` (`#3A2E0B`): Text / Spinner | 6.25 / 5.18 | gleich |
+| Plakette über schwarzem Poster (`#140E0B`): Text / Spinner | 8.97 / 7.44 | gleich |
+| Karte: Titel `#F7EDE6` auf Bühne `#17110D` | 16.2 | gleich |
+| Karte: Text und Hinweis `#C2AE9F` auf Bühne | 8.8 | gleich |
+| Karte: Text-Button „Im Original öffnen“ `#FF7A55` auf Bühne | 7.28 | gleich |
+| Karte: Tonal „Erneut versuchen“ `#F7EDE6` auf `#3A2A21` | 11.9 | gleich |
+| Tonal-Fläche `#3A2A21` gegen Bühne (Control-Grenze; der Text trägt, wie Sprint 8) | 1.37 | gleich |
+
+Zum Vergleich: mit α 0,72 läge der Spinner über weißem Poster bei 2.91 (< 3), deshalb 0,85. Die Instagram-Karte (weiß, fremd) gegen die Bühne: 18.7, keine Vorgabe nötig.
+
 Alle Text-Paare ≥ 4.5:1 (große Schrift ≥ 3:1), Controls ≥ 3:1. Abgehakte Zutaten: 50 % Deckkraft + Durchstreichung – nie nur blasser.
 
 **Dynamic Color: aus.** Begründung: (1) Die Palette ist auf Essensfotos abgestimmt – Wallpaper-Farben (oft Orange/Rot/Lila) würden mit Thumbnails kollidieren oder Lila einschleusen. (2) Der Akzent trägt Bedeutung (abgehakt, skaliert, aktiv); eine zufällige Hue schwächt das. (3) Kleine App, eine Identität – Wiedererkennung schlägt Personalisierung. Hell/Dunkel folgt trotzdem dem System.
@@ -280,7 +296,7 @@ Entfällt (Runde 2): ohne KI gibt es keinen Schlüssel und nichts einzustellen. 
 
 ### 4.7 Snack-Feed
 
-Ein Stack-Screen über der Bibliothek, `Screen.Feed`. Er bietet einen vertikalen Pager mit einem Video pro Bildschirm, gemischt aus YouTube und TikTok, ohne Anmeldung. Er besteht aus zwei Teilen: der **Bühne** mit dem offiziellen Player und der **Leiste** mit Zurück, Creator, Plattform und Aktionen. **Hochkant gibt es keine Top-Bar** (Freigabe A1): Der Player reicht bis zum Rand, der Titel „Snack-Feed“ bleibt für TalkBack als `paneTitle` erhalten.
+Ein Stack-Screen über der Bibliothek, `Screen.Feed`. Er bietet einen vertikalen Pager mit einem Video pro Bildschirm, gemischt aus YouTube, TikTok und Instagram (seit Sprint 8b), ohne Anmeldung. Er besteht aus zwei Teilen: der **Bühne** mit dem offiziellen Player und der **Leiste** mit Zurück, Creator, Plattform und Aktionen. **Hochkant gibt es keine Top-Bar** (Freigabe A1): Der Player reicht bis zum Rand, der Titel „Snack-Feed“ bleibt für TalkBack als `paneTitle` erhalten.
 
 Bühne und Leiste bilden zusammen eine Pager-Seite und gleiten gemeinsam, wie in den Original-Apps. **Wischen geht auch auf dem Video selbst** (A2, siehe „Pager und Wiedergabe“).
 
@@ -303,7 +319,7 @@ Nichts von Snackable wird über die Fläche des Players gezeichnet: kein Text, k
 **Regel (alle Größen):** `bühneH = verfügbareHöhe − Leiste` (die Leiste wird gemessen, sie wächst mit der Schrift), `bühneB = min(Breite, bühneH · 9/16)`. Bleiben links und rechts zusammen **weniger als 16 dp** übrig, nimmt die Bühne die **volle Breite** ein, und der Player gleicht den Rest von höchstens 1 % selbst mit Letterbox aus (Referenz: 407 → 412 × 723 statt 380 × 675, +15 % Fläche; mit Gesten-Navigation 412 × ~732). Bleibt mehr Rand, ist `bühneH = bühneB · 16/9`, und der Rest verteilt sich gleich ober- und unterhalb der Bühne. Die Leiste klebt immer direkt unter der Bühne. Bei 200 % Schrift wird die Leiste rund 170 dp hoch, die Bühne etwa 344 × 613. Kleiner wird nichts, es gibt kein Scrollen.
 
 **Leiste, Zeile A (48):**
-- ganz links **Zurück** (Icon-Button 48, „Zurück“; ersetzt die frühere Top-Bar), dann der Creator-Block (`weight 1`): Name `titleMedium` `onSurface`, **einzeilig mit Ellipse**, darunter `bodySmall onSurfaceVariant` „YouTube“ bzw. „TikTok · @handle“.
+- ganz links **Zurück** (Icon-Button 48, „Zurück“; ersetzt die frühere Top-Bar), dann der Creator-Block (`weight 1`): Name `titleMedium` `onSurface`, **einzeilig mit Ellipse**, darunter `bodySmall onSurfaceVariant` „YouTube“ bzw. „TikTok · @handle“ bzw. „Instagram · @handle“. Auf Instagram-Seiten folgt eine dritte Zeile mit dem Tipp-Hinweis (siehe „Sprint 8b – Instagram-Seite“), Zeile A wird dort 57 hoch.
 - rechts zwei Icon-Buttons (48, Icon 24 `onSurface`): **Stumm** (`volume_up` / `volume_off`) und **Im Original öffnen** (`open_in_new`). Der Endabstand beträgt 8, damit das letzte Icon optisch bündig mit dem Knopf darunter abschließt.
 - Plattform nur als Wort, ohne Logo und ohne Markenfarbe (Regel aus Sprint 7).
 
@@ -329,9 +345,9 @@ Nichts von Snackable wird über die Fläche des Players gezeichnet: kein Text, k
 ### Pager und Wiedergabe (Sicht DESIGN; Technik siehe Entscheidung §2)
 - `VerticalPager`, eine Seite pro Bildschirm, Einrasten mit Fling (eine Seite pro Wisch), kein Vorschau-Anschnitt der nächsten Seite, `beyondViewportPageCount = 1` (≤ 3 WebViews).
 - Es spielt nur die Seite, die zu mehr als 50 % sichtbar ist. Beim Verlassen des Feeds, beim Seitenwechsel und bei `ON_PAUSE` (App im Hintergrund, Bildschirm aus) pausiert die Wiedergabe. Nur der vorige, aktuelle und nächste Eintrag haben eine WebView (höchstens 3, auch mitten im Wisch). Eine Pause-Anzeige von Snackable gibt es nicht, der Player zeigt seine eigene.
-- Ton ist **an** (Entscheidung 5). Der Stumm-Schalter gilt für die Sitzung (Prozess) und wird sofort per Player-API auf alle ≤ 3 Player angewendet.
+- Ton ist **an** (Entscheidung 5). Der Stumm-Schalter gilt für die Sitzung (Prozess) und wird sofort per Player-API auf alle ≤ 3 Player angewendet. Instagram hat keine Player-API: Dort gibt es keinen Stumm-Schalter (Sprint 8b, D2).
 - Ein Tipp auf den Player gehört dem Player (Pause/Play über seine eigene UI). Snackable fängt keine Tipps auf der Bühne ab.
-- **Wischen auf der Bühne (A2, Pflicht):** Der Pager fängt vertikale Drags auf der Bühne ab, sobald der Touch-Slop überschritten ist und die Bewegung überwiegend vertikal ist (`PointerEventPass.Initial`, also vor der WebView). Taps und horizontale Gesten (TikTok-Seek, YouTube-Steuerung) bleiben beim Player. Die Geste ist unsichtbar und zeichnet nichts über den Player. Im Gerätetest wird gemessen, *wie gut* das klappt, nicht *ob*.
+- **Wischen (A2, Pflicht; seit Sprint 8b am Pager, gilt auf Bühne und Leiste):** Schwellen und Regeln siehe „Sprint 8b – Wischgeste (D1)“. Taps und horizontale Gesten (TikTok-Seek, YouTube-Steuerung) bleiben beim Player. Die Geste ist unsichtbar und zeichnet nichts über den Player.
 - **TalkBack:** Bei aktiver Touch-Exploration startet nichts von selbst, der Player startet über seine eigene Play-Taste. Eine zuvor gestartete Seite pausiert beim Wegwischen trotzdem.
 
 ### Knopf „Rezept speichern“ – Zustände
@@ -356,9 +372,9 @@ Seiten-Zustände betreffen ein Video und liegen auf der Bühne. Die Leiste ist s
 |---|---|---|---|
 | 1 | **Spielt** (normal) | Player auf der Bühne, Leiste mit „Rezept speichern“ | `b_feed_*` |
 | 2 | **Gespeichert** | wie 1, Knopf Tonal „Gespeichert“ ✓. Im Mockup ist zusätzlich Stumm an: Die Scheibe `secondaryContainer` 40 dp liegt hinter `volume_off`, der Player zeigt sein eigenes Stumm-Symbol | `c_feed_gespeichert_*` |
-| 3 | **Video lädt** (Player noch nicht `onReady` bzw. `onPlayerReady`) | leere Bühne mit Spinner 32 dp mittig, **kein Thumbnail** (Freigabe 2). Leiste vollständig, Speichern geht schon. Erst ab 1 s ohne Ready erscheint unter dem Spinner `bodyLarge` „Video lädt…“, damit es nicht bei jedem Wisch blitzt | (wie 4, ohne Text) |
+| 3 | **Video lädt** (Player noch nicht bereit: YouTube `onReady`, TikTok `onPlayerReady`, Instagram erste `MEASURE`) | **Seit Sprint 8b mit Poster** (ersetzt „kein Thumbnail“, Freigabe 2; Entscheidung §6.4 Nr. 2): Poster des Videos auf der Bühne, darüber mittig die Plakette mit Spinner 32, ab 1 s ohne Ready zusätzlich `bodyLarge` „Video lädt…“. Ohne Poster (Instagram, Poster fehlt oder lädt nicht) wie bisher: leere Bühne, Spinner, Text ab 1 s. Leiste vollständig, Speichern geht schon. Details: „Sprint 8b – Poster und Karte (D3)“ | ASCII D3-a |
 | 4 | **Feed lädt** (noch kein Video) | Bühne mit Spinner 32 + `bodyLarge` „Videos werden geladen…“. Leiste als Skelett (Name 150 × 14, Plattform 72 × 10, Knopf-Pille, alles `surfaceContainerHigh`). Keine Icon-Buttons. Das erste Video erscheint, **sobald eine Quelle liefert**, nicht erst nach allen sechs | `f_feed_laedt_*` |
-| 5 | **Video nicht verfügbar** (YouTube `onError` 100/101/150/153, TikTok `onPlayerError`) | Bühne mittig, Rand 32 (quer 16): Icon `videocam_off` 40 `onSurfaceVariant` · 12 · `titleLarge` „Video nicht verfügbar“ · 12 · `bodyLarge onSurfaceVariant` Text · 12+4 · Tonal-Pille 48 „Im Original öffnen“ (Icon `open_in_new` 18) · 12 · `bodySmall` „Wisch weiter zum nächsten Video.“. **Quer** ohne die Pille, weil die Spalte schon „Im Original öffnen“ mit Beschriftung hat. Der Hinweis lautet dann „Öffne es im Original oder wisch weiter.“. „Rezept speichern“ bleibt aktiv (Freigabe 4) | `d_video_fehler_*` |
+| 5 | **Video spielt nicht** (seit Sprint 8b **eine** Karte für Player-Fehler – YouTube `onError` 100/101/150/153, TikTok `onPlayerError`, Fehler der Hauptseite – **und** für 15 s ohne Ready; ersetzt „Video nicht verfügbar“) | Bühne mittig, Rand 32 (quer 16): Icon `videocam_off` 40 · Titel · Text · Tonal „Erneut versuchen“ · Text-Button „Im Original öffnen“ (quer ohne) · Hinweis. Maße, Texte, Zustände: „Sprint 8b – Poster und Karte (D3)“. „Rezept speichern“ bleibt aktiv (Freigabe 4) | ASCII D3-b, D3-c |
 | 6 | **Keine Verbindung** (Video bekannt, Player lädt nicht, Gerät offline) | Bühne wie 5: Icon `cloud_off` · „Keine Verbindung“ · „Das Video lädt, sobald du wieder online bist.“ · Tonal „Erneut versuchen“ (Icon `refresh`, quer ohne Icon). Kommt die Verbindung zurück, lädt die Seite **von selbst** neu. „Rezept speichern“ ist deaktiviert (Freigabe 3), „Im Original öffnen“ bleibt | `e_offline_*` |
 | 7 | **Keine Verbindung, kein Video** (offline, kein Cache) | ganzseitig wie 8, Titel „Keine Verbindung“, Text „Der Snack-Feed braucht Internet. Deine Rezepte in der Bibliothek gehen auch offline.“, **Primär** Filled „Erneut versuchen“ (56, volle Breite, höchstens 400) | (Aufbau wie `g_*`) |
 | 8 | **Feed gerade nicht verfügbar** (alle Quellen gescheitert, online) | Oben Zurück + „Snack-Feed“ (48). Block vertikal zentriert, Rand 16, höchstens `contentMaxWidth`: `headlineMedium` Titel · 12 · `bodyLarge onSurfaceVariant` Text · 16 · `bodyLarge onSurfaceVariant` Teilen-Hinweis · 24 · **Primär** Filled „Zur Bibliothek“ (56). **Quer** zweispaltig: links Titel + Text, rechts Hinweis + Knopf, damit alles ungescrollt passt. Kein „Erneut versuchen“ (Freigabe 5) | `g_nicht_verfuegbar_*` |
@@ -380,19 +396,22 @@ TalkBack hört das Ergebnis trotzdem (§6). AC 2 ist entsprechend gefasst (Freig
 | Pille Bibliothek | Snack-Feed |
 | Titel (quer in der Spalte, Ganzseiten-Zustände) | Snack-Feed |
 | Knopf | Rezept speichern · Gespeichert · Schon gespeichert |
-| Plattformzeile | YouTube · TikTok · @{handle} (z. B. „TikTok · @leakocht“) |
+| Plattformzeile | YouTube · TikTok · @{handle} · Instagram · @{handle} (z. B. „TikTok · @leakocht“, „Instagram · @chefkoch“) |
+| Instagram-Hinweis (Leiste, Sprint 8b) | Tippe aufs Video zum Abspielen |
 | Quer, Text-Button | Im Original öffnen |
 | Feed lädt | Videos werden geladen… |
 | Video lädt (ab 1 s) | Video lädt… |
-| Fehler Titel / Text | Video nicht verfügbar / Der Creator erlaubt das Abspielen hier nicht, oder das Video wurde entfernt. |
-| Fehler quer, Text | Es darf hier nicht abgespielt werden oder wurde entfernt. |
-| Fehler Knopf / Hinweis | Im Original öffnen / Wisch weiter zum nächsten Video. (quer: Öffne es im Original oder wisch weiter.) |
+| Karte Titel (Sprint 8b) | Video spielt nicht |
+| Karte Text hoch | Es lädt gerade nicht, wurde entfernt, oder der Creator erlaubt das Abspielen hier nicht. |
+| Karte Text quer | Es lädt gerade nicht oder darf hier nicht laufen. |
+| Karte Knöpfe | Erneut versuchen · Im Original öffnen (quer nur „Erneut versuchen“) |
+| Karte Hinweis | Wisch weiter zum nächsten Video. (quer: Öffne es im Original oder wisch weiter.) |
 | Offline Seite | Keine Verbindung / Das Video lädt, sobald du wieder online bist. / Erneut versuchen |
 | Offline ohne Video | Keine Verbindung / Der Snack-Feed braucht Internet. Deine Rezepte in der Bibliothek gehen auch offline. / Erneut versuchen |
-| Alle Quellen aus | Feed gerade nicht verfügbar / YouTube und TikTok liefern gerade keine Videos. Probier es später noch einmal. / Speichern geht trotzdem: Tippe in TikTok, Instagram oder YouTube bei einem Video auf „Teilen“ und wähle Snackable. / Zur Bibliothek |
+| Alle Quellen aus | Feed gerade nicht verfügbar / YouTube, TikTok und Instagram liefern gerade keine Videos. Probier es später noch einmal. / Speichern geht trotzdem: Tippe in TikTok, Instagram oder YouTube bei einem Video auf „Teilen“ und wähle Snackable. / Zur Bibliothek |
 | Ende | Alles gesehen / Neue Videos kommen, sobald die Creator welche hochladen. / Bis dahin: Tippe in TikTok, Instagram oder YouTube bei einem Video auf „Teilen“ und wähle Snackable. / Zur Bibliothek |
 | Toast Fehler | Speichern fehlgeschlagen – ist der Speicher voll? |
-| TalkBack (siehe §6) | Stumm · Im Original öffnen auf {Plattform} · Video {n}: {Creator}, {Plattform} · Nächstes Video · Vorheriges Video · Video lädt · Snack-Feed wird geladen · Zurück |
+| TalkBack (siehe §6) | Stumm · Im Original öffnen auf {Plattform} · Video {n}: {Creator}, {Plattform} · Video {n}: {Creator}, Instagram. Zum Abspielen aufs Video doppeltippen. · Nächstes Video · Vorheriges Video · Video lädt · Snack-Feed wird geladen · Zurück · Erneut versuchen |
 
 ### Toasts (System-Toast, `Toast.LENGTH_SHORT`, final)
 | Anlass | Text |
@@ -405,6 +424,247 @@ TalkBack hört das Ergebnis trotzdem (§6). AC 2 ist entsprechend gefasst (Freig
 „Öffne zuerst ein Video“ entfällt, weil es keinen Custom Tab mehr gibt. **Im Feed gibt es beim Speichern keinen Toast.** Die Rückmeldung zeigt der Knopf selbst (§4.7, Freigabe 1). Nur der seltene Fehler `FAILED` erscheint als Toast.
 
 Kein Punkt am Ende. „Ist ein Video“ heißt `detectPlatform(url) != null` (Links.kt). Android ab 12 zeigt das App-Icon neben dem Text, deshalb steht „Snackable“ nur in der ersten Meldung.
+
+### Sprint 8b – Wischgeste (D1)
+
+**Entscheidung: Die Startwerte bleiben – 15 % der Seitenhöhe oder 120 dp/s, mit Richtungsprüfung. Dazu kommt eine Mindeststrecke von 24 dp für den Flick.** Die Geste sitzt am `VerticalPager` (ein Knoten, der beim Wischen nicht mitrutscht) und gilt auf Bühne und Leiste gleich.
+
+**Begründung (Vergleich):**
+
+| Referenz | Seite wechselt bei langsamem Ziehen ab | Flick wechselt ab | Quelle |
+|---|---|---|---|
+| Compose `PagerDefaults.flingBehavior` (unser Stand Sprint 8) | 50 % (`snapPositionalThreshold`) | 400 dp/s (`MinFlingVelocityDp`) | Compose Foundation |
+| unsere Bühnen-Geste Sprint 8 | > 50 % (über `currentPage`) | 300 dp/s, Geschwindigkeit wegen der mitrutschenden Seite etwa halbiert gemessen (Befund 3a) | Code |
+| Android `ViewPager` (klassisch) | ≈ 50 % | 400 dp/s **und** mindestens 25 dp Strecke (`MIN_DISTANCE_FOR_FLING`) | AOSP |
+| RecyclerView `PagerSnapHelper` (Basis vieler Reels-artiger Feeds) | 50 % (nächste Mitte) | Systemwert `ViewConfiguration.getScaledMinimumFlingVelocity` = 50 dp/s | AOSP |
+| TikTok, Instagram Reels (Eindruck von Hand, **nicht gemessen**) | etwa ein Fünftel bis ein Viertel der Höhe | schon ein kurzer, leichter Flick über 1–2 cm | – |
+
+- „Sehr dolle wischen“ kam aus 50 % Strecke plus halbierter Geschwindigkeit. Die Original-Apps blättern schon bei einem kurzen Flick, das ist das Gefühl, das der Nutzer erwartet.
+- **120 dp/s** liegt zwischen dem Systemwert 50 dp/s (zu nervös: ein Finger, der beim Loslassen leicht nachrutscht, würde blättern) und den 400 dp/s der Pager-Vorgabe (zu schwer, das war der Befund). Ein bewusster kurzer Flick liegt deutlich über 300 dp/s, eine ruhige Korrektur des Fingers unter 100 dp/s.
+- **15 %** sind auf der Referenz (Seite hoch 835 dp) 125 dp, rund 2 cm auf einem 6,7-Zoll-Gerät, also das „Sechstel“ aus G4. Quer (Seite 388 dp) sind es 58 dp. Weniger als 15 % macht versehentliches Blättern beim Tippen-und-leicht-Ziehen auf der Leiste wahrscheinlich, mehr nähert sich wieder dem Befund.
+- **Neu: 24 dp Mindeststrecke für den Flick** (= `Spacing.lg`, wie die 25 dp des klassischen `ViewPager`). Ohne sie würde ein Zucken direkt nach dem Touch-Slop (8 dp) mit kurzer Spitze über 120 dp/s schon blättern. Der AC-Test (Flick über 10 % ≈ 84 dp) ist davon nicht betroffen.
+- Der Gerätetest (G4) misst, ob das passt. Die Werte stehen als Konstanten an einer Stelle, damit eine Korrektur eine Zeile ist.
+
+**Regeln (für C5, wörtlich umsetzen):**
+1. `H` = Höhe einer Pager-Seite in px (hoch: Bühne + Leiste ohne System-Leisten; quer: Bühnenhöhe).
+2. Gemessen wird in den Koordinaten des Pagers (er bewegt sich nicht). `d` = Startpunkt.y − aktuelle y (positiv = Finger nach oben = nächstes Video). `v` = −`VelocityTracker`-Geschwindigkeit y beim Loslassen (positiv = nach oben). `r` = Vorzeichen von `d`.
+3. Die Geste beginnt erst nach dem Touch-Slop und nur, wenn `|Δy| > |Δx|` (sonst gehört sie dem Player bzw. dem Knopf und wird nicht mehr angesehen). Ab dann folgt die Seite dem Finger 1 : 1, höchstens eine Seite weit in jede Richtung (Versatz auf ± `H` begrenzt).
+4. Ziel beim Loslassen:
+   - `|d| ≥ 24 dp` **und** `v · r ≥ 120 dp/s` → Seite `start + r` (Flick).
+   - sonst `|d| ≥ 0,15 · H` **und** `v · r > −120 dp/s` → Seite `start + r` (gezogen; wer zurückflickt, bleibt).
+   - sonst → `start` (springt zurück).
+   - Ziel auf `0 … pageCount − 1` begrenzen. Höchstens eine Seite je Geste.
+5. Einrasten mit `animateScrollToPage(ziel)` und der Standard-Feder (`spring()`, kein Nachfedern). Bei Animator-Scale 0 sofort.
+6. **Leiste:** Ein Drag, der auf „Rezept speichern“, Stumm, Zurück oder „Im Original öffnen“ beginnt, blättert nach dem Touch-Slop und löst den Knopf **nicht** aus (der Pager verbraucht die Ereignisse im `Initial`-Pass, der Knopf sieht ein abgebrochenes Drücken). Ein Tipp ohne Bewegung über den Slop bleibt ein Tipp.
+7. **Quer:** Die Spalte rechts blättert genauso. Nur wenn die Spalte scrollbar ist (`scrollState.maxValue > 0`, ab etwa 200 % Schrift), gehört ein Drag, der in der Spalte beginnt, der Spalte; geblättert wird dann über die Bühne.
+8. Ende-Seite „Alles gesehen“ und erste Seite: dieselbe Geste, Ziel wird begrenzt (kein Überziehen über die erste Seite hinaus).
+9. Konstanten in `FeedScreen.kt`: `SWIPE_DISTANCE_FRACTION = 0.15f`, `SWIPE_VELOCITY_DP = 120`, `SWIPE_MIN_FLICK_DP = 24`.
+
+### Sprint 8b – Instagram-Seite (D2)
+
+Instagram hat im Feed nur das offizielle Reel-Embed: kein Autoplay, Start per Tipp im Embed, keine Steuer-API, Pause = Neuladen (Entscheidung §6.3). Die Seite ist sonst eine normale Video-Seite (Bühne + Leiste, gleiche Geste, gleicher Knopf).
+
+**Bühne:** Das Embed ist eine **helle Karte** (Instagram zeichnet sie weiß mit eigenem 1-px-Rand: Kopf mit Profil, Reel, Fuß mit „View more on Instagram“ und Likes). Sie liegt auf der dunklen Bühne `snack.stage`, in hell und dunkel gleich.
+- **Kein Beschnitt:** Die ganze Karte ist sichtbar, auch Kopf und Fuß, denn dort liegen Instagrams Links (Profil, Original). Wir runden nichts ab, zeichnen keinen Schatten und keinen Rahmen.
+- **Lage und Größe** (gehört in `instagramPlayerHtml`, C8, CODE-C): iframe-Breite `w = min(540, max(326, Bühnenbreite in CSS-px))` (326 und 540 sind Instagrams Mindest- und Höchstbreite für Embeds); Höhe = Höhe aus der letzten `MEASURE`-Nachricht (bis dahin 100 % der Bühne). Skalierung `s = min(1, Bühnenbreite / w, Bühnenhöhe / Höhe)` per CSS `transform: scale(s)` am iframe-Container, `transform-origin: top left`, Container waagerecht und senkrecht mittig (`position:absolute`, `left = (Bühnenbreite − w·s)/2`, `top = (Bühnenhöhe − Höhe·s)/2`). Kommt eine neue `MEASURE`-Höhe, wird neu gerechnet. Der Rest der Bühne bleibt `#17110D`.
+- Beispiele (Höhen geschätzt, die echte kommt aus `MEASURE`): hoch 412 × 714 Bühne, Karte bei `w` 412 etwa 960 hoch → `s ≈ 0,74` → Karte ≈ 306 × 714, Reel darin ≈ 306 × 544. Quer 218 × 388 Bühne, `w` 326, etwa 800 hoch → `s ≈ 0,49` → Karte ≈ 158 × 388. Quer ist das Reel klein; der Tipp funktioniert trotzdem (das ganze Reel ist die Tippfläche). G3 prüft das auf dem Gerät.
+- **Nichts** von Snackable liegt auf der Bühne neben oder über der Karte, auch nicht der Tipp-Hinweis (Grundregel; Entscheidung §6.3: Hinweis in der Leiste).
+- **Laden:** Bis zur ersten `MEASURE`-Nachricht Zustand 3 ohne Poster (Instagram hat keins, das Embed zeigt nach 1–2 s sein eigenes Standbild). Dann Crossfade 150 ms zur Karte.
+- **Neuladen (Pause):** Verlässt eine Seite, die aktuell war, den Status „aktuell“, lädt das Embed neu (C8). In der UI ändert sich dabei **nichts**: kein Spinner, kein Zustandswechsel, der 15-s-Timer läuft nicht neu. Die Seite ist dann außerhalb des Bildes; wer zurückwischt, sieht nach 1–2 s wieder das Standbild mit Play-Symbol und tippt erneut. Das ist ehrlicher als ein Fortsetzen, das wir nicht können.
+- **Karte „Video spielt nicht“:** wie bei allen (D3), ausgelöst durch 15 s ohne `MEASURE` oder einen Fehler der Hauptseite. Gelöschte oder gesperrte Reels zeigt Instagram teils selbst als Hinweis in der Karte; das lassen wir so.
+
+**Leiste hoch (Zeile A, Instagram):**
+- Zurück (48) · Creator-Block (`weight 1`) · **Im Original öffnen** (48) · 8 Endabstand. **Kein Stumm-Knopf** (siehe unten). Der Creator-Block bekommt dadurch 48 dp mehr Breite.
+- Creator-Block, drei Zeilen, ohne Abstände dazwischen:
+  1. Name `titleMedium onSurface`, einzeilig mit Ellipse (Zeilenhöhe 21).
+  2. „Instagram · @handle“ `bodySmall onSurfaceVariant`, einzeilig mit Ellipse (18). `creatorHandle` enthält das „@“ schon; ist er leer, steht nur „Instagram“.
+  3. **Hinweis:** Icon `touch_app` 16 dp + 4 dp + „Tippe aufs Video zum Abspielen“, beides `bodySmall` in `onSurface` (nicht `onSurfaceVariant`: der Hinweis ist der Grund, warum Instagram überhaupt spielt, und muss beim ersten Blick auffallen). Höchstens 2 Zeilen (bei großer Schrift), Icon oben bündig mit der ersten Zeile, kein Ellipse.
+- Zeile A wird dadurch 57 statt 48 hoch (21 + 18 + 18), die Leiste 121 statt 112. Die Bühne auf der Referenz: `bühneH` 714, `bühneB = min(412, 714 · 9/16 = 401)`, Rest 11 < 16 → **volle Breite 412 × 714**. Die Bühne einer Instagram-Seite ist also 9 dp niedriger als die einer YouTube-Seite; das sieht man beim Wischen nicht, weil Bühne und Leiste zusammen gleiten.
+- Der Hinweis steht **immer** auf Instagram-Seiten mit Player oder Ladezustand, auch nach dem Start (wir erfahren nicht, ob das Reel läuft; der Satz bleibt wahr, ein Tipp pausiert und startet). Er fehlt, wenn die Bühne die Karte „Video spielt nicht“ oder „Keine Verbindung“ zeigt (dann gibt es nichts zu tippen).
+- Zeile B unverändert: „Rezept speichern“ (Zustände wie gehabt, `quickSave("https://www.instagram.com/reel/<code>/")`).
+
+**Stumm-Knopf bei Instagram: ausgeblendet** (nicht deaktiviert). Begründung:
+- Ein Schalter, der nichts schaltet, lügt. Deaktiviert mit Zustand „Stumm an“ würde sagen „dieses Video ist stumm“, und dann spielt es nach dem Tipp mit Ton.
+- „Deaktiviert mit Erklärung“ braucht Platz für die Erklärung (Tooltip gibt es nicht, Zeile A ist voll) und liest TalkBack als „Stumm, deaktiviert“ ohne Grund.
+- Ton gibt es bei Instagram nur nach dem **eigenen Tipp** des Nutzers auf genau dieses Video, und er endet beim Wegwischen (Neuladen). Unerwarteter Ton ist damit ausgeschlossen. Die Instagram-Karte hat für den Ton ihr eigenes Symbol im Reel.
+- Der Sitzungszustand Stumm bleibt unverändert erhalten und gilt beim nächsten YouTube- oder TikTok-Video weiter; `setMuted` wird für Instagram trotzdem aufgerufen (wirkungslos, C8), die UI fragt nicht nach der Plattform.
+
+**Spalte quer (Instagram):** Creator-Block wie hoch, aber Name höchstens 2 Zeilen; darunter „Instagram · @handle“ und der Hinweis (Icon 16 + 4 + Text, höchstens 2 Zeilen). Die untere Zeile trägt nur den Text-Button „Im Original öffnen“ links, rechts bleibt leer (kein Stumm). Rechnung ungünstigster Fall: 48 + 42 + 18 + 36 + 16 + 48 + 8 + 48 + 12 = 276 ≤ 388 ✔.
+
+**Texte mit drei Plattformen:**
+- „Feed gerade nicht verfügbar“: „YouTube, TikTok und Instagram liefern gerade keine Videos. Probier es später noch einmal.“ (Reihenfolge wie im Feed.)
+- „Alles gesehen“: unverändert („Neue Videos kommen, sobald die Creator welche hochladen.“ nennt keine Plattform; neue Instagram-Reels kommen per App-Update, das muss der Nutzer nicht wissen).
+- Teilen-Hinweis und Toasts nennen schon „TikTok, Instagram oder YouTube“ (Reihenfolge des Teilen-Wegs) und bleiben.
+- „Im Original öffnen auf Instagram“ ergibt sich aus `Platform.INSTAGRAM.label`.
+
+**TalkBack (Instagram):**
+- Creator-Block: „Video {n}: {Creator}, Instagram. Zum Abspielen aufs Video doppeltippen.“ (`contentDescription` des zusammengeführten Blocks; der sichtbare Hinweis steckt darin, kein eigenes Fokusziel). Mit TalkBack heißt die Geste „doppeltippen“, daher weicht der Satz vom sichtbaren Text ab. `liveRegion = Polite` wie bisher, also wird der Satz beim Einrasten vorgelesen.
+- Ohne Stumm-Knopf lautet die Lesereihenfolge hoch: Zurück → Creator → Player → Im Original öffnen → Rezept speichern; quer: Zurück → Creator → Player → Rezept speichern → Im Original öffnen.
+- Ob TalkBack das Play-Symbol im Embed erreicht, prüft G3. Es gibt nie Autoplay, AC 3 bleibt wahr.
+
+**Icon `ic_touch_app.xml`** (Material Icons „touch_app“, Apache 2.0, wie die anderen Icons in `res/drawable`):
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Icons "touch_app" (Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#000000"
+        android:pathData="M9,11.24V7.5C9,6.12 10.12,5 11.5,5S14,6.12 14,7.5v3.74c1.21,-0.81 2,-2.18 2,-3.74C16,5.01 13.99,3 11.5,3S7,5.01 7,7.5c0,1.56 0.79,2.93 2,3.74zM18.84,15.87l-4.54,-2.26c-0.17,-0.07 -0.35,-0.11 -0.54,-0.11H13v-6c0,-0.83 -0.67,-1.5 -1.5,-1.5S10,6.67 10,7.5v10.74l-3.43,-0.72c-0.08,-0.01 -0.15,-0.03 -0.24,-0.03 -0.31,0 -0.59,0.13 -0.79,0.33l-0.79,0.8 4.94,4.94c0.27,0.27 0.65,0.44 1.06,0.44h6.79c0.75,0 1.33,-0.55 1.44,-1.28l0.75,-5.27c0.01,-0.07 0.02,-0.14 0.02,-0.2 0,-0.62 -0.38,-1.16 -0.91,-1.38z" />
+</vector>
+```
+Im Code mit `tint = LocalContentColor`/`onSurface`, Größe 16 dp, `contentDescription = null` (dekorativ, der Text trägt).
+
+**ASCII D2-a – Instagram hoch, hell** (412 × 915; dunkel: Leiste `surface #17110D`, Texte `#F7EDE6`/`#C2AE9F`, Bühne und Karte gleich)
+```
+┌────────────────────────────────────────────┐  32 Statusleiste (surface)
+├────────────────────────────────────────────┤
+│▓▓▓▓▓▓▓┌────────────────────────────┐▓▓▓▓▓▓▓│  Bühne 412 × 714, snack.stage #17110D
+│▓▓▓▓▓▓▓│ (o) chefkoch   View profile│▓▓▓▓▓▓▓│  Instagram-Karte (weiß, fremd),
+│▓▓▓▓▓▓▓├────────────────────────────┤▓▓▓▓▓▓▓│  skaliert s ≈ 0,74, mittig,
+│▓▓▓▓▓▓▓│                            │▓▓▓▓▓▓▓│  ≈ 306 × 714, nichts beschnitten
+│▓▓▓▓▓▓▓│                            │▓▓▓▓▓▓▓│
+│▓▓▓▓▓▓▓│        Reel-Standbild      │▓▓▓▓▓▓▓│
+│▓▓▓▓▓▓▓│            ( > )           │▓▓▓▓▓▓▓│  Play-Symbol gehört Instagram
+│▓▓▓▓▓▓▓│                            │▓▓▓▓▓▓▓│
+│▓▓▓▓▓▓▓│                            │▓▓▓▓▓▓▓│
+│▓▓▓▓▓▓▓├────────────────────────────┤▓▓▓▓▓▓▓│
+│▓▓▓▓▓▓▓│ View more on Instagram     │▓▓▓▓▓▓▓│
+│▓▓▓▓▓▓▓│ 1.234 likes                │▓▓▓▓▓▓▓│
+│▓▓▓▓▓▓▓└────────────────────────────┘▓▓▓▓▓▓▓│
+├────────────────────────────────────────────┤  Leiste 121
+│ [<-]  Chefkoch                       [↗]   │  Zeile A 57: Zurück 48 · Block · Original 48 · 8
+│       Instagram · @chefkoch                │    bodySmall onSurfaceVariant
+│       [☝] Tippe aufs Video zum Abspielen   │    touch_app 16 + 4 + bodySmall onSurface
+│  ╭──────────────────────────────────────╮  │  4
+│  │       [+]  Rezept speichern          │  │  Zeile B 48, Filled primary, Rand 16
+│  ╰──────────────────────────────────────╯  │  8
+├────────────────────────────────────────────┤  48 Navigationsleiste
+```
+
+**ASCII D2-b – Instagram quer, hell** (915 × 412; Bühne 218 × 388, Spalte 320, links 152 frei)
+```
+            ┌──────────────┐   ┌────────────────────────────────┐
+            │▓▓┌────────┐▓▓│   │ [<-]  Snack-Feed               │ 48
+            │▓▓│(o) chef│▓▓│   │                                │
+            │▓▓├────────┤▓▓│   │            (frei)              │
+            │▓▓│        │▓▓│   │                                │
+            │▓▓│ Reel   │▓▓│   │ Chefkoch                       │ Name ≤ 2 Zeilen
+            │▓▓│  ( > ) │▓▓│   │ Instagram · @chefkoch          │
+            │▓▓│        │▓▓│   │ [☝] Tippe aufs Video zum       │ Hinweis ≤ 2 Zeilen
+            │▓▓├────────┤▓▓│   │     Abspielen                  │
+            │▓▓│View mor│▓▓│   │ 16                             │
+            │▓▓└────────┘▓▓│   │ ╭────────────────────────────╮ │
+            │ 218 × 388    │   │ │   [+]  Rezept speichern    │ │ 48
+            │ Karte ≈158 br│   │ ╰────────────────────────────╯ │ 8
+            └──────────────┘   │ [↗] Im Original öffnen         │ 48, kein Stumm
+                               └────────────────────────────────┘ 12
+```
+
+### Sprint 8b – Poster und Karte „Video spielt nicht“ (D3)
+
+**Poster im Ladezustand** (Entscheidung §6.4 Nr. 2; das Poster ist kein Player, die Grundregel gilt für den Player und bleibt):
+- **Quelle:** `FeedItem.posterUrl` (C4): YouTube `https://i.ytimg.com/vi/<id>/oardefault.jpg` (9:16), TikTok `coverUrl`, Instagram `null`.
+- **Zuschnitt: `ContentScale.Fit`, mittig, kein Beschnitt.** Die Bühne ist 9:16 (hoch 412 × 723 ≈ 0,570, quer 218 × 388 ≈ 0,562), die Poster sind fast immer 9:16, Fit und Crop sehen dort gleich aus (≤ 1,5 % Rand). Bei abweichenden Covern (quer gedrehtes TikTok) zeigt Fit Balken in `#17110D`, genau wie danach der Player. So springt beim Wechsel Poster → Player nichts. Keine Rundung, kein Schleier, kein `photoDim` im Dunkelmodus (der Player wird auch nicht gedimmt).
+- **Ebenen auf der Bühne** (von unten): WebView des Players (lädt, Grund `#17110D`) → Poster → Plakette. Poster und Plakette liegen über der noch nicht bereiten WebView und verschwinden beim Ready.
+- **Plakette** (damit Spinner und Text auf jedem Bild lesbar sind): mittig auf der Bühne, Fläche `snack.stage` mit 85 % Deckkraft (`#17110D` α 0,85), Form `RoundedCornerShape(24.dp)` (Inhalt, nicht drückbar, Regel 2.4), Innenabstand 12 (`Spacing.sm`) rundum. Inhalt zentriert: Spinner 32 dp `primary` (dunkles Schema `#FF7A55`), ab 1 s ohne Ready darunter 8 Abstand + `bodyLarge onSurfaceVariant` „Video lädt…“ einzeilig. Vor 1 s ist die Plakette also ein Quadrat 56 × 56 mit 24-dp-Ecken (wirkt rund), ab 1 s wächst sie auf die Textbreite (ohne Animation, Text erscheint wie bisher hart). **Ohne Poster** wird dieselbe Plakette gezeichnet; auf `#17110D` ist sie unsichtbar, es sieht aus wie bisher.
+- **Zeitlicher Ablauf:**
+  1. Seite kommt nah: Bühne `#17110D` + Plakette (Spinner). Das Poster wird geladen.
+  2. Poster da (meist < 300 ms, `i.ytimg.com`): Fade-in 150 ms.
+  3. 1 s ohne Ready: „Video lädt…“ erscheint in der Plakette.
+  4. Ready: Poster und Plakette Fade-out 150 ms (`Durations.SHORT`), darunter ist der Player. Ist der Player schon bereit, bevor das Poster kommt, wird das Poster nicht mehr gezeigt.
+  5. 15 s ohne Ready oder Fehler: Karte „Video spielt nicht“ (Crossfade 150 ms), Poster weg.
+  - Bei Animator-Scale 0 alles als harter Schnitt.
+- **Poster lädt nicht** (404, abgelaufene `coverUrl`, offline): kein Poster, kein Fehler, kein zweiter Versuch; die Seite sieht aus wie Sprint 8.
+- **Laden ohne neue Abhängigkeit:** `HttpURLConnection` + `BitmapFactory` wie `Thumb.kt` (`sampleSize` für Bühnenbreite in px), Timeout 5 s, nur für die ≤ 3 nahen Seiten, eigener Speicher-LRU mit 12 Einträgen nach URL, **keine Datei** (das Poster wird nie gespeichert, nie Rezeptbild).
+- **TalkBack:** Das Poster ist dekorativ (`null`). Der Knoten bleibt „Video lädt“ (ohne Live-Region, wie bisher).
+
+**ASCII D3-a – Video lädt mit Poster, hoch** (Leiste wie Zustand 1)
+```
+├────────────────────────────────────────────┤
+│############################################│  Poster 9:16, Fit, füllt 412 × 723
+│############################################│
+│############################################│
+│##############╭──────────────╮##############│  Plakette #17110D α 0,85, Ecken 24,
+│##############│     (◠)      │##############│  Innen 12, Spinner 32 #FF7A55
+│##############│ Video lädt…  │##############│  ab 1 s: 8 + bodyLarge #C2AE9F
+│##############╰──────────────╯##############│
+│############################################│
+│############################################│
+├────────────────────────────────────────────┤
+│ [<-]  Pfannenglück              [♪]  [↗]   │
+│       YouTube                              │
+│  ╭──────────────────────────────────────╮  │
+│  │       [+]  Rezept speichern          │  │
+│  ╰──────────────────────────────────────╯  │
+```
+
+**Eine Karte für „nicht verfügbar“ und „lädt nicht“** (ersetzt Zustand 5 „Video nicht verfügbar“; Entscheidung §6.4 Nr. 3):
+- **Auslöser:** Player-Fehler (YouTube `onError`, TikTok `onPlayerError`, Fehler der Hauptseite) **oder** 15 s ohne Ready (`READY_TIMEOUT_MS = 15_000`, C9). Für den Nutzer ist es dasselbe: das Video spielt nicht. Ob es gesperrt ist oder nur gerade nicht lädt, wissen wir beim Timeout nicht, deshalb nennt der Text beides und bietet beides an.
+- **Vorrang:** Offline (Zustand 6) geht vor; die Karte erscheint nur online.
+- **Aufbau hoch** (Bühne mittig, Rand 32, Grund `#17110D`, dunkles Schema):
+  1. Icon `videocam_off` 40 `onSurfaceVariant` (`#C2AE9F`)
+  2. 12 · `titleLarge` „Video spielt nicht“ (`#F7EDE6`, Heading, zentriert)
+  3. 12 · `bodyLarge onSurfaceVariant` „Es lädt gerade nicht, wurde entfernt, oder der Creator erlaubt das Abspielen hier nicht.“ (zentriert)
+  4. 16 · **Tonal-Pille 48** „Erneut versuchen“ mit Icon `refresh` 18 + 8 (`secondaryContainer #3A2A21` / `#F7EDE6`), Breite nach Inhalt
+  5. 8 · **Text-Button 48** „Im Original öffnen“ mit Icon `open_in_new` 18 + 8, `primary` (`#FF7A55`), Breite nach Inhalt
+  6. 12 · `bodySmall onSurfaceVariant` „Wisch weiter zum nächsten Video.“
+- **Warum Tonal + Text-Button statt zwei Tonal:** Primär auf der Seite bleibt „Rezept speichern“ (§7). „Erneut versuchen“ ist auf der Bühne die wahrscheinlichste Lösung (Befund 1c: Laden zu langsam), „Im Original öffnen“ der Ausweg. Zwei gleich schwere Pillen übereinander sähen nach Dialog aus.
+- **Aufbau quer** (Bühne 218 breit, Rand 16 → 186 dp Inhalt): Icon · 12 · Titel (2 Zeilen) · 12 · „Es lädt gerade nicht oder darf hier nicht laufen.“ · 16 · Tonal „Erneut versuchen“ **ohne Icon** (mit Icon 204 dp > 186) · 12 · „Öffne es im Original oder wisch weiter.“. **Kein** „Im Original öffnen“ auf der Bühne, die Spalte hat es beschriftet.
+- **„Erneut versuchen“:** `failed = false; attempt++` (neuer Player, `key(attempt)`), Zustand 3 mit Poster beginnt von vorn, der 15-s-Timer läuft neu. Scheitert es wieder, kommt die Karte wieder. Kein Zähler, kein automatisches Wiederholen, kein Überspringen (Entscheidung §6.4 Nr. 3).
+- **Leiste:** unverändert, „Rezept speichern“ bleibt aktiv (Freigabe 4); bei Instagram fehlt der Tipp-Hinweis (s. D2).
+- **TalkBack:** Block `liveRegion = Polite`, nur auf der aktuellen Seite angesagt; Titel Heading; „Erneut versuchen“ Button mit sichtbarem Text als Namen; „Im Original öffnen“ Button mit dem Namen „Im Original öffnen auf {Plattform}“ (wie Spalte und Icon-Button). Lesereihenfolge: Titel → Text → Erneut versuchen → Im Original öffnen → Hinweis.
+- **Große Schrift:** keine festen Höhen; Knöpfe `heightIn(min = 48)`, Text bricht um. Die Karte scrollt nie (vertikale Drags gehören dem Pager). Damit sie passt, entfallen **ab `fontScale ≥ 1.5` (hoch und quer)** der Text (3.) und der Hinweis (6.); es bleiben Icon, Titel und die Knöpfe. Rechnung 200 % hoch (Bühne ≈ 344 × 613, innen 280 breit): 40 + 12 + Titel 2 × 48 + 16 + 64 + 8 + 64 = 300 ≤ 549 ✔ (mit Text wären es ≈ 684, zu viel). Quer (innen 186): 40 + 12 + Titel 3 × 48 + 16 + Knopf 2-zeilig 96 = 308 ≤ 356 ✔. Prüfung im Screenshot mit `fontScale 2`.
+
+**ASCII D3-b – Karte hoch** (412 × 723, Leiste wie Zustand 1)
+```
+│▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│
+│▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓[videocam_off]▓▓▓▓▓▓▓▓▓▓▓▓│  40, #C2AE9F
+│▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  12
+│▓▓▓▓▓▓▓▓▓▓▓▓▓▓ Video spielt nicht ▓▓▓▓▓▓▓▓▓▓▓│  titleLarge #F7EDE6
+│▓▓▓▓  Es lädt gerade nicht, wurde entfernt,▓▓│  12 · bodyLarge #C2AE9F
+│▓▓▓▓  oder der Creator erlaubt das Abspielen▓│
+│▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ hier nicht. ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│
+│▓▓▓▓▓▓▓▓▓▓▓╭──────────────────────╮▓▓▓▓▓▓▓▓▓│  16 · Tonal 48 #3A2A21
+│▓▓▓▓▓▓▓▓▓▓▓│ [⟳] Erneut versuchen │▓▓▓▓▓▓▓▓▓│
+│▓▓▓▓▓▓▓▓▓▓▓╰──────────────────────╯▓▓▓▓▓▓▓▓▓│
+│▓▓▓▓▓▓▓▓▓▓▓▓ [↗] Im Original öffnen ▓▓▓▓▓▓▓▓▓│  8 · Text-Button 48 #FF7A55
+│▓▓▓▓▓▓▓▓▓▓▓ Wisch weiter zum nächsten Video.▓│  12 · bodySmall #C2AE9F
+│▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│
+```
+
+**ASCII D3-c – Karte quer** (Bühne 218 × 388, Spalte wie Zustand 1 quer)
+```
+┌──────────────────┐
+│  [videocam_off]  │ 40
+│   Video spielt   │ titleLarge, 2 Zeilen
+│      nicht       │
+│ Es lädt gerade   │ bodyLarge, 3 Zeilen
+│ nicht oder darf  │
+│ hier nicht laufen│
+│╭────────────────╮│ Tonal 48, ohne Icon
+││Erneut versuchen││
+│╰────────────────╯│
+│ Öffne es im      │ bodySmall
+│ Original oder    │
+│ wisch weiter.    │
+└──────────────────┘
+```
+
+**Hell/dunkel:** Bühne, Poster, Plakette, Karte und Instagram-Karte sind in beiden Modi gleich (dunkles Schema auf der Bühne). Es ändert sich nur die Leiste bzw. Spalte (Tokens 2.1).
+
+### Sprint 8b – Was CODE ändert
+
+| Aufgabe | Datei | Änderung |
+|---|---|---|
+| C5 | `ui/FeedScreen.kt` | `pagerDragOnStage` ersetzen durch eine Geste am `VerticalPager`-Modifier (nicht an der Seite), Regeln D1 Nr. 1–9, Konstanten `SWIPE_DISTANCE_FRACTION`, `SWIPE_VELOCITY_DP`, `SWIPE_MIN_FLICK_DP`. `Stage(...)` verliert `.pagerDragOnStage(pager)`. Quer: Ausnahme scrollbare Spalte. |
+| C6 | `ui/FeedScreen.kt` | `CreatorBlock`: Plattformzeile für TikTok **und** Instagram mit Handle (`if (item.platform != Platform.YOUTUBE && item.creatorHandle.isNotBlank())`); bei Instagram dritte Zeile `InstagramHint` (Icon `R.drawable.ic_touch_app` 16 + `Spacing.xxs` + Text, `onSurface`, `maxLines = 2`), nur wenn die Bühne weder Karte noch Offline zeigt; `contentDescription` bei Instagram mit „ Zum Abspielen aufs Video doppeltippen.“ angehängt. `VideoPage`: `MuteSwitch` hoch und quer nur bei `item.platform != Platform.INSTAGRAM`. `UnavailablePage`-Text auf drei Plattformen. Neues Icon `res/drawable/ic_touch_app.xml` (oben). Tests/Screenshots: Instagram hoch/quer, hell/dunkel; Fake-Item `Platform.INSTAGRAM` in `FeedFakes.kt`. |
+| C7 | `ui/FeedScreen.kt` (+ neue Datei `ui/FeedPoster.kt` für Lader und LRU, gehört nur C7) | `LoadingStage(posterUrl)`: Poster (`ContentScale.Fit`) + Plakette; Fade-in/-out 150 ms (`AnimatedVisibility(!ready)` um Poster und Plakette). `StageMessage` für die Karte: zweiter Knopf als `TextButton` mit Icon, Texte D3, Name „Im Original öffnen auf {Plattform}“; `failed`-Zweig ruft `{ failed = false; attempt++ }` für „Erneut versuchen“. Poster-Lader als Schnittstelle (z. B. `fun interface PosterSource { suspend fun load(url: String, widthPx: Int): ImageBitmap? }`), damit Tests ohne Netz ein Bild einspeisen; echter Lader nach D3. Screenshots: lädt mit Poster (vor und nach 1 s), Karte hoch/quer, hell/dunkel; die alten `feed_unavailable_*`/`feed_error_*` werden ersetzt. |
+| C8 (CODE-C) | `ui/FeedPlayer.kt` | `instagramPlayerHtml`: Lage und Skalierung der Karte nach D2 „Lage und Größe“ (Breite 326–540, `scale` nach `MEASURE`-Höhe, mittig, Grund `#17110D`). |
+| C9 (CODE-C) | `ui/FeedPlayer.kt` | `READY_TIMEOUT_MS = 15_000` – löst dieselbe Karte aus. |
 
 ### Debug-only „Embed-Spike“ (kein Mockup, nur Debug-Build)
 - Nur im Debug-Build: eigene Activity in `src/debug` mit eigenem Launcher-Eintrag „Embed-Spike“. Kein Einstieg in der App-UI, keine Wirkung auf Release und APK-Budget.
@@ -421,7 +681,7 @@ Wenige, zustandsgebundene Bewegungen; 150–250 ms, M3-Easing (`EmphasizedDecele
 3. **Portionen:** jede Menge rollt vertikal (`AnimatedContent`, 250 ms, hoch beim Erhöhen, runter beim Verringern). Die Signatur.
 4. **Hinzufügen:** Zustandswechsel Crossfade 250 ms; Schritt-Icon Spinner → Häkchen Crossfade 150 ms.
 5. **Kochmodus:** Pager-Wisch folgt dem Finger; die Ziffer springt mit.
-6. **Snack-Feed:** Der Pager folgt dem Finger und rastet mit M3-Standard-Fling ein. Der Wechsel des Speichern-Knopfs (Filled → Tonal, Icon) dauert 150 ms als Crossfade. Ein Zustandswechsel auf der Bühne (lädt → Player, lädt → Fehler) ist ein Crossfade von 150 ms. Der Player selbst wird nicht animiert. Bei Animator-Scale 0 gibt es harte Schnitte, das Wischen bleibt fingergeführt.
+6. **Snack-Feed:** Der Pager folgt dem Finger und rastet mit M3-Standard-Fling ein. Der Wechsel des Speichern-Knopfs (Filled → Tonal, Icon) dauert 150 ms als Crossfade. Ein Zustandswechsel auf der Bühne (lädt → Player, lädt → Fehler) ist ein Crossfade von 150 ms. Seit Sprint 8b: Poster Fade-in 150 ms, Poster + Plakette Fade-out 150 ms beim Ready; das Einrasten nach dem Loslassen ist `animateScrollToPage` mit Standard-Feder (§4.7 D1). Der Player selbst wird nicht animiert. Bei Animator-Scale 0 gibt es harte Schnitte, das Wischen bleibt fingergeführt.
 „Animationen entfernen“ (Animator-Scale 0) → sofortige Schnitte; Compose respektiert das, nichts selbst übersteuern.
 
 ## 6. Barrierefreiheit
@@ -464,6 +724,11 @@ Wenige, zustandsgebundene Bewegungen; 150–250 ms, M3-Easing (`EmphasizedDecele
 - **Autoplay mit TalkBack:** Bei aktiver Touch-Exploration gibt es kein Autoplay (Freigabe 6); der Player startet über seine eigene Play-Taste.
 - **Schrift 200 %:** Die Leiste hat keine festen Höhen (Zeile A `heightIn(min = 48)`, Knopf `heightIn(min = 48)`, Text bricht im Knopf um). Der Creator-Name bleibt hoch einzeilig mit Ellipse, der volle Name steht in der TalkBack-Beschreibung. Die Bühne schrumpft und bleibt 9:16. Quer scrollt nur die Spalte.
 - **Touch-Ziele:** alle ≥ 48 dp, Abstand zwischen Stumm und Original 0 (je 48 dp breit, die Icons stehen 24 dp auseinander) wie in M3-App-Bars.
+**Sprint 8b:**
+- **Instagram-Seite:** Creator-Block „Video {n}: {Creator}, Instagram. Zum Abspielen aufs Video doppeltippen.“ Kein Stumm-Knopf (ausgeblendet, nicht deaktiviert, §4.7 D2). Lesereihenfolge hoch Zurück → Creator → Player → Im Original öffnen → Rezept speichern.
+- **Poster:** dekorativ (`null`); „Video lädt“ bleibt ein Knoten ohne Live-Region.
+- **Karte „Video spielt nicht“:** `liveRegion = Polite` nur auf der aktuellen Seite, Titel Heading, „Erneut versuchen“ Button, „Im Original öffnen auf {Plattform}“ Button. Ab `fontScale ≥ 1.5` ohne Text und Hinweis.
+- **Wischgeste:** unverändert unsichtbar; ohne Geste blättern die `customActions` „Nächstes Video“/„Vorheriges Video“ weiter.
 
 ## 7. Selbstprüfung (impeccable / taste)
 
@@ -494,6 +759,12 @@ Wenige, zustandsgebundene Bewegungen; 150–250 ms, M3-Easing (`EmphasizedDecele
 | Sprint 8: Leer/Lade/Fehler | ✔ 9 Zustände (Tabelle §4.7), keine schwarze Leerseite |
 | Sprint 8: Quer im ungünstigsten Fall (S6-3) | 3-Tasten-Leiste, Name 2-zeilig mit Ellipse, ungescrollt: Bühne 218 × 388 voll sichtbar, Speichern, Original und Stumm über der Falz ✔. Ganzseiten-Zustände zweispaltig, ungescrollt ✔. Fehler quer: die Bühne ist nur 218 breit, deshalb ohne doppelten Knopf ✔ (`gen.js` prüft Überlauf automatisch: 0 Befunde) |
 | Sprint 8: Disabled-Kontrast | „Rezept speichern“ offline 3,60 hell / 4,78 dunkel (wie `PrimaryButton`, deaktivierter Text ist von WCAG ausgenommen) |
+| Sprint 8b: Über dem Player nichts | ✔ Tipp-Hinweis in der Leiste, nicht auf der Bühne. Poster und Plakette liegen nur über der noch nicht bereiten WebView und verschwinden beim Ready. Die Instagram-Karte wird nur skaliert, nie beschnitten |
+| Sprint 8b: Eine primäre Aktion | ✔ Karte: Tonal + Text-Button, Primär bleibt „Rezept speichern“ |
+| Sprint 8b: ≤ 3 Schriftgrößen | Feed 18 / 16 / 13 unverändert (Hinweis 13, Karte 18/16/13) ✔ |
+| Sprint 8b: Formen | Plakette 24-dp-Ecken (Inhalt, nicht drückbar) ✔; Bühne bleibt scharfkantig |
+| Sprint 8b: Ehrliche Steuerung | Kein Stumm-Knopf, wo er nicht wirkt ✔; Hinweis-Satz bleibt auch nach dem Start wahr ✔ |
+| Sprint 8b: Spacing nur aus Skala | 4 · 8 · 12 · 16 · 24 (Flick-Mindeststrecke = `Spacing.lg`) ✔; Zeile A Instagram 57 ergibt sich aus Zeilenhöhen, kein Token |
 | Sprint 8: Ausnahme Toast | Der Toast „Speichern fehlgeschlagen …“ (`FAILED`) ist die einzige Stelle, an der etwas über der Leiste liegen kann (A3) ✔ |
 
 ## 8. README-Hero (stageshow-Spezifikation, noch nicht bauen)
