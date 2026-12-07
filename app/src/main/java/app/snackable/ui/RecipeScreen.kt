@@ -134,11 +134,11 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
         // Landscape: keep everything off the side navigation bar and the camera cutout.
         Box(Modifier.fillMaxSize().padding(padding).windowInsetsPadding(SafeBars.only(WindowInsetsSides.Horizontal))) {
             // Loading ends: the content crossfades in place (250 ms), no snackbar, no focus change.
-            Crossfade(r.pending, Modifier.fillMaxSize(), tween(Durations.MEDIUM), label = "pending") { _ ->
+            Crossfade(r.pending, Modifier.fillMaxSize(), tween(Durations.MEDIUM), label = "pending") { pending ->
             LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
                 item { RecipeHero(r, photo, proven) }
                 item { RecipeHeader(r, proven) }
-                if (r.pending) {
+                if (pending) {
                     item { PendingBlock() }
                 } else if (r.ingredients.isEmpty() && r.steps.isEmpty()) {
                     item { NoRecipeBlock(r, vm, primaryInBar = shortScreen) }

@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -143,7 +144,7 @@ private fun instagramOembed(link: String): String {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun Spike() {
-    var tab by remember { mutableStateOf(0) }
+    var tab by remember { mutableIntStateOf(0) }
     val inputs = remember { mutableStateListOf(*EXAMPLES.toTypedArray()) }
     var state by remember { mutableStateOf("–") }
     var error by remember { mutableStateOf("–") }
@@ -155,8 +156,8 @@ private fun Spike() {
     val time = remember { SimpleDateFormat("HH:mm:ss", Locale.GERMANY) }
 
     fun note(text: String) { log.add(0, "${time.format(Date())} $text"); while (log.size > 10) log.removeAt(log.lastIndex) }
-    val bridge = remember {
-        Bridge { kind, data ->
+    val onEvent: (String, String) -> Unit = remember {
+        { kind, data ->
             note("$kind $data".trim())
             when (kind) {
                 "onStateChange" -> state = if (data in YT_STATES) YT_STATES.getValue(data) else data
@@ -210,7 +211,7 @@ private fun Spike() {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.mediaPlaybackRequiresUserGesture = false
-                addJavascriptInterface(bridge, "Spike")
+                addJavascriptInterface(Bridge(onEvent), "Spike")
                 webChromeClient = object : WebChromeClient() {
                     override fun onConsoleMessage(m: ConsoleMessage): Boolean { note("js: ${m.message().take(120)}"); return true }
                 }
