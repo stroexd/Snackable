@@ -14,6 +14,7 @@ Android-App, die aus Koch-Kurzvideos (YouTube Shorts, TikTok, Instagram) ein ges
 - **Fertig kochen, Foto machen** – am Ende des Kochmodus wird ein Foto vom eigenen Teller das Rezeptbild.
 - **Rezeptseite folgen** – verlinkt die Beschreibung eine Webseite („Rezept auf meinem Blog“), übernimmt Snackable deren schema.org-`Recipe` (JSON-LD) exakt.
 - **Offline-Parser** – sonst werden Zutaten und Schritte aus Titel, Beschreibung und ggf. YouTube-Untertiteln erkannt (DE/EN). Nur was wörtlich dasteht.
+- **Text nachträglich einfügen** – fehlen einem gespeicherten Rezept Zutaten oder Schritte, den kopierten Text einfügen: Snackable ergänzt nur, was fehlt.
 - **Originalzeilen** – zu jeder Zutat lässt sich die Quellzeile einblenden; der komplette Originaltext bleibt gespeichert.
 - **Portionen skalieren, abhaken, Kochmodus** – ein Schritt pro Bildschirm, Display bleibt an.
 - **Fotos bleiben** – das Vorschaubild wird beim Speichern lokal abgelegt (CDN-Links laufen ab); eigenes Foto per Photo-Picker.
@@ -30,7 +31,7 @@ Voraussetzungen: JDK 17+ (CI nutzt 21), Android SDK mit Platform 37.2 zum Kompil
 ./gradlew assembleRelease        # app/build/outputs/apk/release/app-release.apk (signiert, wenn ein Key gesetzt ist)
 ```
 
-Release-APK (R8): **≈ 1,53 MB** (davon ≈ 270 KB gebündelte Schriften). CI: `.github/workflows/ci.yml` (Tests, Release-Build, Lint, APK als Artefakt).
+Release-APK (R8): **≈ 1,55 MB** (davon ≈ 270 KB gebündelte Schriften). CI: `.github/workflows/ci.yml` (Tests, Release-Build, Lint, APK als Artefakt).
 
 ## Release signieren
 
@@ -76,7 +77,7 @@ Kein Konto, kein Tracking, keine Analytics. Rezepte und Fotos liegen nur auf dem
 
 - Rezepte, die nur im Video gesprochen oder eingeblendet werden, fehlen – außer YouTube liefert Untertitel.
 - Scraping kann brechen, wenn Plattformen ihr Markup ändern (Parser sind gegen Fixtures getestet, Fix ist meist klein).
-- Instagram gibt den Text nur echten Browsern frei: Snackable lädt den Beitrag dafür kurz unsichtbar (ohne Login, ohne bleibende Cookies). Klappt das nicht, Beitrag öffnen und die Beschreibung einfügen.
+- Instagram gibt den Text nur echten Browsern frei: Snackable lädt den Beitrag dafür kurz unsichtbar (ohne Login, ohne bleibende Cookies). Klappt das nicht, „Original öffnen“ und die Beschreibung einfügen – auch nachträglich im gespeicherten Rezept.
 - Link-Sammlungen (linktr.ee u. ä.) werden nicht aufgelöst.
 
 ## Mehr

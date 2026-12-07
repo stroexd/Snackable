@@ -81,9 +81,10 @@ private fun App(vm: SnackableViewModel) {
     val recipes by vm.recipes.collectAsState()
     val snackbarHost = remember { SnackbarHostState() }
     LaunchedEffect(vm.snackbar) {
+        // Show first, then clear: clearing changes this effect's key, which would cancel showSnackbar after a few frames.
         vm.snackbar?.let {
-            vm.snackbar = null
             snackbarHost.showSnackbar(it)
+            vm.snackbar = null
         }
     }
     BackHandler(enabled = vm.stack.size > 1) {

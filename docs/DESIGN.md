@@ -44,7 +44,7 @@ Geprüfte Kontraste (WCAG 2.x, berechnet):
 | onSurfaceVariant auf Kochmodus-Grund | 6.0 | 6.9 |
 | onSecondaryContainer auf secondaryContainer | 14.6 | 11.9 |
 | primary auf surface (Text-Buttons, Schrittnummern) | 4.7 | 7.3 |
-| Text deaktivierter Filled Button (onSurface 55 % auf onSurface-12-%-Fläche) | 3.6 | 4.8 |
+| Text deaktivierter Filled Button (onSurface 55 % auf der deaktivierten Fläche, material3 1.5 zeichnet sie mit ≈ 10 % onSurface; aus Screenshots gemessen) | 3.65 | 4.89 |
 | primary auf Kochmodus-Grund (96-sp-Ziffer, groß) | 4.2 | 5.7 |
 | Chip-Rahmen (outline) auf surface (nicht gewählter Filter-Chip; ausdrücklich gesetzt, material3 1.5 nähme outlineVariant mit 1.2) | 4.1 | 4.7 |
 
@@ -170,7 +170,7 @@ Zustände:
 
 - **Beides fehlt** → die Abschnitte „Zutaten“ und „Zubereitung“ (samt Portionen-Stepper) entfallen; an ihrer Stelle ein Block (Rand 16, oben 32, höchstens `contentMaxWidth` breit):
   `titleLarge` „Kein Rezept erkannt.“ (Heading) · 12 · `bodyLarge onSurfaceVariant` „Füge den kopierten Text ein. Snackable übernimmt Zutaten und Schritte daraus – Titel, Foto und Link bleiben.“ · 16 · **Primär** Filled Button „Rezepttext einfügen“ (volle Breite, 56 dp) · direkt darunter Text-Button „Selbst eintragen“ (→ Bearbeiten). Danach wie immer „Originalvideo öffnen“ / „Rezeptseite öffnen“ / „Originaltext“.
-  Primäraktionen: Ohne Schritte gibt es keinen „Kochen“-FAB (hoch) und keinen „Kochen“-Button in der Bar (quer) → genau **eine** Primäraktion: „Rezepttext einfügen“.
+  Primäraktionen: Ohne Schritte gibt es keinen „Kochen“-FAB (hoch) und keinen „Kochen“-Button in der Bar (quer) → genau **eine** Primäraktion: „Rezepttext einfügen“. **Quer** (niedriger Screen) steht sie wie „Kochen“ als Filled Button in der Bar neben Zurück, weil sie unter dem Hero sonst unter der Falz läge (TEST Sprint 6); im Block bleibt dann ein Text-Button „Rezepttext einfügen“.
 - **Nur Schritte fehlen** → unter „Zubereitung“: `bodyLarge` „Keine Schritte erkannt.“, darunter Text-Buttons untereinander: „Rezepttext einfügen“ (→ §4.2a) · „Schritte selbst eintragen“ (→ Bearbeiten; bisher „Schritte ergänzen“). Kein FAB → dieser Zustand hat **keine** Primäraktion (Ausnahme, §7).
 - **Nur Zutaten fehlen** → unter „Zutaten“ (ohne Portionen-Stepper, es gibt nichts zu skalieren): `bodyLarge` „Keine Zutaten erkannt.“, darunter Text-Buttons „Rezepttext einfügen“ · „Zutaten selbst eintragen“. „Originalzeilen zeigen“ entfällt. FAB „Kochen“ bleibt die Primäraktion.
 

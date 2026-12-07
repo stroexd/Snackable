@@ -135,7 +135,7 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
                 item { RecipeHero(r, photo, proven) }
                 item { RecipeHeader(r, proven) }
                 if (r.ingredients.isEmpty() && r.steps.isEmpty()) {
-                    item { NoRecipeBlock(r, vm) }
+                    item { NoRecipeBlock(r, vm, primaryInBar = shortScreen) }
                 } else {
                     item {
                         Row(
@@ -210,7 +210,11 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
                     }
                 }
             }
-            TopBar(r, scrolled, vm, cookInBar = shortScreen && r.steps.isNotEmpty())
+            TopBar(
+                r, scrolled, vm,
+                cookInBar = shortScreen && r.steps.isNotEmpty(),
+                fillInBar = shortScreen && r.steps.isEmpty() && r.ingredients.isEmpty(),
+            )
             // The list scrolls under the navigation bar: give the bar the page colour so text never runs behind its buttons.
             Spacer(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -222,10 +226,11 @@ fun RecipeScreen(r: Recipe, vm: SnackableViewModel) {
 
 /**
  * Neither ingredients nor steps: instead of both sections, one block whose primary action is pasting the copied text
- * (DESIGN.md §4.3). No "Kochen" without steps, so this is the screen's only filled button.
+ * (DESIGN.md §4.3). No "Kochen" without steps, so this is the screen's only filled button. On a short (landscape)
+ * screen it moves into the top bar like "Kochen" does, and the block keeps a text button.
  */
 @Composable
-private fun NoRecipeBlock(r: Recipe, vm: SnackableViewModel) {
+private fun NoRecipeBlock(r: Recipe, vm: SnackableViewModel, primaryInBar: Boolean) {
     Column(Modifier.widthIn(max = Sizes.contentMaxWidth).padding(top = Spacing.xl)) {
         Column(Modifier.padding(horizontal = Spacing.md)) {
             SectionTitle("Kein Rezept erkannt.")
@@ -235,8 +240,11 @@ private fun NoRecipeBlock(r: Recipe, vm: SnackableViewModel) {
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            PrimaryButton(onClick = { vm.openFill(r.id) }, Modifier.fillMaxWidth().height(Sizes.buttonHeight)) { Text("Rezepttext einfügen") }
+            if (!primaryInBar) {
+                PrimaryButton(onClick = { vm.openFill(r.id) }, Modifier.fillMaxWidth().height(Sizes.buttonHeight)) { Text("Rezepttext einfügen") }
+            }
         }
+        if (primaryInBar) TextButton(onClick = { vm.openFill(r.id) }, Modifier.padding(start = Spacing.xs)) { Text("Rezepttext einfügen") }
         TextButton(onClick = { vm.open(Screen.Edit(r.id)) }, Modifier.padding(start = Spacing.xs)) { Text("Selbst eintragen") }
     }
 }
@@ -257,7 +265,7 @@ private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TopBar(r: Recipe, scrolled: Boolean, vm: SnackableViewModel, cookInBar: Boolean) {
+private fun TopBar(r: Recipe, scrolled: Boolean, vm: SnackableViewModel, cookInBar: Boolean, fillInBar: Boolean) {
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -279,6 +287,10 @@ private fun TopBar(r: Recipe, scrolled: Boolean, vm: SnackableViewModel, cookInB
                     Icon(Icons.Filled.PlayArrow, contentDescription = null, Modifier.size(20.dp))
                     Text("Kochen", Modifier.padding(start = Spacing.xs))
                 }
+            }
+            // Same rule for the empty recipe: below the hero its filled button would sit under the fold.
+            if (fillInBar) {
+                PrimaryButton(onClick = { vm.openFill(r.id) }) { Text("Rezepttext einfügen") }
             }
             Text(
                 if (scrolled) r.title else "",

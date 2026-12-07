@@ -18,7 +18,6 @@ import app.snackable.data.Recipe
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.roborazziSystemPropertyOutputDirectory
 import org.junit.After
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -197,8 +196,9 @@ class ScreenshotTest {
 
     private fun openFill(title: String) {
         openTitle(title)
+        // Landscape, empty recipe: the entry sits in the top bar too (DESIGN.md §4.3), so take the first one.
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Rezepttext einfügen") and hasClickAction())
-        rule.onNode(hasText("Rezepttext einfügen") and hasClickAction()).performClick()
+        rule.onAllNodes(hasText("Rezepttext einfügen") and hasClickAction())[0].performClick()
         rule.waitForText("Rezept erkennen")
     }
 
@@ -258,7 +258,6 @@ class ScreenshotTest {
     }
 
     // After "Übernehmen": the snackbar above the "Kochen" FAB. Robolectric's clock would run its 4 s at once, so hold it.
-    @Ignore("Snackbar disappears after a few frames (bug, see FillFlowsTest.snackbarStaysReadable); shoot once fixed")
     @Test fun fillDone() = shoot("fill_done", erdnuss, photos = listOf(erdnuss.id)) {
         offline()
         openFill(erdnuss.title)

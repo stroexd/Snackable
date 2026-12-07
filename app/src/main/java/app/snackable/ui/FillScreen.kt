@@ -124,13 +124,13 @@ private fun FillPreview(r: Recipe, state: FillState.Preview) {
             if (p.steps.size > 3) MoreLine(p.steps.size - 3, Modifier.padding(start = Spacing.xl))
         }
         Text(
-            kept(r.ingredients.size, "Zutat", "Zutaten") + if (p.ingredients.isNotEmpty()) " – Zutaten aus dem Text werden nicht übernommen." else "",
+            kept(r.ingredients.size, "Zutat", "Zutaten") + if (p.ingredients.isNotEmpty()) " – Zutaten aus dem Text werden nicht übernommen." else ".",
             style = MaterialTheme.typography.bodyMedium, color = muted,
         )
     }
     if (takeIngredients && !takeSteps) {
         Text(
-            kept(r.steps.size, "Schritt", "Schritte") + if (p.steps.isNotEmpty()) " – Schritte aus dem Text werden nicht übernommen." else "",
+            kept(r.steps.size, "Schritt", "Schritte") + if (p.steps.isNotEmpty()) " – Schritte aus dem Text werden nicht übernommen." else ".",
             style = MaterialTheme.typography.bodyMedium, color = muted,
         )
     }

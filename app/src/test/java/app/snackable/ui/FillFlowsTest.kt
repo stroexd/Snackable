@@ -19,7 +19,6 @@ import app.snackable.data.Recipe
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -313,13 +312,7 @@ class FillFlowsTest {
         assertEquals("snackbar \"2 Schritte ergänzt\" shown", true, seen)
     }
 
-    /**
-     * BUG (TEST Sprint 6): the snackbar is gone within a few frames instead of ~4 s. MainActivity's
-     * `LaunchedEffect(vm.snackbar)` sets `vm.snackbar = null` before `showSnackbar`; the key change restarts the effect on
-     * the next recomposition, which cancels `showSnackbar` and dismisses the message. Without that line it stays (checked).
-     * Affects "Rezept gespeichert" too. Remove @Ignore once fixed.
-     */
-    @Ignore("Bug: snackbar cancelled by its own LaunchedEffect key reset (MainActivity.kt), see KDoc")
+    /** Sprint-6 bug: MainActivity cleared `vm.snackbar` before showing it, which restarted the effect and cancelled the snackbar. */
     @Test fun snackbarStaysReadable() {
         open(noSteps)
         paste(otherIngredientsAndSteps)
