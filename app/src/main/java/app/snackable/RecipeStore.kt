@@ -30,9 +30,8 @@ import java.io.File
 object QuickSaveTexts {
     const val SAVED = "In Snackable gespeichert"
     const val ALREADY_SAVED = "Schon gespeichert"
-    const val NOT_A_VIDEO = "Öffne zuerst ein Video"
     /** Share sheet with text that holds no supported video link (nothing is saved). */
-    const val SHARED_NOT_A_VIDEO = "Kein Video von TikTok, Instagram oder YouTube"
+    const val NOT_A_VIDEO = "Kein Video von TikTok, Instagram oder YouTube"
     const val FAILED = "Speichern fehlgeschlagen – ist der Speicher voll?"
 }
 
@@ -54,8 +53,7 @@ fun placeholderTitle(platform: Platform) = "${platform.label}-Video"
 fun Recipe.canonicalKey() = videoKey ?: canonicalVideoKey(sourceUrl)
 
 /**
- * The recipe file and everything that must keep working without an activity: quick saves from the Custom Tab button or the
- * share sheet, and the background load that follows. One instance per process (see [SnackableApp]); the ViewModel only
+ * The recipe file and everything that must keep working without an activity: quick saves from the share sheet and the Snack-Feed button, and the background load that follows. One instance per process (see [SnackableApp]); the ViewModel only
  * reads [recipes] and mutates through here, so there is exactly one in-memory list and one writer.
  *
  * All changes happen under [lock] (memory), the file always gets the latest list ([writeLatest]), so concurrent writers

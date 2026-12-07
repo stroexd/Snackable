@@ -26,8 +26,8 @@ import org.robolectric.shadows.ShadowToast
 
 /**
  * Sprint 7 "Sofort speichern" (AC 2-6): the entry exists before any network work, the load fills it afterwards, a failure
- * leaves "Ohne Rezept", a killed process is resumed, the same video is never saved twice, and the share-sheet / Custom Tab
- * entries only toast. The real network never runs: the store's loader is replaced.
+ * leaves "Ohne Rezept", a killed process is resumed, the same video is never saved twice, and the share sheet
+ * only toasts. The real network never runs: the store's loader is replaced.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -276,26 +276,10 @@ class QuickSaveTest {
         assertEquals(emptyList<Recipe>(), stored())
     }
 
-    @Test fun customTabButtonSavesTheCurrentUrl() {
-        SaveReceiver().onReceive(app, Intent().setData(Uri.parse("$tiktok?is_from_webapp=1")))
-        assertEquals("In Snackable gespeichert", ShadowToast.getTextOfLatestToast())
-        assertEquals("tiktok:7312345678901234567", stored().single().videoKey)
-        SaveReceiver().onReceive(app, Intent().setData(Uri.parse(tiktok)))
-        assertEquals("Schon gespeichert", ShadowToast.getTextOfLatestToast())
-        SaveReceiver().onReceive(app, Intent().setData(Uri.parse("https://www.tiktok.com/search?q=Rezept")))
-        assertEquals("Öffne zuerst ein Video", ShadowToast.getTextOfLatestToast())
-        SaveReceiver().onReceive(app, Intent())
-        assertEquals("Öffne zuerst ein Video", ShadowToast.getTextOfLatestToast())
-        assertEquals(1, stored().size)
-        assertNotNull(saveRecipePendingIntent(app))
-    }
-
     @Test fun onlyTheTrampolineTakesShares() {
         val pm = app.packageManager
         val targets = pm.queryIntentActivities(Intent(Intent.ACTION_SEND).setType("text/plain"), 0).map { it.activityInfo.name }
         assertEquals(listOf("app.snackable.ShareActivity"), targets)
-        val receiver = pm.getReceiverInfo(android.content.ComponentName(app, SaveReceiver::class.java), 0)
-        assertFalse(receiver.exported)
         val share = pm.getActivityInfo(android.content.ComponentName(app, ShareActivity::class.java), 0)
         assertTrue(share.flags and android.content.pm.ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS != 0)
         assertTrue(share.taskAffinity.isNullOrEmpty()) // Robolectric reads android:taskAffinity="" as null

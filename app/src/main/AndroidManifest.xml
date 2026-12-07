@@ -5,18 +5,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- Android 11+ package visibility: find browsers (web link) and their Custom Tabs service for "Entdecken". -->
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <category android:name="android.intent.category.BROWSABLE" />
-            <data android:scheme="https" />
-        </intent>
-        <intent>
-            <action android:name="android.support.customtabs.action.CustomTabsService" />
-        </intent>
-    </queries>
-
     <application
         android:name=".SnackableApp"
         android:allowBackup="false"
@@ -50,8 +38,6 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
-        <!-- Sprint 7: Aktionsknopf des Custom Tab; Chrome sendet den PendingIntent mit der aktuellen URL als Data. Nur Snackable selbst. -->
-        <receiver android:name=".SaveReceiver" android:exported="false" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.photos"

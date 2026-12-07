@@ -1,10 +1,6 @@
 package app.snackable
 
-import android.app.PendingIntent
-import android.content.ComponentName
 import android.content.Intent
-import android.net.Uri
-import android.os.Looper
 import app.snackable.data.Ingredient
 import app.snackable.data.Platform
 import app.snackable.data.Recipe
@@ -38,8 +34,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * TEST Sprint 7: what QuickSaveTest leaves open. The Custom Tab entry as Chrome really uses it (a mutable broadcast
- * PendingIntent, Auflage A2), every video form of Auflage A1, an unchanged library on "Schon gespeichert" (AC 5),
+ * TEST Sprint 7: what QuickSaveTest leaves open. Every video form of Auflage A1, an unchanged library on "Schon gespeichert" (AC 5),
  * concurrent writers, a load that arrives after the user changed the entry, and recipe files from Sprint 6.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -73,26 +68,12 @@ class QuickSaveRobustnessTest {
     private fun settled() = stored().none { it.pending }
     private fun mutate(t: (List<Recipe>) -> List<Recipe>) = runBlocking { assertTrue(store.mutate(t)) }
 
-    // ---------- Custom Tab entry (AC 2, Auflage A2) ----------
-
-    @Test fun saveButtonIsAnExplicitMutableBroadcastNotAnActivity() {
-        val s = shadowOf(saveRecipePendingIntent(app))
-        assertTrue("must be a broadcast: an activity would bring Snackable to the front and close the tab", s.isBroadcast)
-        assertFalse(s.isActivity)
-        assertFalse("Chrome must be able to fill in the current URL", s.isImmutable)
-        assertTrue(s.flags and PendingIntent.FLAG_MUTABLE != 0)
-        assertEquals(ComponentName(app, SaveReceiver::class.java), s.savedIntent.component) // explicit: only Snackable's receiver
-        assertNull(s.savedIntent.data) // the URL comes from Chrome, never baked in
-    }
-
-    /** What Chrome does on a tap: send the PendingIntent with the page URL filled in as data. Only a toast, no screen. */
-    @Test fun chromeSendingThePendingIntentSavesTheVisibleVideoWithoutAScreen() {
-        val tapped = "$tiktok?is_from_webapp=1"
-        saveRecipePendingIntent(app).send(app, 0, Intent().setData(Uri.parse(tapped)))
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals("In Snackable gespeichert", ShadowToast.getTextOfLatestToast())
-        assertEquals(tapped, stored().single().sourceUrl)
-        assertNull("no activity of Snackable may start: the tab stays open", shadowOf(app).nextStartedActivity)
+    /** What the share sheet does: the text's link goes to quickSave, the result is a toast, no screen. */
+    private fun share(url: String) {
+        val a = org.robolectric.Robolectric.buildActivity(
+            ShareActivity::class.java, Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url),
+        ).create().get()
+        assertTrue(a.isFinishing)
     }
 
     // ---------- Auflage A1: "ist ein Video" = detectPlatform ----------
@@ -105,7 +86,7 @@ class QuickSaveRobustnessTest {
             "https://www.instagram.com/p/Pabc/", "https://www.instagram.com/reel/Rabc/", "https://www.instagram.com/reels/Sabc/",
         )
         for (v in videos) {
-            SaveReceiver().onReceive(app, Intent().setData(Uri.parse(v)))
+            share(v)
             assertEquals(v, "In Snackable gespeichert", ShadowToast.getTextOfLatestToast())
         }
         assertEquals(videos.reversed(), stored().map { it.sourceUrl })
@@ -120,7 +101,7 @@ class QuickSaveRobustnessTest {
         val fileBefore = storeFile.readText()
         val listBefore = store.recipes.value
         for (again in listOf(tiktok, "https://www.tiktok.com/@other/video/7312345678901234567?lang=de")) {
-            SaveReceiver().onReceive(app, Intent().setData(Uri.parse(again)))
+            share(again)
             assertEquals("Schon gespeichert", ShadowToast.getTextOfLatestToast())
         }
         assertEquals(fileBefore, storeFile.readText())
