@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import app.snackable.FeedState
@@ -42,6 +45,28 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowToast
+
+/** D1 rule 7: landscape; the column pages like the rest, unless it scrolls (very small window stands for 200 % font). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w891dp-h160dp-land-xhdpi")
+class FeedLandscapeSwipeTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val session = FeedSession()
+    private val feed = FakeFeed(FeedState.Ready(listOf(yt("a"), tt("b"), yt("c"))))
+
+    @Test fun aDragInAScrollableColumnBelongsToTheColumnButTheStagePages() {
+        rule.setContent { SnackableTheme { FeedContent(feed, FakeSurface(), session, emptyList(), true, false, true) {} } }
+        rule.waitForIdle()
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        rule.onRoot().performTouchInput { swipe(Offset(root.width * 0.58f, root.height * 0.5f), Offset(root.width * 0.58f, root.height * 0.5f - 80f), 80) }
+        rule.waitForIdle()
+        assertEquals("a", session.pageId) // started in the column
+        rule.onNodeWithTag("player-a").performTouchInput { swipeUp() }
+        rule.waitForIdle()
+        assertEquals("b", session.pageId)
+    }
+}
 
 /**
  * Sprint 8 Snack-Feed (entscheidung_feed.md §5, freigabe A1-A4): states, the button per video id, live region, offline,
@@ -304,6 +329,99 @@ class FeedTest {
         assertEquals("b", session.pageId)
         assertEquals("a swipe is no tap", 1, surface.taps["a"] ?: 0)
         assertEquals(null, surface.taps["b"])
+    }
+
+    // ---------- C5: the swipe sits on the fixed pager (AC 6.5-1) ----------
+
+    /** An upward swipe over [share] of the root height, starting at the middle of [node], taking [ms]. */
+    private fun swipeShare(node: androidx.compose.ui.test.SemanticsNodeInteraction, share: Float, ms: Long) {
+        val h = rule.onRoot().fetchSemanticsNode().boundsInRoot.height
+        node.performTouchInput {
+            val from = center
+            swipe(from, Offset(from.x, from.y - h * share), ms)
+        }
+        rule.waitForIdle()
+    }
+
+    @Test fun slowShortSwipeOfTwentyPercentPagesOnTheStage() {
+        show()
+        swipeShare(rule.onNodeWithTag("player-a"), 0.20f, 1500)
+        assertEquals("b", session.pageId)
+    }
+
+    @Test fun slowShortSwipeOfTwentyPercentPagesOnTheBarToo() {
+        show()
+        swipeShare(rule.onNodeWithText("Rezept speichern"), 0.20f, 1500)
+        assertEquals("b", session.pageId)
+    }
+
+    @Test fun quickFlickOfTenPercentPages() {
+        show()
+        swipeShare(rule.onNodeWithTag("player-a"), 0.10f, 60)
+        assertEquals("b", session.pageId)
+    }
+
+    @Test fun slowSwipeOfTenPercentSnapsBack() {
+        show()
+        swipeShare(rule.onNodeWithTag("player-a"), 0.10f, 1500)
+        assertEquals("a", session.pageId)
+    }
+
+    @Test fun twitchUnderTwentyFourDpDoesNotPageEvenWhenFast() {
+        show()
+        rule.onNodeWithTag("player-a").performTouchInput { swipe(center, Offset(centerX, centerY - 20.dp.toPx()), 20) }
+        rule.waitForIdle()
+        assertEquals("a", session.pageId)
+    }
+
+    @Test fun aHugeSwipePagesExactlyOnePage() {
+        show()
+        swipeShare(rule.onNodeWithTag("player-a"), 0.90f, 150)
+        assertEquals("b", session.pageId)
+    }
+
+    @Test fun dragBackAfterPassingTheDistanceStaysOnThePage() {
+        show()
+        rule.onNodeWithTag("player-a").performTouchInput {
+            val h = rule.onRoot().fetchSemanticsNode().boundsInRoot.height
+            down(center); moveBy(Offset(0f, -h * 0.25f), 400)
+            moveBy(Offset(0f, h * 0.08f), 40) // flicks back down on release
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals("a", session.pageId)
+    }
+
+    @Test fun firstPageCannotBePulledBackAndTheLastPageIsTheEnd() {
+        show()
+        swipeDownOnStage("a")
+        assertEquals("a", session.pageId)
+        repeat(all.size) { rule.onRoot().performTouchInput { swipeUp() }; rule.waitForIdle() }
+        rule.onNodeWithText("Alles gesehen").assertExists()
+        rule.onRoot().performTouchInput { swipeUp() }; rule.waitForIdle()
+        rule.onNodeWithText("Alles gesehen").assertExists()
+    }
+
+    @Test fun dragStartingOnTheSaveButtonPagesAndDoesNotSave() {
+        show()
+        swipeShare(rule.onNodeWithText("Rezept speichern"), 0.30f, 300)
+        assertEquals("b", session.pageId)
+        assertEquals(0, feed.saved.size)
+        rule.onNodeWithText("Rezept speichern").performClick() // a tap without movement stays a tap
+        rule.waitForIdle()
+        assertEquals(1, feed.saved.size)
+    }
+
+    @Test fun swipeTargetFollowsRule4() {
+        val h = 1000f; val minFlick = 24f; val vel = 120f
+        fun t(d: Float, v: Float) = swipeTarget(d, v, h, minFlick, vel)
+        assertEquals(1, t(200f, 10f))      // slow, 20 %
+        assertEquals(0, t(100f, 10f))      // slow, 10 %
+        assertEquals(1, t(100f, 500f))     // flick 10 %
+        assertEquals(0, t(20f, 900f))      // twitch under 24 dp
+        assertEquals(-1, t(-200f, -10f))   // down
+        assertEquals(0, t(200f, -500f))    // dragged far, flicked back
+        assertEquals(0, t(0f, 900f))
     }
 
     @Test fun customActionsAndLiveRegionOnTheCreatorBlock() {
