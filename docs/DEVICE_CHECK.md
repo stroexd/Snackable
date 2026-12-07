@@ -72,6 +72,8 @@ Nach Gerätetest 1 geändert: TikTok startet jetzt stumm und schaltet beim Berei
 42. **Menge (G6):** 3 Minuten zügig wischen: erscheint „Alles gesehen“?
 43. **Laden (G7):** Ist sofort ein Vorschaubild da (bei YouTube und TikTok; Instagram hat keins)? Wie oft steht „Video lädt…“ länger als 3 s? Nach „Video spielt nicht“ → „Erneut versuchen“: lädt es dann?
 44. **Rest aus Gerätetest 1 (G9):** Punkte 23–33f oben noch einmal, soweit nicht schon in 37–43 enthalten (vor allem 26, 27, 29, 31, 33, 33c–33f).
+43a. **Start (6.5-2a):** Feed öffnen und die Sekunden zählen, bis das erste Video (oder Vorschaubild) erscheint: höchstens etwa 4 s, auch im langsamen Mobilnetz? Kommen später noch neue Creator dazu, ohne dass sich die gerade sichtbare Seite ändert?
+43b. **Instagram von Mrs Flury:** 5 ihrer Reels spielten im Browser-Test nicht in der Karte, ein Tipp öffnete sie bei Instagram. Auf dem Handy auch (dann öffnet sich die Instagram-App oder der Browser)? Passiert das auch bei Reels anderer Creator? Wie viele?
 45. **Feed-Log kopieren und mitschicken (G8)** – direkt nach dem Feed-Test, die Snackable-App dazwischen **nicht** aus der Liste der letzten Apps wegwischen (sonst ist das Log leer):
     1. Home-Taste, dann das Symbol **„Embed-Spike“** öffnen (zweites Symbol, nur in der Debug-App).
     2. Unter dem Video-Fenster auf den Reiter **„Feed-Log“** tippen (falls nicht sichtbar: etwas nach unten scrollen).
