@@ -77,6 +77,18 @@ Ergebnis: C1–C4, T1–T3 erledigt. 155 Tests grün (+40; 14 absichtlich falsch
 | T1 | TEST | AC 1–6 aus `docs/vision/entscheidungen.md` §4 S7, Roborazzi, APK ≤ 1,6 MB, keine neue Abhängigkeit | grün |
 | T2 | Nutzer | Gerätetest 1: Checkliste S4–S7 + Spike (siehe `docs/DEVICE_CHECK.md`) | offen |
 
+**Sprint 7 abgelehnt (Nutzer, 07.12.2026):** „Es muss in der App ohne Anmeldung funktionieren.“ Custom Tab entfällt. Spike (`docs/vision/spike_feed.md`) und Entscheidung (`docs/vision/entscheidung_feed.md`): In-App-**Snack-Feed** aus offiziellen Playern und einer kuratierten Liste deutscher Koch-Creator (`docs/vision/creators_kuration.json`): YouTube über die IFrame-API (Shorts-Playlist `UUSH…` → `getPlaylist()`, ohne Key), TikTok über das öffentliche Creator-Embed (nur Video-IDs, streng begrenzt) + Player `player/v1`; Instagram vorerst nicht im Feed (kein erlaubter Weg zur Videoliste ohne Login), bleibt über Teilen. Sprint 7 (Sofort-Speichern, Teilen mit Toast, lädt/Ohne Rezept) bleibt Basis; ein gemeinsamer Merge nach Gerätetest 1 (Sprints 4–8).
+
+**Sprint 8 (07.12.2026): Snack-Feed.** Akzeptanzkriterien: `docs/vision/entscheidung_feed.md` §5.
+
+| ID | Rolle | Aufgabe | Akzeptanz |
+|---|---|---|---|
+| D1 | DESIGN | Spec + Mockups Feed (hoch/quer, hell/dunkel, Fehlerkarten, Leiste unter dem Player) | Entscheider gibt frei |
+| C1 | CODE-A | Feed-Daten: `assets/creators.json`, YouTube-Playlist über unsichtbaren IFrame-Player, TikTok-Embed-Leser mit Grenzen, Cache, Reihenfolge, Nachladen | Unit-/Robolectric-Tests |
+| C2 | CODE-B | Feed-UI: vertikaler Pager mit ≤ 3 WebView-Playern, nur einer spielt, Leiste „Rezept speichern“, Ton, Fehlerkarten; Custom Tab/Entdecken entfernen | Screenshots |
+| T1 | TEST | AC 1–10, Gegenproben, Abrufgrenzen | grün |
+| T2 | Nutzer | Gerätetest 1 (Sprints 4–8), `docs/DEVICE_CHECK.md` | offen |
+
 **Offen:**
 - Instagram-Weg über die WebView mit mehreren echten Reels auf dem Gerät nachmessen (Trefferquote, Dauer); der Live-Lauf `LiveLinksTest` kann ihn nicht prüfen, weil er ohne Android läuft.
 - linktr.ee-/Link-Sammlungen als Zwischenschritt zur Rezeptseite auflösen (derzeit bewusst ausgefiltert, siehe Out of Scope).

@@ -1,0 +1,765 @@
+{
+ "youtube": [
+  {
+   "name": "Chefkoch",
+   "handle": "@chefkoch",
+   "channelId": "UC0OcMVmcGhW0pf5diXEgheA",
+   "shortsPlaylist": "UUSH0OcMVmcGhW0pf5diXEgheA",
+   "recipeInDescription": "ja",
+   "sample": "14/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "15 Shorts in den letzten 30 Tagen (letzter: 2026-12-07)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Einfach Backen",
+   "handle": "@einfachbacken",
+   "channelId": "UCy09EjddvdmB-22lKH8ZZ2A",
+   "shortsPlaylist": "UUSHy09EjddvdmB-22lKH8ZZ2A",
+   "recipeInDescription": "ja",
+   "sample": "13/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "9 Shorts in den letzten 30 Tagen (letzter: 2026-12-06)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Leckerschmecker",
+   "handle": "@Leckerschmecker",
+   "channelId": "UC0VJr7Z-CAxtao2hEqbYsdw",
+   "shortsPlaylist": "UUSH0VJr7Z-CAxtao2hEqbYsdw",
+   "recipeInDescription": "ja",
+   "sample": "11/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "15 Shorts in den letzten 30 Tagen (letzter: 2026-12-06)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "ZauberTopf",
+   "handle": "@ZauberTopf",
+   "channelId": "UCVbHgm94gDxopIG5iBeYsLw",
+   "shortsPlaylist": "UUSHVbHgm94gDxopIG5iBeYsLw",
+   "recipeInDescription": "ja",
+   "sample": "13/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "15 Shorts in den letzten 30 Tagen (letzter: 2026-12-07)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Einfach Thermomix",
+   "handle": "@EinfachThermomix",
+   "channelId": "UCt1NVddUdypo3q_Boic2S6Q",
+   "shortsPlaylist": "UUSHt1NVddUdypo3q_Boic2S6Q",
+   "recipeInDescription": "ja",
+   "sample": "14/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "9 Shorts in den letzten 30 Tagen (letzter: 2026-12-06)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Mrs Flury",
+   "handle": "@mrsflury",
+   "channelId": "UCNoGlpE_yc7yGmnaWRXopaA",
+   "shortsPlaylist": "UUSHNoGlpE_yc7yGmnaWRXopaA",
+   "recipeInDescription": "ja",
+   "sample": "15/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de (CH, Hochdeutsch)",
+   "activity": "9 Shorts in den letzten 30 Tagen (letzter: 2026-12-06)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Hensslers Schnelle Nummer",
+   "handle": "@hensslers",
+   "channelId": "UC6MePD-FOhqIelMJx-D99JQ",
+   "shortsPlaylist": "UUSH6MePD-FOhqIelMJx-D99JQ",
+   "recipeInDescription": "ja",
+   "sample": "14/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "15 Shorts in den letzten 30 Tagen (letzter: 2026-12-06)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Dr. Oetker Deutschland",
+   "handle": "@DrOetkerDeutschland",
+   "channelId": "UCa466ewLmSTIp05Ob9fK8Mg",
+   "shortsPlaylist": "UUSHa466ewLmSTIp05Ob9fK8Mg",
+   "recipeInDescription": "ja",
+   "sample": "10/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "15 Shorts in den letzten 30 Tagen (letzter: 2026-12-07)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Foodwerk",
+   "handle": "@foodwerkde",
+   "channelId": "UCxFAZczYI3KwvNlNR0h0ZKg",
+   "shortsPlaylist": "UUSHxFAZczYI3KwvNlNR0h0ZKg",
+   "recipeInDescription": "ja",
+   "sample": "14/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "15 Shorts in den letzten 30 Tagen (letzter: 2026-12-03)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Emmi kocht einfach",
+   "handle": "@emmikochteinfach",
+   "channelId": "UC6PltEQGt0sIE3wMwNsKNlQ",
+   "shortsPlaylist": "UUSH6PltEQGt0sIE3wMwNsKNlQ",
+   "recipeInDescription": "ja",
+   "sample": "13/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "8 Shorts in den letzten 30 Tagen (letzter: 2026-12-06)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Leandra (The Healthy Fast Foodie)",
+   "handle": "@thehealthyfastfoodie",
+   "channelId": "UCTWN1MiXYcOmYJXgKG8A3wA",
+   "shortsPlaylist": "UUSHTWN1MiXYcOmYJXgKG8A3wA",
+   "recipeInDescription": "ja",
+   "sample": "15/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "12 Shorts in den letzten 30 Tagen (letzter: 2026-12-06)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "ricoimmerfit",
+   "handle": "@ricoimmerfit",
+   "channelId": "UClwc9tXx2qSj_Y3YuHCgseA",
+   "shortsPlaylist": "UUSHlwc9tXx2qSj_Y3YuHCgseA",
+   "recipeInDescription": "ja",
+   "sample": "15/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "14 Shorts in den letzten 30 Tagen (letzter: 2026-12-05)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Staupitopia Zuckerfrei",
+   "handle": "@Staupitopia",
+   "channelId": "UCaxqqFqVU5-3h2Sr-oNMo3g",
+   "shortsPlaylist": "UUSHaxqqFqVU5-3h2Sr-oNMo3g",
+   "recipeInDescription": "ja",
+   "sample": "15/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "6 Shorts in den letzten 30 Tagen (letzter: 2026-12-06)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Hier kocht Alex",
+   "handle": "@HierkochtAlex",
+   "channelId": "UCEBD0Oajinwz3CotcfoK52A",
+   "shortsPlaylist": "UUSHEBD0Oajinwz3CotcfoK52A",
+   "recipeInDescription": "ja",
+   "sample": "11/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "15 Shorts in den letzten 30 Tagen (letzter: 2026-12-05)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "highproteinjoe",
+   "handle": "@highproteinjoe",
+   "channelId": "UCOebHeIL67vyMyvIET0fhQQ",
+   "shortsPlaylist": "UUSHOebHeIL67vyMyvIET0fhQQ",
+   "recipeInDescription": "ja",
+   "sample": "11/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "15 Shorts in den letzten 30 Tagen (letzter: 2026-12-05)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Muhi & Noemi (mokka.ccino)",
+   "handle": "@MuhiNoemi",
+   "channelId": "UCU17zjJm4dsrsPIciX_pJrQ",
+   "shortsPlaylist": "UUSHU17zjJm4dsrsPIciX_pJrQ",
+   "recipeInDescription": "teils",
+   "sample": "9/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "12 Shorts in den letzten 30 Tagen (letzter: 2026-12-03)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "realfoodbro",
+   "handle": "@-realfoodbro-",
+   "channelId": "UCb4s6okSxWwfFTDxMfCMqoQ",
+   "shortsPlaylist": "UUSHb4s6okSxWwfFTDxMfCMqoQ",
+   "recipeInDescription": "ja",
+   "sample": "10/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "11 Shorts in den letzten 30 Tagen (letzter: 2026-12-03)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Chris Washington (VeganeWunder)",
+   "handle": "@VeganeWunder",
+   "channelId": "UC5zBG6ZkA8NfC9cvxdvpPJA",
+   "shortsPlaylist": "UUSH5zBG6ZkA8NfC9cvxdvpPJA",
+   "recipeInDescription": "ja",
+   "sample": "14/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "7 Shorts in den letzten 30 Tagen (letzter: 2026-12-03)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Fitnesskoch Tim",
+   "handle": "@FitnesskochTim",
+   "channelId": "UCPeFpYBcWDgT4MUcEoZqwew",
+   "shortsPlaylist": "UUSHPeFpYBcWDgT4MUcEoZqwew",
+   "recipeInDescription": "ja",
+   "sample": "12/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "1 Shorts in den letzten 30 Tagen (letzter: 2026-11-13)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Der OptiGriller",
+   "handle": "@OptiGriller",
+   "channelId": "UCvr10Bz0tbPp_EnTi_pwNcQ",
+   "shortsPlaylist": "UUSHvr10Bz0tbPp_EnTi_pwNcQ",
+   "recipeInDescription": "teils",
+   "sample": "9/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "15 Shorts in den letzten 30 Tagen (letzter: 2026-12-06)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Jens Kocht",
+   "handle": "@Jenskocht",
+   "channelId": "UCBiFXoZMZPP1l80QrKn0Aaw",
+   "shortsPlaylist": "UUSHBiFXoZMZPP1l80QrKn0Aaw",
+   "recipeInDescription": "teils",
+   "sample": "9/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "11 Shorts in den letzten 30 Tagen (letzter: 2026-12-05)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Einfach Malene",
+   "handle": "@einfachmalene",
+   "channelId": "UCT1d-Io59O6Y_koOfSerJBg",
+   "shortsPlaylist": "UUSHT1d-Io59O6Y_koOfSerJBg",
+   "recipeInDescription": "teils",
+   "sample": "9/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "7 Shorts in den letzten 30 Tagen (letzter: 2026-12-02)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Mama Balkan",
+   "handle": "@MamaBalkan",
+   "channelId": "UCD68stAMYkLqcM38y4yFk1w",
+   "shortsPlaylist": "UUSHD68stAMYkLqcM38y4yFk1w",
+   "recipeInDescription": "teils",
+   "sample": "7/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de (Balkanküche)",
+   "activity": "8 Shorts in den letzten 30 Tagen (letzter: 2026-12-04)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Sallys Welt",
+   "handle": "@SallysWelt",
+   "channelId": "UCPNqPbXJHMvrH3NwRKKR5IQ",
+   "shortsPlaylist": "UUSHPNqPbXJHMvrH3NwRKKR5IQ",
+   "recipeInDescription": "teils",
+   "sample": "5/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "15 Shorts in den letzten 30 Tagen (letzter: 2026-12-07)",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Frühlingszwiebel",
+   "handle": "@fruehlingszwiebel_",
+   "channelId": "UC6qbToornXZrATXoXQealdQ",
+   "shortsPlaylist": "UUSH6qbToornXZrATXoXQealdQ",
+   "recipeInDescription": "teils",
+   "sample": "5/15 der neuesten Shorts mit Zutatenliste/Mengen",
+   "language": "de",
+   "activity": "11 Shorts in den letzten 30 Tagen (letzter: 2026-12-05)",
+   "checked": "2026-12-07"
+  }
+ ],
+ "tiktok": [
+  {
+   "name": "Chefkoch",
+   "handle": "@chefkoch",
+   "recipeInDescription": "ja",
+   "sample": "12/13 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 369400,
+   "language": "de",
+   "activity": "letztes Video 2026-12-07",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Muhi & Noemi",
+   "handle": "@mokka.ccino",
+   "recipeInDescription": "ja",
+   "sample": "7/10 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 1600000,
+   "language": "de",
+   "activity": "letztes Video 2026-12-06",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Foodwerk",
+   "handle": "@foodwerk.de",
+   "recipeInDescription": "ja",
+   "sample": "10/11 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 440500,
+   "language": "de",
+   "activity": "letztes Video 2026-12-05",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "realfoodbro",
+   "handle": "@realfoodbro",
+   "recipeInDescription": "ja",
+   "sample": "8/12 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 679700,
+   "language": "de",
+   "activity": "letztes Video 2026-12-03",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Chris Washington",
+   "handle": "@veganewunder",
+   "recipeInDescription": "ja",
+   "sample": "8/12 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 791500,
+   "language": "de",
+   "activity": "letztes Video 2026-12-04",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Leckerschmecker",
+   "handle": "@leckerschmecker.me",
+   "recipeInDescription": "ja",
+   "sample": "9/13 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 580900,
+   "language": "de",
+   "activity": "letztes Video 2026-12-06",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Hensslers Schnelle Nummer",
+   "handle": "@hensslersschnellenummer",
+   "recipeInDescription": "ja",
+   "sample": "10/12 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 350600,
+   "language": "de",
+   "activity": "letztes Video 2026-12-06",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Dr. Oetker Deutschland",
+   "handle": "@dr.oetker_deutschland",
+   "recipeInDescription": "ja",
+   "sample": "7/10 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 266900,
+   "language": "de",
+   "activity": "letztes Video 2026-12-07",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "einfach backen",
+   "handle": "@einfachbacken.de",
+   "recipeInDescription": "ja",
+   "sample": "11/12 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 78500,
+   "language": "de",
+   "activity": "letztes Video 2026-12-06",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Leandra (vegan & fit)",
+   "handle": "@thehealthyfastfoodie",
+   "recipeInDescription": "ja",
+   "sample": "10/13 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 32200,
+   "language": "de",
+   "activity": "letztes Video 2026-12-06",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "ricoimmerfit",
+   "handle": "@ricoimmerfit",
+   "recipeInDescription": "ja",
+   "sample": "13/13 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 174400,
+   "language": "de",
+   "activity": "letztes Video 2026-12-05",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "highproteinjoe",
+   "handle": "@highproteinjoe",
+   "recipeInDescription": "ja",
+   "sample": "9/13 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 36000,
+   "language": "de",
+   "activity": "letztes Video 2026-12-05",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Fitnesskoch Tim",
+   "handle": "@fitnesskoch_tim",
+   "recipeInDescription": "ja",
+   "sample": "9/10 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 130900,
+   "language": "de",
+   "activity": "letztes Video 2026-12-03",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Staupitopia Zuckerfrei",
+   "handle": "@staupitopia_zuckerfrei",
+   "recipeInDescription": "ja",
+   "sample": "11/12 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 4722,
+   "language": "de",
+   "activity": "letztes Video 2026-12-06",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Alexander Flohr (Hier kocht Alex)",
+   "handle": "@hier_kocht_alex",
+   "recipeInDescription": "ja",
+   "sample": "11/13 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 5077,
+   "language": "de",
+   "activity": "letztes Video 2026-12-06",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Emmi kocht einfach",
+   "handle": "@emmikochteinfach.de",
+   "recipeInDescription": "ja",
+   "sample": "7/10 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 3957,
+   "language": "de",
+   "activity": "letztes Video 2026-12-04",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Malene | Rezeptvideos",
+   "handle": "@einfachmaleneblog",
+   "recipeInDescription": "ja",
+   "sample": "9/12 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 2956,
+   "language": "de",
+   "activity": "letztes Video 2026-11-30",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Sino",
+   "handle": "@sinobites",
+   "recipeInDescription": "teils",
+   "sample": "6/10 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 606400,
+   "language": "de",
+   "activity": "letztes Video 2026-12-06",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Mrs Flury",
+   "handle": "@mrsflury",
+   "recipeInDescription": "teils",
+   "sample": "7/12 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 134800,
+   "language": "de (CH)",
+   "activity": "letztes Video 2026-12-07",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "jens.kocht",
+   "handle": "@jens.kocht",
+   "recipeInDescription": "teils",
+   "sample": "7/13 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 139500,
+   "language": "de",
+   "activity": "letztes Video 2026-12-04",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Mama Balkan",
+   "handle": "@mama_balkan",
+   "recipeInDescription": "teils",
+   "sample": "6/10 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 131400,
+   "language": "de",
+   "activity": "letztes Video 2026-12-06",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Sally (Sallys Welt)",
+   "handle": "@sallyswelt_official",
+   "recipeInDescription": "teils",
+   "sample": "6/13 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 387200,
+   "language": "de",
+   "activity": "letztes Video 2026-12-07",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Sandras Kochblog",
+   "handle": "@sandraskochblog",
+   "recipeInDescription": "teils",
+   "sample": "6/11 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 169000,
+   "language": "de",
+   "activity": "letztes Video 2026-12-02",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Marcel Paa – einfach backen",
+   "handle": "@marcelpaa",
+   "recipeInDescription": "teils",
+   "sample": "6/10 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 61000,
+   "language": "de (CH)",
+   "activity": "letztes Video 2026-12-06",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Frühlingszwiebel",
+   "handle": "@fruehlingszwiebel_",
+   "recipeInDescription": "teils",
+   "sample": "5/12 der im Embed sichtbaren Videos mit Zutatenliste/Mengen",
+   "followers": 311500,
+   "language": "de",
+   "activity": "letztes Video 2026-11-26",
+   "embedHttp": 200,
+   "checked": "2026-12-07"
+  }
+ ],
+ "instagram": [
+  {
+   "name": "Chefkoch",
+   "handle": "@chefkoch",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "ja (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @chefkoch",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Einfach Backen",
+   "handle": "@einfachbacken",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "ja (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @einfachbacken",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Leckerschmecker",
+   "handle": "@leckerschmecker.me",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "ja (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @leckerschmecker",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "ZauberTopf",
+   "handle": "@zaubertopf.de",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "ja (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @zaubertopf",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Mrs Flury",
+   "handle": "@mrsflury",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "ja (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @mrsflury",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Hensslers Schnelle Nummer",
+   "handle": "@hensslersschnellenummer",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "ja (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @hensslers",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Dr. Oetker Deutschland",
+   "handle": "@dr.oetker_deutschland",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "ja (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @droetkerdeutschland",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Emmi kocht einfach",
+   "handle": "@emmikochteinfach",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "ja (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @emmikochteinfach",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Staupitopia Zuckerfrei",
+   "handle": "@staupitopia_zuckerfrei",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "ja (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @staupitopia",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Hier kocht Alex",
+   "handle": "@hier_kocht_alex",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "ja (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @hierkochtalex",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "highproteinjoe",
+   "handle": "@highproteinjoe",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "ja (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @highproteinjoe",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Muhi & Noemi",
+   "handle": "@mokka.ccino",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "ja (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @muhinoemi",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Chris Washington (VeganeWunder)",
+   "handle": "@veganewunder",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "ja (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @veganewunder",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Fitnesskoch Tim",
+   "handle": "@fitnesskoch_tim",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "ja (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @fitnesskochtim",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Der OptiGriller",
+   "handle": "@optigriller",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "teils (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @optigriller",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Jens Kocht",
+   "handle": "@jens.kocht",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "teils (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @jenskocht",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Mama Balkan",
+   "handle": "@mama.balkan",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "teils (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @mamabalkan",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Sallys Welt",
+   "handle": "@sallyswelt",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "teils (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @sallyswelt",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Frühlingszwiebel",
+   "handle": "@fruehlingszwiebel_",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "teils (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @fruehlingszwiebel_",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Sandras Kochblog",
+   "handle": "@sandraskochblog",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "teils (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @sandraskochblog",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Marcel Paa – Einfach Backen",
+   "handle": "@marcelpaa_einfachbacken",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "teils (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @marcelpaa",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Kikis Kitchen",
+   "handle": "@kikiskitchen",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "teils (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @kikiskitchen",
+   "checked": "2026-12-07"
+  },
+  {
+   "name": "Philipp Steuer",
+   "handle": "@philippsteuer",
+   "recipeInDescription": "unbekannt",
+   "recipeInDescriptionProxy": "ja (YouTube/TikTok-Pendant derselben Creator; IG-Captions ohne Login nicht prüfbar)",
+   "language": "de",
+   "existenceCheck": "embed/ HTTP 200 (nicht aussagekräftig) + verlinkt auf eigenem YouTube-Kanal @philippsteuer",
+   "checked": "2026-12-07"
+  }
+ ]
+}
