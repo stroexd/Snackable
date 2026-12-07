@@ -110,3 +110,91 @@ Creator mit „teils“ kommen nicht in den Start-Feed, damit nicht jedes zweite
 **Zahlen:** Ist-Stand mit Feed-UI 1 622 226 Byte. Neues Budget 1 650 000 Byte. Luft für Sprint 9: **27 774 Byte** (ca. 27 KB, gut 1,7 %).
 
 **Auflage für Sprint 9:** Die Luft ist knapp. Jede Funktion mit nennenswertem Dex-Zuwachs muss ihren Byte-Effekt im Ergebnis nennen. Wird die Luft aufgebraucht, wird zuerst gekürzt (ungenutzter Code, Schriftschnitte) und erst dann eine Anhebung vorgeschlagen. Eine Anhebung bleibt Nutzerentscheidung, sofern sie nicht wieder durch eine Kernfunktion erzwungen wird.
+
+## 6. Gerätetest 1 – Triage und Entscheidungen Sprint 8b (PM, 07.12.2026)
+
+**Nutzerbefund** (Bildschirmvideo 25 s): (1) Kein Video spielte. YouTube-Seiten zeigten nur „Video lädt…“ (je 1–3 s angesehen), TikTok „Video lädt…“, einmal nach ~2 s „Video nicht verfügbar“. Speichern ging (4 Rezepte, teils mit Bild). (2) Die ersten ~12 Seiten kamen nur von Fitnesskoch Tim (TikTok) und Staupitopia Zuckerfrei (YouTube) im Wechsel. (3) „Beim Wischen nach oben muss ich sehr dolle wischen und es waren nur wenige Videos.“ (4) „Vergiss Instagram nicht!“ Damit ist „Instagram ✘ im Feed (vorerst)“ aus §1 und §4 **vom Nutzer verworfen**.
+
+Messungen PM (headless Chromium/Playwright mit WebView-UA, Seite unter `https://app.snackable.debug/` wie `loadDataWithBaseURL`; curl). Vorbehalt wie im Spike: YouTube-Wiedergabe ist hier wegen der IP-Sperre nicht prüfbar (Fehler 150).
+
+### 6.1 Triage
+
+| # | Befund | Ursache (Beleg) | Sicherheit |
+|---|---|---|---|
+| 1a | TikTok bleibt bei „Video lädt…“ | `player/v1` mit `autoplay=0` sendet **nie** `onPlayerReady` (gemessen: 0 Ereignisse in 8 s). Mit `autoplay=1&muted=1`: Ready nach 1,7 s einzeln, 2,4–6,9 s bei 6 gleichzeitigen Playern; **80 von 81** Videos aus 7 Creator-Embeds ready. Die Seite wartet auf Ready und zeigt bis dahin den Ladezustand. | gemessen |
+| 1b | Ein TikTok „Video nicht verfügbar“ nach ~2 s | `onPlayerError` `{"errorCode":1001,"errorType":"INVALID_VIDEO"}` nach 1,7 s, auch mit `autoplay=0` (1 von 81, @einfachmaleneblog). Im Embed-JSON nicht vorher erkennbar (gleiche Felder wie spielbare Videos). Die Fehlerkarte ist das richtige Verhalten. | gemessen |
+| 1c | YouTube bleibt bei „Video lädt…“ | **Nicht belegbar.** In Chromium kommt `onReady` nach 1,1–1,5 s (dann Fehler 150 wegen IP-Sperre, also keine Endlos-Ladung). Wahrscheinlich: auf dem Gerät langsamer als die 1–3 s, die der Nutzer blieb, weil gleichzeitig 3 Feed-WebViews und der unsichtbare Playlist-Player (seriell, bis 10 s je Kanal) laden. Ein Player-Fehler (150/153) hätte die Fehlerkarte gezeigt, nicht „Video lädt…“. Es fehlt jede Gerätemessung (Ready-Zeit, Fehlercode) → **Diagnose-Log im Debug-Build ist Pflicht** (C10). | Hypothese |
+| 2 | Erste ~12 Seiten nur zwei Creator | `start()` veröffentlicht nach dem **ersten** Creator je Plattform; die Liste wächst nur hinten. Die übrigen Start-Creator kamen über den seriellen unsichtbaren YouTube-Player erst Sekunden später und landeten **hinter** ~40 Videos der ersten beiden (30 YouTube + 10 TikTok im Wechsel). | Code-Analyse, sicher |
+| 3a | „Sehr dolle wischen“ | `pagerDragOnStage` hängt per `pointerInput` an der Bühne, die beim Wischen mitrutscht. Compose misst `positionChange()` in lokalen Koordinaten: Hat die Seite sich nach dem letzten Ereignis um die Fingerstrecke verschoben, ist das nächste lokale Delta ≈ 0. Die Seite folgt dem Finger nur etwa zur Hälfte, und der `VelocityTracker` sieht eine viel zu kleine Geschwindigkeit. Geblättert wird dann praktisch nur über `currentPage` (> 50 % Strecke). | Code-Analyse, sicher |
+| 3b | „Nur wenige Videos“ | Mehrere Ursachen zusammen: (i) 3a, in 25 s schafft man wenige Seiten; (ii) 2, wenig Abwechslung; (iii) die YouTube-Liste kommt aus einem unsichtbaren, nicht angehängten WebView-Player, seriell mit 10 s Timeout je Kanal und `MAX_MISSES = 4`. Auf dem Gerät vermutlich langsam oder abgebrochen. RSS (gemessen: alle 17 Kanäle je 15 IDs in 0,08–0,61 s) ersetzt diesen Weg. | (i)/(ii) sicher, (iii) Hypothese |
+| 4 | Instagram fehlt | Bewusste Entscheidung §1, vom Nutzer verworfen. Neuer Weg siehe 6.3. | – |
+
+### 6.2 Bewertung Commit ab1c1f1 (Koordinator, allein) und Entwurf b7493b5
+
+| Teil von ab1c1f1 | Entscheidung | Begründung |
+|---|---|---|
+| TikTok `autoplay=1&muted=1` | **behalten** | Einziger gemessener Weg zu `onPlayerReady`. Nachbarseiten laufen bis Ready stumm an und werden beim Ready pausiert (`apply()`); kein Ton, kurze Last. Gerätetest prüft, ob `unMute` ohne Geste wirkt. |
+| `shouldOverrideUrlLoading` = nur Hauptseite blocken | **behalten, erweitern (C9)** | Harmlos. Die Begründung im Commit trifft aber vermutlich nicht zu: Android ruft die Methode für https-iframes gar nicht auf, der alte Code blockte die Player also nicht. Neu: Navigationen der Hauptseite (Links in Embeds mit `target=_blank`, „Watch on TikTok“, YouTube-Logo, Instagram-Profil) öffnen das Original außerhalb, statt still zu verschwinden. |
+| Referer = `https://<packageName>` | **behalten** | Entspricht der YouTube-Vorgabe für WebViews (App-ID als Referer). Debug sendet `app.snackable.debug`, Release `app.snackable`. |
+| Drittanbieter-Cookies an | **behalten** | Die Player sind Drittanbieter-iframes; ohne Cookies steigt das Risiko von Bot-Prüfungen im Player. Auflage: im Datenschutzhinweis vor dem Store-Release nennen (YouTube, TikTok, Instagram setzen Cookies in ihren Playern). |
+| 25-s-Ready-Timeout → Fehlerkarte | **ändern: 15 s** | Gemessen ist Ready nach 1–4 s (Instagram-Embed 1,2–1,9 s). 25 s Ladezustand wirkt wie „geht nicht“. Text der Karte deckt künftig auch „lädt nicht“ ab (D3). |
+| Startstapel hinter aktuelle+nächste Seite mischen | **behalten als Mechanismus**, Regel ersetzt durch C2 | Richtig gedacht, kam aber zu spät, weil die YouTube-Quelle seriell langsam war. Mit RSS liegen alle YouTube-Kanäle schon beim ersten Anzeigen vor. |
+
+**Entwurf b7493b5** (nicht freigegeben, Solo):
+- (a) Geste am `VerticalPager` statt an der Seite: **übernehmen** (C5). Die Diagnose 3a stimmt. Schwellen 15 % Strecke oder 120 dp/s mit Richtungsprüfung als Startwert; DESIGN bestätigt sie (D1), der Gerätetest misst. Die Geste gilt damit auch auf der Leiste; Taps bleiben dort unberührt, weil erst nach Touch-Slop konsumiert wird.
+- (b) YouTube-Liste per RSS `youtube.com/feeds/videos.xml?playlist_id=UUSH…`: **übernehmen** (C1). Gemessen: 17/17 Kanäle HTTP 200, je 15 `yt:videoId`, 0,08–0,61 s, ohne Key, ohne Cookie. Der unsichtbare Player entfällt samt `release()`. Nachteil: 15 statt bis zu 30 IDs je Kanal, also 255 YouTube-Videos statt bis zu 510; das reicht. **Bewertung:** öffentlicher Feed für Feed-Reader, kein Key, 17 Abrufe je 12 h und Gerät; `UUSH` bleibt undokumentiert (wie bisher, ~). Gelesen wird nur `yt:videoId`; Titel und Beschreibung werden verworfen.
+- Die Doku-Änderungen des Entwurfs werden **nicht** übernommen; maßgeblich ist dieser Abschnitt.
+
+Beide Teile werden **vom Team neu umgesetzt** (CODE-A, CODE-B, mit Tests von TEST), nicht per Cherry-Pick. Der Entwurf dient als Vorlage.
+
+### 6.3 Instagram im Feed: Entscheidung
+
+**Messungen (07.12.2026):**
+
+| Weg | Gemessen | Bewertung |
+|---|---|---|
+| Reel-Embed `instagram.com/reel/<code>/embed/` als iframe in unserer Seite | 4/4 Reels von @chefkoch: lädt ohne Login und ohne Login-Hinweis, sendet `LOADING` und `MEASURE` (Höhe 1433–1965) per postMessage nach **1,2–1,9 s**. Kein Autoplay, auch nicht mit `?autoplay=1` und erlaubter Autoplay-Policy. **Ein Tipp spielt mit Ton** (nach 3 s: `paused=false`, `t≈2,7 s`, `muted=false`). Keine Steuer-API (kein Pause, kein Mute von außen). Alle Links im Embed haben `target=_blank` (Profil, Story, Reel). | **✔ Abspielen**, Tipp nötig |
+| `/embed/captioned/` | wie oben, zusätzlich die volle Caption, Seite höher (bis 1965) | nicht nötig; ohne Caption passt mehr Video auf die Bühne |
+| oEmbed ohne Token `graph.facebook.com/v22.0/instagram_oembed?url=…` | HTTP 200 in 0,38 s, liefert Blockquote | ✔, wird aber nicht gebraucht: die Embed-URL folgt direkt aus dem Shortcode |
+| Profil-Embed `instagram.com/<handle>/embed/` per HTTP (curl, auch mit WebView-UA) | 0 von 6 Creators: Fehlerseite (`httpErrorPage`), keine Shortcodes | ✘ ohne Browser |
+| Profil-Embed im Browser (Chromium) | Das Server-HTML enthält `contextJSON.graphql_media`: **6 neueste Beiträge**, davon 4 Reels (`GraphVideo`, `shortcode`, `is_video`). Kacheln führen nicht in den Feed, ein Tipp führte im Spike auf `/accounts/login`. | ~/✘, siehe unten |
+| Website `instagram.com/reels/` | Spike: spielt, aber kein Essensbezug, URL unzuverlässig, Login-Modals | ✘ |
+
+**Woher kommen Reel-IDs?** Es gibt ohne Login keinen dokumentierten Weg, die Reels eines Creators aufzulisten. Zwei Wege wurden abgewogen:
+- **(A) Profil-Embed zur Laufzeit auslesen** (Analogie zu TikTok): Nur mit unsichtbarer WebView, die das Server-HTML lädt und das eingebettete JSON liest; per HTTP kommt nur die Fehlerseite, und Browser-Header nachzuahmen, um das zu umgehen, kommt nicht in Frage. Ergebnis nur 4 Reels je Creator. Instagram verbietet ausdrücklich „collecting information in an automated way without our express permission“, Meta setzt das aktiv durch. Gegenüber TikTok ist das Risiko höher und der Ertrag kleiner. **Verworfen für 8b**, Option nach der Rechtsprüfung vor dem Store-Release (Hinweis für die Prüfung: Meta v. Bright Data, N.D. Cal. 2024, zur Reichweite der Meta-Terms bei Abrufen ohne Login).
+- **(B) Kuratierte Reel-Liste im APK** ✔ **Entscheidung.** `assets/creators.json` bekommt Instagram-Creator mit einer Liste von Reel-Shortcodes. Die Liste wird **von Menschen kuratiert** (K1): Reel im Browser ansehen, Rezept in der Caption prüfen, Shortcode eintragen. Die App ruft **keine** Liste ab; sie lädt nur das offizielle Embed der höchstens 3 nahen Seiten. Aktualisiert wird per App-Update. Kochrezepte veralten nicht, das Fehlen neuer Reels ist daher vertretbar.
+
+**Begründung:** Das ist der dokumentierte Zweck von Instagram-Embeds (öffentliche Beiträge einbetten, „front-end view“). Es gibt kein Scraping durch die App, keinen Login, kein Overlay. Instagram ist damit **sofort** im Feed, wie vom Nutzer gefordert, ohne neues Rechtsrisiko. Vorteil gegenüber (A): mehr Reels je Creator (nicht nur die 6 neuesten Beiträge) und nur solche mit Rezept in der Caption (weniger „Ohne Rezept“).
+
+**Regeln für Instagram im Feed:**
+- Abspielen nur im offiziellen Embed `https://www.instagram.com/reel/<code>/embed/` (ohne Caption) als iframe, gleiche Seitenhülle wie YouTube/TikTok (`loadDataWithBaseURL(embedBase)`).
+- **Bereit** = erste postMessage von `https://www.instagram.com` mit `type` `MEASURE` (Fallback 15-s-Timeout → Karte).
+- **Kein Autoplay**, kein simulierter Tipp, kein Zugriff in das Instagram-Frame. Der Nutzer startet mit einem Tipp (DESIGN zeigt den Hinweis in der Leiste, nicht über dem Player).
+- **Pause = Neuladen:** Es gibt keine Steuer-API. Verlässt eine Instagram-Seite den Status „aktuell“, nachdem sie aktuell war, lädt die App das Embed neu. So läuft nie Ton weiter (Entscheidung §2 „nur einer spielt“ bleibt wahr). Nachbarseiten, die nie aktuell waren, werden nicht neu geladen.
+- **Stumm-Schalter** wirkt bei Instagram nicht (keine API); DESIGN legt die Darstellung fest (D2).
+- **Speichern:** `quickSave("https://www.instagram.com/reel/<code>/")`, kanonischer Schlüssel `instagram:<code>` (vorhanden). Das Rezept kommt wie beim Teilen über den bisherigen Instagram-Weg; Caption-Daten aus Embed oder oEmbed gehen **nie** in den Parser.
+- **Links im Embed** (`target=_blank`) öffnen das Original außerhalb (C9).
+- **Reihenfolge:** Round-Robin über alle drei Plattformen (YouTube, TikTok, Instagram), sonst gelten §2 und 6.4.
+- Embeds, die der Creator abgeschaltet hat oder die gelöscht sind, enden in der Fehlerkarte; die Kuration entfernt sie beim nächsten Update.
+
+### 6.4 Weitere Entscheidungen Sprint 8b
+
+1. **Startmenge und Vielfalt:** Beim Start lädt die App die RSS-Feeds **aller** YouTube-Kanäle (höchstens 4 gleichzeitig, 12-h-Cache), die Instagram-Liste kommt aus dem APK, TikTok folgt wie bisher Creator für Creator im Hintergrund (Grenzen aus §1 unverändert: 1 Abruf je Creator in 24 h, 2 s Abstand, kein Retry). Das erste Video erscheint, sobald YouTube oder Instagram etwas hat. **Regel:** Unter 5 aufeinanderfolgenden Seiten kommt kein Creator zweimal vor, sobald mindestens 5 Creator Videos geliefert haben; die ersten 6 Seiten enthalten jede Plattform, die Videos hat. Neue TikTok-Creator werden hinter die aktuelle und nächste Seite eingemischt (Mechanismus aus ab1c1f1).
+2. **Poster statt leerer Bühne:** Bis der Player bereit ist, zeigt die Bühne das Vorschaubild des Videos (Entscheidung zu `DEVICE_CHECK` 32: ja). YouTube: `https://i.ytimg.com/vi/<id>/oardefault.jpg` (9:16, wie US9), ohne Extra-Abruf in der Liste. TikTok: `coverUrl` aus demselben Creator-Embed, das ohnehin geladen wird (Ablauf gemessen ~47 h, Cache 24 h). Das erweitert §1 („nur `id`“) um genau dieses Feld, nur zur Anzeige im Ladezustand, nie gespeichert als Rezeptbild, kein Download des Videos. Instagram: kein Poster, das Embed zeigt nach 1–2 s sein eigenes Standbild.
+3. **Ready-Timeout 15 s** (statt 25 s), danach eine Karte, die „nicht verfügbar“ und „lädt gerade nicht“ abdeckt, mit „Erneut versuchen“ (D3). Kein automatisches Überspringen: Der Nutzer soll sehen, dass ein Video fehlt (1 von 81 bei TikTok).
+4. **Diagnose im Debug-Build:** Feed-Log (Ringpuffer 300 Zeilen): je Quelle Anzahl IDs und Dauer, je Seite Plattform, ID, Ladebeginn, Ready in ms oder Fehlercode/Timeout. Im Embed-Spike als Tab „Feed-Log“ mit „Log kopieren“. Im Release nur `Log.i`, keine UI. Grund: Befund 1c ist ohne Gerätedaten nicht zu klären.
+5. **Texte:** Wo bisher „YouTube und TikTok“ steht (Feed nicht verfügbar), stehen jetzt alle drei Plattformen. Die Plattformzeile heißt „Instagram · @handle“.
+6. **Kuration:** Fitnesskoch Tim bleibt bei TikTok (Embed liefert 10 Videos); dass er im Befund so oft kam, lag an der Startlogik (Befund 2), nicht an der Liste. Keine Änderung an den YouTube- und TikTok-Listen in 8b.
+
+### 6.5 Akzeptanzkriterien Sprint 8b (ergänzen §5, ersetzen dort „YouTube und TikTok“ durch alle drei Plattformen)
+
+1. **Wischen:** Given eine Video-Seite, When ich auf dem Video oder der Leiste senkrecht über mindestens 15 % der Feed-Höhe wische oder schneller als 120 dp/s in eine Richtung flicke, Then blättert genau eine Seite in diese Richtung. When ich langsam weniger als 15 % wische und loslasse, Then springt die Seite zurück. Taps und waagerechte Gesten (TikTok-Seek) erreichen weiter den Player. (Robolectric: Wisch 20 % langsam und Flick 10 % schnell blättern, 10 % langsam nicht; der Test ist auf dem Stand vor 8b rot.)
+2. **Menge:** Given online und leerer Cache, When der Feed startet, Then enthält er nach dem Laden der YouTube-Feeds Videos aller 17 YouTube-Kanäle (je höchstens 15) und aller kuratierten Instagram-Creator; TikTok-Creator kommen im Hintergrund dazu, mit unveränderten Abrufgrenzen (Test mit Fake-HTTP zählt Abrufe und Abstände).
+3. **Vielfalt:** Given mindestens 5 Creator haben Videos geliefert, Then kommt in keinem Fenster aus 5 aufeinanderfolgenden Seiten ein Creator doppelt vor, und unter den ersten 6 Seiten ist jede Plattform mit Videos vertreten.
+4. **YouTube-Liste:** Given die RSS-Antwort eines Kanals, Then liest die App nur `yt:videoId` (11 Zeichen, neueste zuerst); es gibt keinen unsichtbaren Player mehr. Given HTTP-Fehler, Timeout oder 0 IDs, Then ruht der Kanal 24 h, die anderen laufen weiter. Given der Cache ist jünger als 12 h, Then gibt es keinen Abruf.
+5. **TikTok spielt:** Given eine TikTok-Seite wird aktuell, Then lädt `player/v1` mit `autoplay=1&muted=1`; beim Ready gelten Ton (Sitzung) und Play für die aktuelle Seite, Pause für Nachbarn (Test über die erzeugte Seite und die Steuer-Aufrufe).
+6. **Instagram:** Given `creators.json` mit Instagram-Reels, When ich wische, Then erscheinen Instagram-Seiten im Wechsel mit YouTube und TikTok, die Bühne zeigt das offizielle Reel-Embed, ein Tipp spielt es. When ich wegwische, nachdem die Seite aktuell war, Then wird das Embed neu geladen (kein Ton mehr). When ich „Rezept speichern“ tippe, Then ruft die App `quickSave("https://www.instagram.com/reel/<code>/")` auf, und die Leiste zeigt „Gespeichert“. Die Feed-Quellen machen **keinen** HTTP-Abruf zu instagram.com (Test).
+7. **Links:** Given ein Player, When eine Navigation der Hauptseite ausgelöst wird (Link mit `target=_blank`, Logo), Then öffnet die App die URL per `ACTION_VIEW` außerhalb, wenn sie zu YouTube, TikTok oder Instagram gehört, sonst passiert nichts; die Bühne zeigt nie eine fremde Seite.
+8. **Laden:** Given ein YouTube- oder TikTok-Video ist noch nicht bereit, Then zeigt die Bühne sofort sein Poster (fehlt es, die bisherige leere Bühne), ab 1 s zusätzlich „Video lädt…“. Given 15 s ohne Ready, Then erscheint die Karte aus D3 mit „Erneut versuchen“ und „Im Original öffnen“; „Erneut versuchen“ lädt den Player neu.
+9. **Diagnose:** Given Debug-Build, Then enthält das Feed-Log je Quelle und je Seite die Einträge aus 6.4 Nr. 4, und der Embed-Spike kann es kopieren. Given Release-Build, Then gibt es dafür keine UI.
+10. **DoD:** alle bisherigen AC aus §5 grün (AC 3: Instagram startet nie von selbst, zählt also nie als zweiter spielender Player), Tests, Lint, `verifyRoborazziDebug`, Release-APK ≤ 1 650 000 Byte, keine neue Abhängigkeit, unsichtbarer YouTube-Player entfernt.
