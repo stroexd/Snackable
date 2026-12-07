@@ -30,6 +30,16 @@ class FeedPlayerTest {
         assertTrue(html.contains("Snack.event('ready')"))
     }
 
+    @Test fun instagramCardIsCentredScaledAndNotCropped() {
+        val html = instagramPlayerHtml("abc")
+        assertTrue(html.contains("Math.min(540,Math.max(326,W))"))
+        assertTrue(html.contains("Math.min(1,W/w,B/h)"))
+        assertTrue(html.contains("transform-origin:top left") && html.contains("scale("))
+        assertTrue(html.contains("(W-w*s)/2") && html.contains("(B-h*s)/2"))
+        assertTrue("height from MEASURE", html.contains("d.details.height"))
+        assertTrue(html.contains("background:#17110D"))
+    }
+
     @Test fun instagramCodeIsSanitised() {
         val html = instagramPlayerHtml("ab\"><script>x")
         assertFalse(html.contains("<script>x"))

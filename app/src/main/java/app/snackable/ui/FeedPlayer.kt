@@ -104,16 +104,22 @@ if(d.type==='onPlayerReady'){S.ready=true;Snack.event('ready');apply()}else if(d
 internal fun instagramPlayerHtml(code: String): String {
     val v = safe(code)
     return """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:$STAGE_HEX}iframe{border:0;width:100%;height:100%}</style></head><body>
-<iframe id="f" src="https://www.instagram.com/reel/$v/embed/" allow="autoplay; encrypted-media; fullscreen"></iframe>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:$STAGE_HEX}#c{position:absolute;left:0;top:0;transform-origin:top left}iframe{border:0;display:block;width:100%;height:100%}</style></head><body>
+<div id="c"><iframe id="f" src="https://www.instagram.com/reel/$v/embed/" allow="autoplay; encrypted-media; fullscreen"></iframe></div>
 <script>$SHARED_JS
-var F=document.getElementById('f'),cur=false;
+var F=document.getElementById('f'),C=document.getElementById('c'),cur=false,H=0;
+/* The white embed card sits whole (no crop) and centred on the dark stage: width 326..540, height from MEASURE, scaled down to fit. */
+function layout(){var W=innerWidth,B=innerHeight,w=Math.min(540,Math.max(326,W)),h=H||B,s=Math.min(1,W/w,B/h);
+C.style.width=w+'px';C.style.height=h+'px';C.style.transform='scale('+s+')';
+C.style.left=((W-w*s)/2)+'px';C.style.top=((B-h*s)/2)+'px'}
+layout();addEventListener('resize',layout);
 function ready(){if(!S.ready){S.ready=true;Snack.event('ready')}}
 function apply(){if(S.play){cur=true}else if(cur){cur=false;F.setAttribute('src',F.getAttribute('src'))}}
 F.addEventListener('load',ready);
 window.addEventListener('message',function(e){if(e.origin!=='https://www.instagram.com')return;var d=e.data;
 if(typeof d==='string'){try{d=JSON.parse(d)}catch(x){return}}
-if(d&&(d.type==='MEASURE'||d.type==='LOADING'))ready()});
+if(!d)return;
+if(d.type==='MEASURE'){var m=d.details&&d.details.height||d.height;if(m>0){H=m;layout()}ready()}else if(d.type==='LOADING')ready()});
 </script></body></html>"""
 }
 
