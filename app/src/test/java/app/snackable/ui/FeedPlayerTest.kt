@@ -80,4 +80,31 @@ class FeedPlayerTest {
         (1..4).map { t -> Thread { repeat(200) { FeedLog.add("t$t-$it") } } }.onEach { it.start() }.forEach { it.join() }
         assertEquals(300, FeedLog.lines().size)
     }
+
+    // ---------- Sprint 8b TEST (AC 6.5-5) ----------
+
+    @Test fun tiktokAppliesSoundAndPlayAtReadyAndNeverWaitsForAReadyWithoutAutoplay() {
+        val html = tiktokPlayerHtml("7312345678901234567")
+        assertTrue(html.contains("autoplay=1&muted=1"))
+        assertFalse(html.contains("autoplay=0"))
+        // at ready: what was asked for (S) is sent: mute/unMute, play/pause
+        assertTrue(html.contains("if(d.type==='onPlayerReady'){S.ready=true;Snack.event('ready');apply()}"))
+        // only the page asked to play gets sound; a neighbour stays muted
+        assertTrue(html.contains("function apply(){if(!S.ready)return;send(S.play&&!S.mute?'unMute':'mute');send(S.play?'play':'pause')}"))
+        // the autoplay starts a paused neighbour again after ready (Chromium, TEST 8b): it is paused whenever it reports playing
+        assertTrue(html.contains("else if(d.type==='onStateChange'&&d.value===1&&!S.play&&!held){held=true;send('pause')}"))
+        assertTrue(html.contains("Snack.event('error:'+d.value)"))
+    }
+
+    @Test fun youtubeAppliesAtReadyAndReportsErrors() {
+        val html = youtubePlayerHtml("abcdefghijk")
+        assertTrue(html.contains("onReady:function(){S.ready=true;Snack.event('ready');apply()}"))
+        assertTrue(html.contains("onError:function(e){Snack.event('error:'+e.data)}"))
+        assertTrue(html.contains("if(S.mute)P.mute();else P.unMute();if(S.play)P.playVideo();else P.pauseVideo()"))
+    }
+
+    @Test fun instagramCallsNoPlayerApi() {
+        val html = instagramPlayerHtml("abc")
+        assertFalse("no player API is called", html.contains("postMessage"))
+    }
 }

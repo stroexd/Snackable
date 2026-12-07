@@ -80,6 +80,9 @@ events:{onReady:function(){S.ready=true;Snack.event('ready');apply()},onError:fu
  * TikTok: `player/v1` (documented) steered by postMessage; it reports onPlayerReady / onPlayerError.
  * Only with `autoplay=1` does it ever send onPlayerReady (measured: with `autoplay=0` nothing comes, device test 1), so it
  * starts muted and the page pauses / unmutes it right at ready, as asked for in `S`.
+ * The autoplay still starts a neighbour after that pause (measured in Chromium, TEST 8b: it played with sound ~1 s after ready),
+ * so a page that is not asked to play stays muted, and the first time it reports playing (`onStateChange` 1, the autoplay) it is
+ * paused again. Only once: a later start is the user's own (TalkBack: no autoplay, the player's own play button).
  */
 internal fun tiktokPlayerHtml(id: String): String {
     val v = safe(id)
@@ -87,11 +90,11 @@ internal fun tiktokPlayerHtml(id: String): String {
 <style>html,body{margin:0;height:100%;overflow:hidden;background:$STAGE_HEX}iframe{border:0;width:100%;height:100%}</style></head><body>
 <iframe id="f" src="https://www.tiktok.com/player/v1/$v?controls=1&description=0&music_info=0&rel=0&loop=1&autoplay=1&muted=1" allow="autoplay; fullscreen"></iframe>
 <script>$SHARED_JS
-var F=document.getElementById('f');
+var F=document.getElementById('f'),held=false;
 function send(t){F.contentWindow.postMessage({'x-tiktok-player':true,type:t},'*')}
-function apply(){if(!S.ready)return;send(S.mute?'mute':'unMute');send(S.play?'play':'pause')}
+function apply(){if(!S.ready)return;send(S.play&&!S.mute?'unMute':'mute');send(S.play?'play':'pause')}
 window.addEventListener('message',function(e){var d=e.data;if(!d||!d['x-tiktok-player'])return;
-if(d.type==='onPlayerReady'){S.ready=true;Snack.event('ready');apply()}else if(d.type==='onPlayerError'){Snack.event('error:'+d.value)}});
+if(d.type==='onPlayerReady'){S.ready=true;Snack.event('ready');apply()}else if(d.type==='onStateChange'&&d.value===1&&!S.play&&!held){held=true;send('pause')}else if(d.type==='onPlayerError'){Snack.event('error:'+d.value)}});
 </script></body></html>"""
 }
 
