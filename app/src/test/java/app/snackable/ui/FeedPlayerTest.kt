@@ -93,7 +93,7 @@ class FeedPlayerTest {
         assertTrue(html.contains("function apply(){if(!S.ready)return;send(S.play&&!S.mute?'unMute':'mute');send(S.play?'play':'pause')}"))
         // the autoplay starts a paused neighbour again after ready (Chromium, TEST 8b): it is paused whenever it reports playing
         assertTrue(html.contains("else if(d.type==='onStateChange'&&d.value===1&&!S.play&&!held){held=true;send('pause')}"))
-        assertTrue(html.contains("Snack.event('error:'+d.value)"))
+        assertTrue(html.contains("Snack.event('error:'+JSON.stringify(d.value))"))
     }
 
     @Test fun youtubeAppliesAtReadyAndReportsErrors() {

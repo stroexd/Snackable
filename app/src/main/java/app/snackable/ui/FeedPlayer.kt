@@ -51,6 +51,9 @@ internal const val READY_TIMEOUT_MS = 15_000L
 
 private const val STAGE_HEX = "#17110D"
 
+/** Player iframe over the whole WebView. Not `height:100%`: inside the pager the page's root is 0 px high, so the video was invisible (device test 2). */
+private const val FILL = "position:fixed;left:0;top:0;width:100%;height:100%"
+
 private fun safe(id: String) = id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
 
 /** Both pages keep what was asked for in `S` and apply it as soon as the player says it is ready, so early calls are not lost. */
@@ -63,7 +66,7 @@ window.snack={set:function(p,m){S.play=p;S.mute=m;apply()}};
 internal fun youtubePlayerHtml(id: String): String {
     val v = safe(id)
     return """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:$STAGE_HEX}iframe{border:0}</style></head><body><div id="p"></div>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:$STAGE_HEX}iframe{border:0;$FILL}</style></head><body><div id="p"></div>
 <script>$SHARED_JS
 var P=null;
 function apply(){if(!S.ready)return;try{if(S.mute)P.mute();else P.unMute();if(S.play)P.playVideo();else P.pauseVideo()}catch(e){}}
@@ -87,14 +90,14 @@ events:{onReady:function(){S.ready=true;Snack.event('ready');apply()},onError:fu
 internal fun tiktokPlayerHtml(id: String): String {
     val v = safe(id)
     return """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:$STAGE_HEX}iframe{border:0;width:100%;height:100%}</style></head><body>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:$STAGE_HEX}iframe{border:0;$FILL}</style></head><body>
 <iframe id="f" src="https://www.tiktok.com/player/v1/$v?controls=1&description=0&music_info=0&rel=0&loop=1&autoplay=1&muted=1" allow="autoplay; fullscreen"></iframe>
 <script>$SHARED_JS
 var F=document.getElementById('f'),held=false;
 function send(t){F.contentWindow.postMessage({'x-tiktok-player':true,type:t},'*')}
 function apply(){if(!S.ready)return;send(S.play&&!S.mute?'unMute':'mute');send(S.play?'play':'pause')}
 window.addEventListener('message',function(e){var d=e.data;if(!d||!d['x-tiktok-player'])return;
-if(d.type==='onPlayerReady'){S.ready=true;Snack.event('ready');apply()}else if(d.type==='onStateChange'&&d.value===1&&!S.play&&!held){held=true;send('pause')}else if(d.type==='onPlayerError'){Snack.event('error:'+d.value)}});
+if(d.type==='onPlayerReady'){S.ready=true;Snack.event('ready');apply()}else if(d.type==='onStateChange'&&d.value===1&&!S.play&&!held){held=true;send('pause')}else if(d.type==='onPlayerError'){Snack.event('error:'+JSON.stringify(d.value))}});
 </script></body></html>"""
 }
 
